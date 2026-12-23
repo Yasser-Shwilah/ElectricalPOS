@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ElectricalPOS.Services;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using CommunityToolkit.Mvvm.Messaging;
 using System.Windows;
 
@@ -19,6 +20,12 @@ namespace ElectricalPOS.ViewModels
 
         [ObservableProperty]
         private string selectedPeriod = "week";
+
+        [ObservableProperty]
+        private int selectedYear = DateTime.Today.Year;
+
+        [ObservableProperty]
+        private string availableYearsJson = "[]";
 
         // Chart data as JSON strings for WebView2
         [ObservableProperty]
@@ -50,7 +57,7 @@ namespace ElectricalPOS.ViewModels
 
         public StatisticsViewModel()
         {
-            LoadDataAsync();
+            _ = LoadDataAsync();
             // Register for reload messages
             WeakReferenceMessenger.Default.Register<ReloadStatisticsMessage>(this, (r, m) =>
             {
@@ -66,15 +73,55 @@ namespace ElectricalPOS.ViewModels
             {
                 IsLoading = true;
 
+                await _statisticsService.ArchiveCompletedYearsAsync();
+                var availableYears = await _statisticsService.GetAvailableYearsAsync();
+                AvailableYearsJson = JsonConvert.SerializeObject(availableYears);
+
+                if (!availableYears.Contains(SelectedYear))
+                    SelectedYear = DateTime.Today.Year;
+
+                if (SelectedYear != DateTime.Today.Year)
+                {
+                    var snapshotJson = await _statisticsService.GetYearSnapshotJsonAsync(SelectedYear);
+                    if (!string.IsNullOrWhiteSpace(snapshotJson))
+                    {
+                        var snapshot = JObject.Parse(snapshotJson);
+                        Summary = snapshot["summary"]?.ToObject<DashboardSummary>();
+
+                        // Inventory indicators are always current; they are not yearly sales statistics.
+                        var currentInventorySummaryTask = _statisticsService.GetDashboardSummaryAsync();
+                        var currentInventoryStatusTask = _statisticsService.GetInventoryStatusAsync();
+                        await Task.WhenAll(currentInventorySummaryTask, currentInventoryStatusTask);
+
+                        if (Summary != null)
+                        {
+                            Summary.TotalProducts = currentInventorySummaryTask.Result.TotalProducts;
+                            Summary.LowStockCount = currentInventorySummaryTask.Result.LowStockCount;
+                            Summary.OutOfStockCount = currentInventorySummaryTask.Result.OutOfStockCount;
+                        }
+
+                        InventoryStatusJson = ConvertInventoryStatusToJson(currentInventoryStatusTask.Result);
+
+                        Last7DaysSalesJson = snapshot["last7DaysSales"]?.ToString(Formatting.None) ?? "[]";
+                        Last12MonthsSalesJson = snapshot["last12MonthsSales"]?.ToString(Formatting.None) ?? "[]";
+                        CategorySalesJson = snapshot["categorySales"]?.ToString(Formatting.None) ?? "[]";
+                        ProfitByCategoryJson = snapshot["profitByCategory"]?.ToString(Formatting.None) ?? "[]";
+                        TopSellingProductsJson = snapshot["topSellingProducts"]?.ToString(Formatting.None) ?? "[]";
+                        TopProfitableProductsJson = snapshot["topProfitableProducts"]?.ToString(Formatting.None) ?? "[]";
+                        PaymentMethodJson = snapshot["paymentMethod"]?.ToString(Formatting.None) ?? "[]";
+                        return;
+                    }
+                }
+
                 // Load all data in parallel
                 var summaryTask = _statisticsService.GetDashboardSummaryAsync();
                 var last7DaysTask = _statisticsService.GetLast7DaysSalesAsync();
                 var last30DaysTask = _statisticsService.GetLast30DaysSalesAsync();
-                var last12MonthsTask = _statisticsService.GetLast12MonthsSalesAsync();
-                var categorySalesTask = _statisticsService.GetSalesByCategoryAsync();
-                var profitByCategoryTask = _statisticsService.GetProfitByCategoryAsync();
-                var topSellingTask = _statisticsService.GetTopSellingProductsAsync();
-                var topProfitableTask = _statisticsService.GetTopProfitableProductsAsync();
+                var last12MonthsTask = _statisticsService.GetMonthlySalesForYearAsync(SelectedYear);
+                var categorySalesTask = _statisticsService.GetSalesByCategoryAsync(SelectedYear);
+                var profitByCategoryTask = _statisticsService.GetProfitByCategoryAsync(SelectedYear);
+                var topSellingTask = _statisticsService.GetTopSellingProductsAsync(year: SelectedYear);
+                var topProfitableTask = _statisticsService.GetTopProfitableProductsAsync(year: SelectedYear);
                 var inventoryStatusTask = _statisticsService.GetInventoryStatusAsync();
                 var paymentMethodTask = _statisticsService.GetSalesByPaymentMethodAsync();
 
@@ -111,6 +158,16 @@ namespace ElectricalPOS.ViewModels
             {
                 IsLoading = false;
             }
+        }
+
+        [RelayCommand]
+        public void ChangeYear(int year)
+        {
+            if (year <= 0 || year == SelectedYear)
+                return;
+
+            SelectedYear = year;
+            _ = LoadDataAsync();
         }
 
         [RelayCommand]

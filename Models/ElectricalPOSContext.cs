@@ -21,6 +21,7 @@ namespace ElectricalPOS.Models
         public DbSet<Invoice> Invoices { get; set; }
         public DbSet<InvoiceItem> InvoiceItems { get; set; }
         public DbSet<Backup> Backups { get; set; }
+        public DbSet<YearlyStatisticsSnapshot> YearlyStatisticsSnapshots { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -55,7 +56,7 @@ namespace ElectricalPOS.Models
                 // IMPORTANT: Update 'YOUR_SERVER' below to match your SQL Server instance
                 // Options: localhost, (localdb)\MSSQLLocalDB, .\SQLEXPRESS, or your computer name
                 optionsBuilder.UseSqlServer(
-                    @"Server=localhost;Database=ElectricalPOS_DB;Trusted_Connection=True;TrustServerCertificate=True;Connection Timeout=30;Max Pool Size=100;Min Pool Size=5;",
+                    @"Server=.\SQLEXPRESS;Database=ElectricalPOS_DB;Trusted_Connection=True;TrustServerCertificate=True;Connection Timeout=30;Max Pool Size=100;Min Pool Size=5;",
                     sqlOptions =>
                     {
                         // No EnableRetryOnFailure() - this is correct for local POS

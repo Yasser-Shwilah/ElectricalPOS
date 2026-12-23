@@ -1,5 +1,6 @@
 using ElectricalPOS.Models;
 using Microsoft.EntityFrameworkCore;
+using Newtonsoft.Json;
 
 namespace ElectricalPOS.Services
 {
@@ -174,16 +175,52 @@ namespace ElectricalPOS.Services
             return result;
         }
 
+        public async Task<List<MonthlySalesData>> GetMonthlySalesForYearAsync(int year)
+        {
+            using var context = new ElectricalPOSContext();
+            var startOfYear = new DateTime(year, 1, 1);
+            var endOfYear = startOfYear.AddYears(1);
+            var sales = await context.Sales
+                .AsNoTracking()
+                .Where(s => s.Date >= startOfYear && s.Date < endOfYear)
+                .ToListAsync();
+
+            return Enumerable.Range(1, 12).Select(month =>
+            {
+                var monthStart = new DateTime(year, month, 1);
+                var monthEnd = monthStart.AddMonths(1);
+                var monthSales = sales.Where(s => s.Date >= monthStart && s.Date < monthEnd).ToList();
+                return new MonthlySalesData
+                {
+                    Year = year,
+                    Month = month,
+                    MonthName = GetArabicMonthName(month),
+                    Sales = monthSales.Sum(s => s.TotalAmount),
+                    Profit = monthSales.Sum(s => s.Profit),
+                    Count = monthSales.Count
+                };
+            }).ToList();
+        }
+
         // Get sales by category
-        public async Task<List<CategorySalesData>> GetSalesByCategoryAsync()
+        public async Task<List<CategorySalesData>> GetSalesByCategoryAsync(int? year = null)
         {
             using var context = new ElectricalPOSContext();
 
-            var salesWithItems = await context.Sales
+            var salesQuery = context.Sales
                 .Include(s => s.SaleItems)
                 .ThenInclude(si => si.Product)
                 .ThenInclude(p => p.Category)
-                .ToListAsync();
+                .AsQueryable();
+
+            if (year.HasValue)
+            {
+                var start = new DateTime(year.Value, 1, 1);
+                var end = start.AddYears(1);
+                salesQuery = salesQuery.Where(s => s.Date >= start && s.Date < end);
+            }
+
+            var salesWithItems = await salesQuery.ToListAsync();
 
             var categoryData = new Dictionary<string, decimal>();
 
@@ -208,15 +245,24 @@ namespace ElectricalPOS.Services
         }
 
         // Get profit by category
-        public async Task<List<CategorySalesData>> GetProfitByCategoryAsync()
+        public async Task<List<CategorySalesData>> GetProfitByCategoryAsync(int? year = null)
         {
             using var context = new ElectricalPOSContext();
 
-            var salesWithItems = await context.Sales
+            var salesQuery = context.Sales
                 .Include(s => s.SaleItems)
                 .ThenInclude(si => si.Product)
                 .ThenInclude(p => p.Category)
-                .ToListAsync();
+                .AsQueryable();
+
+            if (year.HasValue)
+            {
+                var start = new DateTime(year.Value, 1, 1);
+                var end = start.AddYears(1);
+                salesQuery = salesQuery.Where(s => s.Date >= start && s.Date < end);
+            }
+
+            var salesWithItems = await salesQuery.ToListAsync();
 
             var categoryData = new Dictionary<string, decimal>();
 
@@ -242,14 +288,23 @@ namespace ElectricalPOS.Services
         }
 
         // Get top selling products
-        public async Task<List<TopProductData>> GetTopSellingProductsAsync(int count = 10)
+        public async Task<List<TopProductData>> GetTopSellingProductsAsync(int count = 10, int? year = null)
         {
             using var context = new ElectricalPOSContext();
 
-            var salesWithItems = await context.Sales
+            var salesQuery = context.Sales
                 .Include(s => s.SaleItems)
                 .ThenInclude(si => si.Product)
-                .ToListAsync();
+                .AsQueryable();
+
+            if (year.HasValue)
+            {
+                var start = new DateTime(year.Value, 1, 1);
+                var end = start.AddYears(1);
+                salesQuery = salesQuery.Where(s => s.Date >= start && s.Date < end);
+            }
+
+            var salesWithItems = await salesQuery.ToListAsync();
 
             var productData = new Dictionary<string, (string Name, int Quantity, decimal Amount)>();
 
@@ -279,37 +334,45 @@ namespace ElectricalPOS.Services
                     Amount = kv.Value.Item3
                 })
                 .OrderByDescending(x => x.Quantity)
+                .ThenBy(x => x.ProductName)
                 .Take(count)
                 .ToList();
         }
 
         // Get top profitable products
-        public async Task<List<TopProductData>> GetTopProfitableProductsAsync(int count = 10)
+        public async Task<List<TopProductData>> GetTopProfitableProductsAsync(int count = 10, int? year = null)
         {
             using var context = new ElectricalPOSContext();
 
-            var salesWithItems = await context.Sales
+            var salesQuery = context.Sales
                 .Include(s => s.SaleItems)
                 .ThenInclude(si => si.Product)
-                .ToListAsync();
+                .AsQueryable();
 
-            var productData = new Dictionary<string, (string Name, decimal Profit)>();
+            if (year.HasValue)
+            {
+                var start = new DateTime(year.Value, 1, 1);
+                var end = start.AddYears(1);
+                salesQuery = salesQuery.Where(s => s.Date >= start && s.Date < end);
+            }
+
+            var salesWithItems = await salesQuery.ToListAsync();
+
+            var productData = new Dictionary<string, (string Name, decimal ProfitPerUnit)>();
 
             foreach (var sale in salesWithItems)
             {
                 foreach (var item in sale.SaleItems)
                 {
                     var productName = item.Product?.Name ?? "غير معروف";
-                    if (!productData.ContainsKey(productName))
+                    var profitPerUnit = item.Product == null
+                        ? 0
+                        : item.Product.SalePrice - item.Product.PurchasePrice;
+
+                    if (!productData.ContainsKey(productName) || productData[productName].ProfitPerUnit < profitPerUnit)
                     {
-                        productData[productName] = (productName, 0);
+                        productData[productName] = (productName, profitPerUnit);
                     }
-                    var existing = productData[productName];
-                    var profit = (item.Product.SalePrice - item.Product.PurchasePrice) * item.Quantity;
-                    productData[productName] = (
-                        productName,
-                        existing.Item2 + profit
-                    );
                 }
             }
 
@@ -321,6 +384,7 @@ namespace ElectricalPOS.Services
                     Amount = kv.Value.Item2
                 })
                 .OrderByDescending(x => x.Amount)
+                .ThenBy(x => x.ProductName)
                 .Take(count)
                 .ToList();
         }
@@ -369,6 +433,197 @@ namespace ElectricalPOS.Services
             {
                 new PaymentMethodData { Method = "إجمالي المبيعات", Amount = totalSales }
             };
+        }
+
+        public async Task<List<int>> GetAvailableYearsAsync()
+        {
+            await EnsureSnapshotTableAsync();
+
+            using var context = new ElectricalPOSContext();
+            var currentYear = DateTime.Today.Year;
+            var years = await context.YearlyStatisticsSnapshots
+                .Select(s => s.Year)
+                .Distinct()
+                .ToListAsync();
+
+            var saleDates = await context.Sales
+                .AsNoTracking()
+                .Select(s => s.Date)
+                .ToListAsync();
+            var saleYears = saleDates.Select(d => d.Year).Distinct().ToList();
+
+            years.AddRange(saleYears);
+            years.Add(currentYear);
+
+            return years.Distinct().OrderByDescending(y => y).ToList();
+        }
+
+        public async Task ArchiveCompletedYearsAsync()
+        {
+            await EnsureSnapshotTableAsync();
+
+            using var context = new ElectricalPOSContext();
+            var saleDates = await context.Sales
+                .AsNoTracking()
+                .Select(s => s.Date)
+                .ToListAsync();
+            var earliestSaleYear = saleDates.Count == 0
+                ? DateTime.Today.Year
+                : saleDates.Min(d => d.Year);
+
+            var currentYear = DateTime.Today.Year;
+            for (var year = earliestSaleYear; year < currentYear; year++)
+            {
+                var exists = await context.YearlyStatisticsSnapshots
+                    .AnyAsync(s => s.Year == year);
+                if (exists)
+                    continue;
+
+                var snapshotJson = await BuildYearSnapshotJsonAsync(year);
+                context.YearlyStatisticsSnapshots.Add(new YearlyStatisticsSnapshot
+                {
+                    Year = year,
+                    DataJson = snapshotJson,
+                    CreatedAt = DateTime.Now,
+                    UpdatedAt = DateTime.Now
+                });
+            }
+
+            await context.SaveChangesAsync();
+        }
+
+        public async Task<string?> GetYearSnapshotJsonAsync(int year)
+        {
+            await EnsureSnapshotTableAsync();
+
+            using var context = new ElectricalPOSContext();
+            var snapshot = await context.YearlyStatisticsSnapshots
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s => s.Year == year);
+
+            return snapshot?.DataJson;
+        }
+
+        private async Task EnsureSnapshotTableAsync()
+        {
+            using var context = new ElectricalPOSContext();
+            await context.Database.ExecuteSqlRawAsync(@"
+IF OBJECT_ID(N'[dbo].[YearlyStatisticsSnapshots]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [dbo].[YearlyStatisticsSnapshots]
+    (
+        [Id] int NOT NULL IDENTITY(1,1),
+        [Year] int NOT NULL,
+        [DataJson] nvarchar(max) NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [UpdatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_YearlyStatisticsSnapshots] PRIMARY KEY ([Id]),
+        CONSTRAINT [UX_YearlyStatisticsSnapshots_Year] UNIQUE ([Year])
+    );
+END");
+        }
+
+        private async Task<string> BuildYearSnapshotJsonAsync(int year)
+        {
+            using var context = new ElectricalPOSContext();
+            var start = new DateTime(year, 1, 1);
+            var end = start.AddYears(1);
+
+            var sales = await context.Sales
+                .AsNoTracking()
+                .Include(s => s.SaleItems)
+                .ThenInclude(si => si.Product)
+                .ThenInclude(p => p.Category)
+                .Where(s => s.Date >= start && s.Date < end)
+                .ToListAsync();
+
+            var monthly = Enumerable.Range(1, 12).Select(month =>
+            {
+                var monthStart = new DateTime(year, month, 1);
+                var monthSales = sales.Where(s => s.Date >= monthStart && s.Date < monthStart.AddMonths(1)).ToList();
+                return new
+                {
+                    year,
+                    month,
+                    monthName = GetArabicMonthName(month),
+                    sales = monthSales.Sum(s => s.TotalAmount),
+                    profit = monthSales.Sum(s => s.Profit),
+                    count = monthSales.Count
+                };
+            }).ToList();
+
+            var categorySales = sales
+                .SelectMany(s => s.SaleItems)
+                .GroupBy(si => si.Product?.Category?.Name ?? "غير مصنف")
+                .Select(g => new { name = g.Key, value = g.Sum(si => si.TotalPrice) })
+                .OrderByDescending(x => x.value)
+                .ToList();
+
+            var profitByCategory = sales
+                .SelectMany(s => s.SaleItems)
+                .Where(si => si.Product != null)
+                .GroupBy(si => si.Product.Category?.Name ?? "غير مصنف")
+                .Select(g => new
+                {
+                    name = g.Key,
+                    value = g.Sum(si => (si.Product.SalePrice - si.Product.PurchasePrice) * si.Quantity)
+                })
+                .OrderByDescending(x => x.value)
+                .ToList();
+
+            var topSelling = sales
+                .SelectMany(s => s.SaleItems)
+                .Where(si => si.Product != null)
+                .GroupBy(si => si.Product.Name)
+                .Select(g => new { name = g.Key, quantity = g.Sum(si => si.Quantity), amount = g.Sum(si => si.TotalPrice) })
+                .OrderByDescending(x => x.quantity)
+                .ThenBy(x => x.name)
+                .Take(10)
+                .ToList();
+
+            var topProfitable = sales
+                .SelectMany(s => s.SaleItems)
+                .Where(si => si.Product != null)
+                .GroupBy(si => si.Product.Name)
+                .Select(g => new
+                {
+                    name = g.Key,
+                    quantity = 0,
+                    amount = g.Max(si => si.Product.SalePrice - si.Product.PurchasePrice)
+                })
+                .OrderByDescending(x => x.amount)
+                .ThenBy(x => x.name)
+                .Take(10)
+                .ToList();
+
+            var summary = new
+            {
+                TodaySales = 0m,
+                TodayProfit = 0m,
+                TodaySalesCount = 0,
+                WeekSales = 0m,
+                WeekProfit = 0m,
+                MonthSales = sales.Sum(s => s.TotalAmount),
+                MonthProfit = sales.Sum(s => s.Profit),
+                TotalProducts = await context.Products.CountAsync(),
+                TotalCustomers = await context.Customers.CountAsync(),
+                LowStockCount = await context.Products.CountAsync(p => p.Quantity <= 1),
+                OutOfStockCount = await context.Products.CountAsync(p => p.Quantity == 0),
+                MonthExpenses = 0m
+            };
+
+            return JsonConvert.SerializeObject(new
+            {
+                summary,
+                last7DaysSales = Array.Empty<object>(),
+                last12MonthsSales = monthly,
+                categorySales,
+                profitByCategory,
+                topSellingProducts = topSelling,
+                topProfitableProducts = topProfitable,
+                inventoryStatus = Array.Empty<object>(),
+                paymentMethod = Array.Empty<object>()
+            });
         }
 
         // Helper methods

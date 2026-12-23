@@ -13,6 +13,15 @@ namespace ElectricalPOS.Views
             InitializeComponent();
             _viewModel = new LoginViewModel();
             DataContext = _viewModel;
+
+            Loaded += LoginWindow_Loaded;
+        }
+
+        private void LoginWindow_Loaded(object sender, RoutedEventArgs e)
+        {
+            var workArea = SystemParameters.WorkArea;
+            Height = System.Math.Min(650, workArea.Height - 40);
+            Width = System.Math.Min(500, workArea.Width - 40);
         }
 
         private void PasswordBox_PasswordChanged(object sender, RoutedEventArgs e)

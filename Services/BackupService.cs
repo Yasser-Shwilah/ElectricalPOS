@@ -40,8 +40,8 @@ namespace ElectricalPOS.Services
                 }
             }
 
-            // Get connection string from context - use . instead of localhost for local SQL Server
-            _connectionString = @"Server=.;Database=ElectricalPOS_DB;Trusted_Connection=True;TrustServerCertificate=True;";
+            // SQL Server 2025 Express is the compatible local instance.
+            _connectionString = @"Server=.\SQLEXPRESS;Database=ElectricalPOS_DB;Trusted_Connection=True;TrustServerCertificate=True;";
         }
 
         /// <summary>
@@ -88,6 +88,12 @@ namespace ElectricalPOS.Services
                         Directory.CreateDirectory(backupFolder);
                     }
                 }
+
+                // SQL Server requires a local path that the SQL Server service account can access.
+                // Never send BACKUP DATABASE directly to user folders such as Downloads or Telegram.
+                backupFolder = _defaultBackupFolder;
+                if (!Directory.Exists(backupFolder))
+                    Directory.CreateDirectory(backupFolder);
 
                 // Generate backup file name with timestamp
                 var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
@@ -261,8 +267,10 @@ namespace ElectricalPOS.Services
                 if (Path.GetExtension(backupFilePath).Equals(".zip", StringComparison.OrdinalIgnoreCase))
                 {
                     // Extract the zip file temporarily
-                    tempExtractPath = Path.Combine(Path.GetTempPath(), "ElectricalPOS_Restore_" + Guid.NewGuid());
-                    Directory.CreateDirectory(tempExtractPath);
+                    tempExtractPath = _defaultBackupFolder;
+                    var restoreFolder = Path.Combine(tempExtractPath, "Restore", Guid.NewGuid().ToString("N"));
+                    Directory.CreateDirectory(restoreFolder);
+                    tempExtractPath = restoreFolder;
                     
                     try
                     {
@@ -275,7 +283,11 @@ namespace ElectricalPOS.Services
                             return (false, "لم يتم العثور على ملف .bak في الملف المضغوط!");
                         }
                         
-                        backupFilePath = bakFiles[0];
+                        var sourceBakPath = bakFiles[0];
+                        var accessibleBakPath = Path.Combine(_defaultBackupFolder, "Restore", Guid.NewGuid().ToString("N") + ".bak");
+                        Directory.CreateDirectory(Path.GetDirectoryName(accessibleBakPath)!);
+                        File.Copy(sourceBakPath, accessibleBakPath, true);
+                        backupFilePath = accessibleBakPath;
                     }
                     catch (Exception ex)
                     {
@@ -283,11 +295,53 @@ namespace ElectricalPOS.Services
                     }
                 }
 
+                // Copy standalone .bak files into a SQL Server-accessible local folder.
+                // This prevents ACCESS DENIED for files under Downloads, OneDrive, Telegram, or network paths.
+                if (!backupFilePath.StartsWith(_defaultBackupFolder + Path.DirectorySeparatorChar,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    var restoreFolder = Path.Combine(_defaultBackupFolder, "Restore");
+                    Directory.CreateDirectory(restoreFolder);
+                    var accessibleBakPath = Path.Combine(restoreFolder, Guid.NewGuid().ToString("N") + ".bak");
+                    File.Copy(backupFilePath, accessibleBakPath, true);
+                    backupFilePath = accessibleBakPath;
+                }
+
                 var databaseName = "ElectricalPOS_DB";
-                
-                // First, set database to single user mode and kill all connections
-                sqlConnection = new SqlConnection(_connectionString);
+
+                // Restore is performed through master so the target database is not
+                // kept in use by the SQL connection that executes RESTORE DATABASE.
+                var masterBuilder = new SqlConnectionStringBuilder(_connectionString)
+                {
+                    InitialCatalog = "master"
+                };
+                SqlConnection.ClearAllPools();
+                sqlConnection = new SqlConnection(masterBuilder.ConnectionString);
                 await sqlConnection.OpenAsync();
+
+                // Detect backup/version incompatibility before changing database mode.
+                try
+                {
+                    using var headerCmd = new SqlCommand("RESTORE HEADERONLY FROM DISK = @BackupFilePath", sqlConnection);
+                    headerCmd.Parameters.AddWithValue("@BackupFilePath", backupFilePath);
+                    using var headerReader = await headerCmd.ExecuteReaderAsync();
+                    await headerReader.CloseAsync();
+                }
+                catch (SqlException headerException)
+                {
+                    if (headerException.Message.Contains("version", StringComparison.OrdinalIgnoreCase) ||
+                        headerException.Message.Contains("compatible", StringComparison.OrdinalIgnoreCase))
+                    {
+                        using var versionCmd = new SqlCommand("SELECT CAST(SERVERPROPERTY('ProductVersion') AS nvarchar(128))", sqlConnection);
+                        var productVersion = Convert.ToString(await versionCmd.ExecuteScalarAsync()) ?? "غير معروف";
+                        return (false,
+                            $"نسخة النسخة الاحتياطية غير متوافقة مع خادم SQL Server الحالي ({productVersion}).\n" +
+                            "يرجى ترقية SQL Server إلى الإصدار الذي أنشأ النسخة، أو إنشاء نسخة احتياطية من SQL Server 2022 أو إصدار أحدث متوافق.");
+                    }
+                    throw;
+                }
+
+                // Set the target database to single-user mode and kill all other connections.
 
                 // Kill all connections to the database
                 using (var killCmd = new SqlCommand(@"
@@ -330,6 +384,16 @@ namespace ElectricalPOS.Services
             }
             catch (SqlException ex)
             {
+                if (ex.Message.Contains("backed up on a server", StringComparison.OrdinalIgnoreCase) ||
+                    ex.Message.Contains("not compatible", StringComparison.OrdinalIgnoreCase) ||
+                    ex.Message.Contains("دعم النسخ الاحتياطي", StringComparison.OrdinalIgnoreCase) ||
+                    ex.Message.Contains("version", StringComparison.OrdinalIgnoreCase))
+                {
+                    return (false,
+                        "نسخة النسخة الاحتياطية غير متوافقة مع خادم SQL Server المحلي.\n" +
+                        "قم بترقية SQL Server إلى الإصدار الذي أنشأ النسخة الاحتياطية، أو أنشئ النسخة من SQL Server 2022 أو إصدار متوافق ثم أعد الاستعادة.");
+                }
+
                 return (false, $"فشل استعادة قاعدة البيانات (خطأ في SQL): {ex.Message}");
             }
             catch (Exception ex)

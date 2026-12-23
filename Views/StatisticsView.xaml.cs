@@ -171,8 +171,14 @@ namespace ElectricalPOS.Views
 
                 if (message == "DashboardReady" && _viewModel != null && _isWebViewInitialized)
                 {
-                    // Send data to the dashboard
                     SendDataToDashboard();
+                    return;
+                }
+
+                if (message.StartsWith("ChangeYear:", StringComparison.Ordinal) && _viewModel != null)
+                {
+                    if (int.TryParse(message.Substring("ChangeYear:".Length), out var year))
+                        _viewModel.ChangeYear(year);
                 }
             }
             catch (Exception ex)
@@ -200,6 +206,11 @@ namespace ElectricalPOS.Views
                 // Prepare dashboard data
                 var dashboardData = new
                 {
+                    selectedYear = _viewModel.SelectedYear,
+                    monthlyTitle = $"المبيعات الشهرية (سنة {_viewModel.SelectedYear})",
+                    availableYears = string.IsNullOrEmpty(_viewModel.AvailableYearsJson)
+                        ? Array.Empty<object>()
+                        : JsonConvert.DeserializeObject(_viewModel.AvailableYearsJson),
                     summary = new
                     {
                         TodaySales = _viewModel.Summary?.TodaySales ?? 0,

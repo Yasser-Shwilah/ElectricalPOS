@@ -7,6 +7,7 @@
         mc:Ignorable="d"
         Title="نظام نقاط البيع الكهربائية - لوحة التحكم"
         Height="800" Width="1400"
+        MinHeight="600" MinWidth="900"
         WindowStartupLocation="CenterScreen"
         WindowState="Maximized"
         FlowDirection="RightToLeft"
@@ -21,7 +22,7 @@
     <Grid>
         <Grid.ColumnDefinitions>
             <!-- Sidebar Navigation -->
-            <ColumnDefinition Width="280"/>
+            <ColumnDefinition x:Name="SidebarColumn" Width="280"/>
             <!-- Main Content -->
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
@@ -303,7 +304,13 @@
             </Grid>
             
             <!-- Dynamic Content -->
-            <ContentControl Content="{Binding CurrentView}" Margin="10"/>
+            <ScrollViewer x:Name="ContentScrollViewer"
+                          HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Auto"
+                          CanContentScroll="False"
+                          PanningMode="Both">
+                <ContentControl Content="{Binding CurrentView}" Margin="10"/>
+            </ScrollViewer>
         </Grid>
     </Grid>
 </Window>
