@@ -10,37 +10,26 @@
              FontFamily="{StaticResource ArabicFont}">
 
     <UserControl.Resources>
-        <!-- Custom Styles -->
-        <Style x:Key="StatCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="CornerRadius" Value="15"/>
-            <Setter Property="Padding" Value="20"/>
-            <Setter Property="Margin" Value="10"/>
-            <Setter Property="Effect">
-                <Setter.Value>
-                    <DropShadowEffect Color="#00000015" BlurRadius="15" ShadowDepth="3" Opacity="0.1"/>
-                </Setter.Value>
-            </Setter>
+        <!-- Aligned to global ElectricalPOS design system -->
+        <Style x:Key="StatCardStyle" TargetType="Border" BasedOn="{StaticResource ModernCardStyle}">
+            <Setter Property="Margin" Value="6"/>
+            <Setter Property="Padding" Value="18"/>
         </Style>
 
-        <Style x:Key="ActionButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialDesignRaisedButton}">
-            <Setter Property="Height" Value="45"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="FontFamily" Value="{StaticResource ArabicFont}"/>
-            <Setter Property="Padding" Value="20,0"/>
-            <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="10"/>
+        <Style x:Key="ActionButtonStyle" TargetType="Button" BasedOn="{StaticResource ArabicButtonStyle}">
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="Padding" Value="18,0"/>
         </Style>
 
-        <Style x:Key="SecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialDesignOutlinedButton}">
-            <Setter Property="Height" Value="45"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="FontFamily" Value="{StaticResource ArabicFont}"/>
-            <Setter Property="Padding" Value="20,0"/>
-            <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="10"/>
+        <Style x:Key="SecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource ArabicOutlinedButtonStyle}">
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="Padding" Value="18,0"/>
         </Style>
     </UserControl.Resources>
 
-    <Grid>
+    <Grid Margin="15">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -49,10 +38,7 @@
         </Grid.RowDefinitions>
 
         <!-- Header Section -->
-        <Border Grid.Row="0" Background="White" CornerRadius="15" Padding="25" Margin="10,10,10,5">
-            <Border.Effect>
-                <DropShadowEffect Color="#00000010" BlurRadius="15" ShadowDepth="3" Opacity="0.1"/>
-            </Border.Effect>
+        <Border Grid.Row="0" Style="{StaticResource ModernCardStyle}" Padding="22,18" Margin="6,6,6,8">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -60,26 +46,27 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock Text="النسخ الاحتياطي واستعادة البيانات"
-                               FontSize="24"
-                               FontWeight="Bold"
-                               Foreground="#2D3748"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Border Style="{StaticResource PageHeaderAccentBarStyle}"/>
+                        <TextBlock Text="النسخ الاحتياطي واستعادة البيانات"
+                                   Style="{StaticResource ArabicHeaderStyle}"
+                                   FontSize="22"
+                                   Margin="0"/>
+                    </StackPanel>
                     <TextBlock Text="إدارة النسخ الاحتياطية وحماية بياناتك"
-                               FontSize="13"
-                               Foreground="#718096"
-                               Margin="0,5,0,0"/>
+                               Style="{StaticResource ArabicMutedTextStyle}"
+                               Margin="14,3,0,0"/>
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left">
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                     <!-- Backup Button -->
-                    <Button Style="{StaticResource ActionButtonStyle}"
+                    <Button Style="{StaticResource ArabicAccentButtonStyle}"
                             Command="{Binding CreateBackupCommand}"
-                            Background="#6C63FF"
-                            Foreground="White"
-                            Margin="0,0,10,0"
+                            Height="42"
+                            Margin="0,0,8,0"
                             IsEnabled="{Binding IsBackupInProgress, Converter={StaticResource InverseBooleanConverter}}">
                         <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="DatabaseArrowUp" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <materialDesign:PackIcon Kind="DatabaseArrowUp" VerticalAlignment="Center" Margin="0,0,8,0" Width="18" Height="18"/>
                             <TextBlock Text="إنشاء نسخة احتياطية" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
@@ -87,11 +74,11 @@
                     <!-- Restore Button -->
                     <Button Style="{StaticResource SecondaryButtonStyle}"
                             Command="{Binding RestoreFromFileCommand}"
-                            BorderBrush="#FF6B6B"
-                            Foreground="#FF6B6B"
+                            BorderBrush="{StaticResource ErrorBrush}"
+                            Foreground="{StaticResource ErrorBrush}"
                             IsEnabled="{Binding IsRestoreInProgress, Converter={StaticResource InverseBooleanConverter}}">
                         <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="DatabaseArrowDown" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <materialDesign:PackIcon Kind="DatabaseArrowDown" VerticalAlignment="Center" Margin="0,0,8,0" Width="18" Height="18"/>
                             <TextBlock Text="استعادة من ملف" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
@@ -100,7 +87,7 @@
         </Border>
 
         <!-- Statistics Cards -->
-        <Grid Grid.Row="1" Margin="10,5">
+        <Grid Grid.Row="1" Margin="0,4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
@@ -110,137 +97,124 @@
             <!-- Total Backups -->
             <Border Grid.Column="0" Style="{StaticResource StatCardStyle}">
                 <StackPanel>
-                    <Grid>
-                        <Border Width="45" Height="45" CornerRadius="12" Background="#E8E6FF" HorizontalAlignment="Left">
-                            <materialDesign:PackIcon Kind="Database" Width="24" Height="24" 
-                                                     Foreground="#6C63FF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                    </Grid>
-                    <TextBlock Text="{Binding TotalBackups}" FontSize="32" FontWeight="Bold" Foreground="#2D3748" Margin="0,15,0,5"/>
-                    <TextBlock Text="إجمالي النسخ الاحتياطية" FontSize="13" Foreground="#718096"/>
+                    <Border Style="{StaticResource SoftIconBadgeStyle}" Background="{StaticResource PrimaryAccentSoftBrush}" HorizontalAlignment="Left">
+                        <materialDesign:PackIcon Kind="Database" Width="22" Height="22"
+                                                 Foreground="{StaticResource PrimaryAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="{Binding TotalBackups}" FontSize="28" FontWeight="Bold" Foreground="{StaticResource PrimaryBusinessBrush}" Margin="0,12,0,4"/>
+                    <TextBlock Text="إجمالي النسخ الاحتياطية" Style="{StaticResource ArabicMutedTextStyle}" FontSize="12.5"/>
                 </StackPanel>
             </Border>
 
             <!-- Total Size -->
             <Border Grid.Column="1" Style="{StaticResource StatCardStyle}">
                 <StackPanel>
-                    <Grid>
-                        <Border Width="45" Height="45" CornerRadius="12" Background="#E6FFF0" HorizontalAlignment="Left">
-                            <materialDesign:PackIcon Kind="Harddisk" Width="24" Height="24" 
-                                                     Foreground="#10B981" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                    </Grid>
-                    <TextBlock Text="{Binding TotalSize}" FontSize="32" FontWeight="Bold" Foreground="#2D3748" Margin="0,15,0,5"/>
-                    <TextBlock Text="الحجم الإجمالي" FontSize="13" Foreground="#718096"/>
+                    <Border Style="{StaticResource SoftIconBadgeStyle}" Background="{StaticResource SecondarySoftBrush}" HorizontalAlignment="Left">
+                        <materialDesign:PackIcon Kind="Harddisk" Width="22" Height="22"
+                                                 Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="{Binding TotalSize}" FontSize="28" FontWeight="Bold" Foreground="{StaticResource PrimaryBusinessBrush}" Margin="0,12,0,4"/>
+                    <TextBlock Text="الحجم الإجمالي" Style="{StaticResource ArabicMutedTextStyle}" FontSize="12.5"/>
                 </StackPanel>
             </Border>
 
             <!-- Last Backup -->
             <Border Grid.Column="2" Style="{StaticResource StatCardStyle}">
                 <StackPanel>
-                    <Grid>
-                        <Border Width="45" Height="45" CornerRadius="12" Background="#FFF5E6" HorizontalAlignment="Left">
-                            <materialDesign:PackIcon Kind="ClockOutline" Width="24" Height="24" 
-                                                     Foreground="#F59E0B" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                    </Grid>
-                    <TextBlock Text="{Binding LastBackupDate}" FontSize="20" FontWeight="Bold" Foreground="#2D3748" Margin="0,15,0,5"/>
-                    <TextBlock Text="آخر نسخة احتياطية" FontSize="13" Foreground="#718096"/>
+                    <Border Style="{StaticResource SoftIconBadgeStyle}" Background="{StaticResource WarningSoftBrush}" HorizontalAlignment="Left">
+                        <materialDesign:PackIcon Kind="ClockOutline" Width="22" Height="22"
+                                                 Foreground="{StaticResource WarningBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="{Binding LastBackupDate}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource PrimaryBusinessBrush}" Margin="0,16,0,6"/>
+                    <TextBlock Text="آخر نسخة احتياطية" Style="{StaticResource ArabicMutedTextStyle}" FontSize="12.5"/>
                 </StackPanel>
             </Border>
         </Grid>
 
         <!-- Settings and Backup History -->
-        <Grid Grid.Row="2" Margin="10,5">
+        <Grid Grid.Row="2" Margin="0,4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="400"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
             <!-- Settings Panel -->
-            <Border Grid.Column="0" Style="{StaticResource StatCardStyle}" Margin="0,0,5,0">
+            <Border Grid.Column="0" Style="{StaticResource StatCardStyle}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                    <TextBlock Text="إعدادات النسخ الاحتياطي"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Foreground="#2D3748"
-                               Margin="0,0,0,20"/>
+                        <TextBlock Text="إعدادات النسخ الاحتياطي"
+                                   Style="{StaticResource ArabicSubHeaderStyle}"
+                                   Margin="0,0,0,16"/>
 
-                    <!-- Backup Folder -->
-                    <TextBlock Text="مجلد النسخ الاحتياطي" FontSize="13" Foreground="#718096" Margin="0,0,0,8"/>
-                    <Grid Margin="0,0,0,20">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBox Grid.Column="0"
-                                 Text="{Binding BackupFolder, UpdateSourceTrigger=PropertyChanged}"
-                                 materialDesign:HintAssist.Hint="مسار المجلد"
-                                 Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                                 IsReadOnly="True"
-                                 FontFamily="{StaticResource ArabicFont}"/>
-                        <Button Grid.Column="1"
-                                Command="{Binding BrowseBackupFolderCommand}"
-                                Style="{StaticResource MaterialDesignIconButton}"
-                                ToolTip="تصفح"
-                                Margin="5,0,0,0">
-                            <materialDesign:PackIcon Kind="FolderOpen" Foreground="#6C63FF"/>
+                        <!-- Backup Folder -->
+                        <TextBlock Text="مجلد النسخ الاحتياطي" Style="{StaticResource ArabicMutedTextStyle}" FontSize="12.5" Margin="0,0,0,6"/>
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0"
+                                     Text="{Binding BackupFolder, UpdateSourceTrigger=PropertyChanged}"
+                                     materialDesign:HintAssist.Hint="مسار المجلد"
+                                     Style="{StaticResource ArabicTextBoxStyle}"
+                                     IsReadOnly="True"/>
+                            <Button Grid.Column="1"
+                                    Command="{Binding BrowseBackupFolderCommand}"
+                                    Style="{StaticResource MaterialDesignIconButton}"
+                                    ToolTip="تصفح"
+                                    Margin="6,0,0,0">
+                                <materialDesign:PackIcon Kind="FolderOpen" Foreground="{StaticResource PrimaryAccentBrush}"/>
+                            </Button>
+                        </Grid>
+
+                        <!-- Open Folder Button -->
+                        <Button Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding OpenBackupFolderCommand}"
+                                HorizontalAlignment="Stretch"
+                                Margin="0,0,0,16">
+                            <StackPanel Orientation="Horizontal">
+                                <materialDesign:PackIcon Kind="FolderArrowRight" VerticalAlignment="Center" Margin="0,0,8,0" Width="18" Height="18"/>
+                                <TextBlock Text="فتح المجلد" VerticalAlignment="Center"/>
+                            </StackPanel>
                         </Button>
-                    </Grid>
 
-                    <!-- Open Folder Button -->
-                    <Button Style="{StaticResource SecondaryButtonStyle}"
-                            Command="{Binding OpenBackupFolderCommand}"
-                            HorizontalAlignment="Stretch"
-                            Margin="0,0,0,20">
-                        <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="FolderArrowRight" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <TextBlock Text="فتح المجلد" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
+                        <Separator Margin="0,0,0,16"/>
 
-                    <Separator Margin="0,0,0,20"/>
+                        <!-- Compression Option -->
+                        <CheckBox Content="ضغط الملفات (ZIP)"
+                                  IsChecked="{Binding CompressBackup}"
+                                  Margin="0,0,0,18"/>
 
-                    <!-- Compression Option -->
-                    <CheckBox Content="ضغط الملفات (ZIP)"
-                              IsChecked="{Binding CompressBackup}"
-                              FontFamily="{StaticResource ArabicFont}"
-                              FontSize="14"
-                              Foreground="#2D3748"
-                              Margin="0,0,0,20"/>
+                        <!-- Cleanup Settings -->
+                        <TextBlock Text="تنظيف النسخ الاحتياطية القديمة" Style="{StaticResource ArabicMutedTextStyle}" FontSize="12.5" Margin="0,0,0,6"/>
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0"
+                                     Text="{Binding RetentionDays, UpdateSourceTrigger=PropertyChanged}"
+                                     materialDesign:HintAssist.Hint="عدد الأيام"
+                                     Style="{StaticResource ArabicNumericTextBoxStyle}"/>
+                            <TextBlock Grid.Column="1" Text="يوم" VerticalAlignment="Center" Margin="10,0,0,0" Style="{StaticResource ArabicMutedTextStyle}"/>
+                        </Grid>
 
-                    <!-- Cleanup Settings -->
-                    <TextBlock Text="تنظيف النسخ الاحتياطية القديمة" FontSize="13" Foreground="#718096" Margin="0,0,0,8"/>
-                    <Grid Margin="0,0,0,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBox Grid.Column="0"
-                                 Text="{Binding RetentionDays, UpdateSourceTrigger=PropertyChanged}"
-                                 materialDesign:HintAssist.Hint="عدد الأيام"
-                                 Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                                 FontFamily="{StaticResource ArabicFont}"/>
-                        <TextBlock Grid.Column="1" Text="يوم" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="#718096"/>
-                    </Grid>
-
-                    <Button Style="{StaticResource SecondaryButtonStyle}"
-                            Command="{Binding CleanupOldBackupsCommand}"
-                            BorderBrush="#F59E0B"
-                            Foreground="#F59E0B"
-                            HorizontalAlignment="Stretch">
-                        <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="DeleteSweep" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <TextBlock Text="تنظيف النسخ القديمة" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-            </ScrollViewer>
-        </Border>
+                        <Button Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding CleanupOldBackupsCommand}"
+                                BorderBrush="{StaticResource WarningBrush}"
+                                Foreground="{StaticResource WarningBrush}"
+                                HorizontalAlignment="Stretch">
+                            <StackPanel Orientation="Horizontal">
+                                <materialDesign:PackIcon Kind="DeleteSweep" VerticalAlignment="Center" Margin="0,0,8,0" Width="18" Height="18"/>
+                                <TextBlock Text="تنظيف النسخ القديمة" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
 
             <!-- Backup History -->
-            <Border Grid.Column="1" Style="{StaticResource StatCardStyle}" Margin="5,0,0,0">
+            <Border Grid.Column="1" Style="{StaticResource StatCardStyle}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -248,39 +222,29 @@
                     </Grid.RowDefinitions>
 
                     <!-- Header -->
-                    <Grid Grid.Row="0" Margin="0,0,0,15">
+                    <Grid Grid.Row="0" Margin="0,0,0,12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="سجل النسخ الاحتياطية"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   Foreground="#2D3748"
+                                   Style="{StaticResource ArabicSubHeaderStyle}"
+                                   Margin="0"
                                    VerticalAlignment="Center"/>
                         <Button Grid.Column="1"
                                 Command="{Binding RefreshCommand}"
                                 Style="{StaticResource MaterialDesignIconButton}"
                                 ToolTip="تحديث">
-                            <materialDesign:PackIcon Kind="Refresh" Foreground="#6C63FF"/>
+                            <materialDesign:PackIcon Kind="Refresh" Foreground="{StaticResource PrimaryAccentBrush}"/>
                         </Button>
                     </Grid>
 
                     <!-- DataGrid -->
                     <DataGrid Grid.Row="1"
+                              Style="{StaticResource ArabicDataGridStyle}"
                               ItemsSource="{Binding Backups}"
                               SelectedItem="{Binding SelectedBackup}"
-                              AutoGenerateColumns="False"
-                              IsReadOnly="True"
-                              SelectionMode="Single"
-                              CanUserAddRows="False"
-                              CanUserDeleteRows="False"
-                              Background="Transparent"
-                              BorderThickness="0"
-                              GridLinesVisibility="Horizontal"
-                              HorizontalGridLinesBrush="#E2E8F0"
-                              FontFamily="{StaticResource ArabicFont}"
-                              FontSize="13">
+                              ColumnHeaderStyle="{StaticResource ArabicDataGridHeaderStyle}">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="اسم الملف" Binding="{Binding FileName}" Width="*" MinWidth="150"/>
                             <DataGridTextColumn Header="الحجم" Binding="{Binding FileSize, Converter={StaticResource FileSizeConverter}}" Width="100"/>
@@ -295,10 +259,7 @@
         </Grid>
 
         <!-- Action Bar -->
-        <Border Grid.Row="3" Background="White" CornerRadius="15" Padding="20" Margin="10,5,10,10">
-            <Border.Effect>
-                <DropShadowEffect Color="#00000010" BlurRadius="15" ShadowDepth="3" Opacity="0.1"/>
-            </Border.Effect>
+        <Border Grid.Row="3" Style="{StaticResource ModernCardStyle}" Padding="18,14" Margin="6,8,6,6">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -307,8 +268,8 @@
 
                 <!-- Status Message -->
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                    <materialDesign:PackIcon Kind="Information" Foreground="#6C63FF" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBlock Text="{Binding StatusMessage}" FontSize="13" Foreground="#718096" VerticalAlignment="Center"/>
+                    <materialDesign:PackIcon Kind="InformationOutline" Foreground="{StaticResource PrimaryAccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" Width="18" Height="18"/>
+                    <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource ArabicMutedTextStyle}" FontSize="13" VerticalAlignment="Center"/>
                 </StackPanel>
 
                 <!-- Progress and Actions -->
@@ -317,18 +278,18 @@
                     <ProgressBar Value="{Binding ProgressValue}"
                                  Width="150"
                                  Height="8"
-                                 Margin="0,0,15,0"
+                                 Margin="0,0,14,0"
                                  Visibility="{Binding IsBackupInProgress, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                 Foreground="#6C63FF"/>
+                                 Foreground="{StaticResource PrimaryAccentBrush}"/>
 
                     <!-- Delete Button -->
                     <Button Style="{StaticResource SecondaryButtonStyle}"
                             Command="{Binding DeleteBackupCommand}"
-                            BorderBrush="#FF6B6B"
-                            Foreground="#FF6B6B"
-                            Margin="0,0,10,0">
+                            BorderBrush="{StaticResource ErrorBrush}"
+                            Foreground="{StaticResource ErrorBrush}"
+                            Margin="0,0,8,0">
                         <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="Delete" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <materialDesign:PackIcon Kind="DeleteOutline" VerticalAlignment="Center" Margin="0,0,6,0" Width="18" Height="18"/>
                             <TextBlock Text="حذف" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
@@ -336,23 +297,22 @@
                     <!-- Verify Button -->
                     <Button Style="{StaticResource SecondaryButtonStyle}"
                             Command="{Binding VerifyBackupCommand}"
-                            BorderBrush="#10B981"
-                            Foreground="#10B981"
-                            Margin="0,0,10,0">
+                            BorderBrush="{StaticResource SuccessBrush}"
+                            Foreground="{StaticResource SuccessBrush}"
+                            Margin="0,0,8,0">
                         <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="CheckCircle" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <materialDesign:PackIcon Kind="CheckCircleOutline" VerticalAlignment="Center" Margin="0,0,6,0" Width="18" Height="18"/>
                             <TextBlock Text="تحقق" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
 
                     <!-- Restore Selected Button -->
-                    <Button Style="{StaticResource ActionButtonStyle}"
+                    <Button Style="{StaticResource ArabicSuccessButtonStyle}"
                             Command="{Binding RestoreBackupCommand}"
-                            Background="#10B981"
-                            Foreground="White"
+                            Height="42"
                             IsEnabled="{Binding IsRestoreInProgress, Converter={StaticResource InverseBooleanConverter}}">
                         <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="DatabaseRefresh" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <materialDesign:PackIcon Kind="DatabaseRefresh" VerticalAlignment="Center" Margin="0,0,6,0" Width="18" Height="18"/>
                             <TextBlock Text="استعادة محددة" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
@@ -362,19 +322,20 @@
 
         <!-- Loading Overlay -->
         <Border Grid.RowSpan="4"
-                Background="#80000000"
-                CornerRadius="15"
+                Background="#70091A2B"
+                CornerRadius="12"
                 Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                 <ProgressBar Style="{StaticResource MaterialDesignCircularProgressBar}"
                              IsIndeterminate="True"
-                             Width="50"
-                             Height="50"
+                             Width="46"
+                             Height="46"
                              Foreground="White"/>
                 <TextBlock Text="جاري التحميل..."
                            Foreground="White"
-                           FontSize="14"
-                           Margin="0,15,0,0"
+                           FontSize="15"
+                           FontWeight="Medium"
+                           Margin="0,12,0,0"
                            HorizontalAlignment="Center"/>
             </StackPanel>
         </Border>

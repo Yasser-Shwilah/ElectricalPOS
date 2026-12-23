@@ -6,16 +6,37 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
+using System.Collections.Specialized;
+using System.Windows.Media.Animation;
+
 namespace ElectricalPOS.Views
 {
     public partial class SalesManagementView : UserControl
     {
         private readonly InvoicePrintService _printService = new();
+        private readonly SalesViewModel _viewModel;
 
         public SalesManagementView(User currentUser)
         {
             InitializeComponent();
-            DataContext = new SalesViewModel(currentUser);
+            _viewModel = new SalesViewModel(currentUser);
+            DataContext = _viewModel;
+            _viewModel.CartItems.CollectionChanged += CartItems_CollectionChanged;
+            Unloaded += SalesManagementView_Unloaded;
+        }
+
+        private void SalesManagementView_Unloaded(object sender, RoutedEventArgs e)
+        {
+            _viewModel.CartItems.CollectionChanged -= CartItems_CollectionChanged;
+        }
+
+        private void CartItems_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (e.Action == NotifyCollectionChangedAction.Add &&
+                TryFindResource("ToastFadeInOutStoryboard") is Storyboard storyboard)
+            {
+                storyboard.Begin(CartFeedbackBadge, true);
+            }
         }
 
         /// <summary>

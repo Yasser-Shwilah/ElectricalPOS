@@ -23,20 +23,23 @@
         </Grid.RowDefinitions>
 
         <!-- Page Header -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,15">
-            <TextBlock Text="الفواتير"
-                       Style="{StaticResource ArabicHeaderStyle}"
-                       FontSize="24"/>
+        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+            <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource PageHeaderAccentBarStyle}"/>
+                <TextBlock Text="الفواتير"
+                           Style="{StaticResource ArabicHeaderStyle}"
+                           FontSize="24"
+                           Margin="0"/>
+            </StackPanel>
             <TextBlock Text="استعراض وإدارة فواتير المبيعات"
-                       Style="{StaticResource ArabicTextStyle}"
-                       Foreground="#757575"
-                       FontSize="14"/>
+                       Style="{StaticResource ArabicMutedTextStyle}"
+                       Margin="14,3,0,0"/>
         </StackPanel>
 
         <!-- Search Section -->
         <materialDesign:Card Grid.Row="1"
                              Style="{StaticResource ArabicCardStyle}"
-                             Margin="0,0,0,15">
+                             Margin="0,0,0,12">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -57,10 +60,10 @@
                         Style="{StaticResource ArabicSuccessButtonStyle}"
                         Command="{Binding SearchInvoiceCommand}"
                         ToolTip="بحث عن فاتورة"
-                        Padding="15,8"
+                        Padding="16,8"
                         Margin="0,0,5,0">
                     <StackPanel Orientation="Horizontal">
-                        <materialDesign:PackIcon Kind="Magnify" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                        <materialDesign:PackIcon Kind="Magnify" VerticalAlignment="Center" Margin="0,0,5,0" Width="18" Height="18"/>
                         <TextBlock Text="بحث" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
@@ -69,10 +72,10 @@
                         Style="{StaticResource ArabicOutlinedButtonStyle}"
                         Command="{Binding ClearSearchCommand}"
                         ToolTip="مسح البحث وعرض الكل"
-                        Padding="15,8"
+                        Padding="16,8"
                         Margin="0,0,5,0">
                     <StackPanel Orientation="Horizontal">
-                        <materialDesign:PackIcon Kind="Refresh" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                        <materialDesign:PackIcon Kind="Refresh" VerticalAlignment="Center" Margin="0,0,5,0" Width="18" Height="18"/>
                         <TextBlock Text="إظهار الكل" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
@@ -82,11 +85,11 @@
                         Command="{Binding ReverseSaleCommand}"
                         CommandParameter="{Binding SelectedInvoice}"
                         ToolTip="استرجاع الفاتورة المحددة بالكامل (مخزون وصندوق وإحصائيات)"
-                        Padding="15,8"
-                        BorderBrush="#D32F2F"
-                        Foreground="#C62828">
+                        Padding="16,8"
+                        BorderBrush="{StaticResource ErrorBrush}"
+                        Foreground="{StaticResource ErrorBrush}">
                     <StackPanel Orientation="Horizontal">
-                        <materialDesign:PackIcon Kind="Undo" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                        <materialDesign:PackIcon Kind="Undo" VerticalAlignment="Center" Margin="0,0,5,0" Width="18" Height="18"/>
                         <TextBlock Text="استرجاع" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
@@ -140,7 +143,7 @@
                                     <Setter Property="HorizontalAlignment" Value="Left"/>
                                     <Setter Property="FlowDirection" Value="LeftToRight"/>
                                     <Setter Property="FontWeight" Value="SemiBold"/>
-                                    <Setter Property="Foreground" Value="#388E3C"/>
+                                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
@@ -149,7 +152,7 @@
                                 <Style TargetType="TextBlock">
                                     <Setter Property="HorizontalAlignment" Value="Left"/>
                                     <Setter Property="FlowDirection" Value="LeftToRight"/>
-                                    <Setter Property="Foreground" Value="#D32F2F"/>
+                                    <Setter Property="Foreground" Value="{StaticResource ErrorBrush}"/>
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
@@ -161,22 +164,22 @@
                                                 Command="{Binding DataContext.ReverseSaleCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                 CommandParameter="{Binding}"
                                                 ToolTip="استرجاع هذه الفاتورة"
-                                                Padding="4" Margin="2,0">
-                                            <materialDesign:PackIcon Kind="Undo" Foreground="#C62828"/>
+                                                Padding="6,4" Margin="2,0">
+                                            <materialDesign:PackIcon Kind="Undo" Foreground="{StaticResource ErrorBrush}"/>
                                         </Button>
                                         <Button Style="{StaticResource MaterialDesignFlatButton}"
                                                 Command="{Binding DataContext.PrintInvoiceCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                 CommandParameter="{Binding}"
                                                 ToolTip="طباعة الفاتورة"
-                                                Padding="4" Margin="2,0">
-                                            <materialDesign:PackIcon Kind="Printer" Foreground="#1976D2"/>
+                                                Padding="6,4" Margin="2,0">
+                                            <materialDesign:PackIcon Kind="Printer" Foreground="{StaticResource PrimaryAccentBrush}"/>
                                         </Button>
                                         <Button Style="{StaticResource MaterialDesignFlatButton}"
                                                 Command="{Binding DataContext.ExportToPdfCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                 CommandParameter="{Binding}"
                                                 ToolTip="تصدير كملف PDF"
-                                                Padding="4" Margin="2,0">
-                                            <materialDesign:PackIcon Kind="FilePdfBox" Foreground="#D32F2F"/>
+                                                Padding="6,4" Margin="2,0">
+                                            <materialDesign:PackIcon Kind="FilePdfBox" Foreground="{StaticResource ErrorBrush}"/>
                                         </Button>
                                     </StackPanel>
                                 </DataTemplate>
@@ -190,7 +193,7 @@
         <!-- Pagination -->
         <materialDesign:Card Grid.Row="3"
                              Style="{StaticResource ArabicCardStyle}"
-                             Margin="0,15,0,0"
+                             Margin="0,12,0,0"
                              Padding="15,10">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -203,12 +206,14 @@
                 <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Left">
                     <Button Style="{StaticResource MaterialDesignFlatButton}"
                             Command="{Binding FirstPageCommand}"
+                            Foreground="{StaticResource PrimaryBusinessBrush}"
                             ToolTip="الصفحة الأولى"
                             Padding="8,4">
                         <materialDesign:PackIcon Kind="PageFirst"/>
                     </Button>
                     <Button Style="{StaticResource MaterialDesignFlatButton}"
                             Command="{Binding PreviousPageCommand}"
+                            Foreground="{StaticResource PrimaryBusinessBrush}"
                             ToolTip="الصفحة السابقة"
                             Padding="8,4">
                         <materialDesign:PackIcon Kind="ChevronLeft"/>
@@ -223,7 +228,8 @@
                                Margin="0,0,5,0"/>
                     <TextBlock Text="{Binding CurrentPage}"
                                FontWeight="Bold"
-                               FontSize="16"
+                               FontSize="15"
+                               Foreground="{StaticResource PrimaryBusinessBrush}"
                                VerticalAlignment="Center"
                                Margin="0,0,5,0"/>
                     <TextBlock Text="من"
@@ -232,11 +238,12 @@
                                Margin="5,0"/>
                     <TextBlock Text="{Binding TotalPages}"
                                FontWeight="Bold"
-                               FontSize="16"
+                               FontSize="15"
+                               Foreground="{StaticResource PrimaryBusinessBrush}"
                                VerticalAlignment="Center"
                                Margin="0,0,10,0"/>
                     <TextBlock Text="|"
-                               Foreground="#9E9E9E"
+                               Foreground="{StaticResource BorderBrush}"
                                VerticalAlignment="Center"
                                Margin="5,0"/>
                     <TextBlock Text="إجمالي الفواتير:"
@@ -245,7 +252,8 @@
                                Margin="10,0,5,0"/>
                     <TextBlock Text="{Binding TotalInvoices}"
                                FontWeight="Bold"
-                               FontSize="16"
+                               FontSize="15"
+                               Foreground="{StaticResource PrimaryAccentBrush}"
                                VerticalAlignment="Center"/>
                 </StackPanel>
 
@@ -253,12 +261,14 @@
                 <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Style="{StaticResource MaterialDesignFlatButton}"
                             Command="{Binding NextPageCommand}"
+                            Foreground="{StaticResource PrimaryBusinessBrush}"
                             ToolTip="الصفحة التالية"
                             Padding="8,4">
                         <materialDesign:PackIcon Kind="ChevronRight"/>
                     </Button>
                     <Button Style="{StaticResource MaterialDesignFlatButton}"
                             Command="{Binding LastPageCommand}"
+                            Foreground="{StaticResource PrimaryBusinessBrush}"
                             ToolTip="الصفحة الأخيرة"
                             Padding="8,4">
                         <materialDesign:PackIcon Kind="PageLast"/>
@@ -268,19 +278,22 @@
         </materialDesign:Card>
 
         <!-- Loading Overlay -->
-        <Grid Grid.RowSpan="4" 
-              Background="#80000000" 
-              Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}">
+        <Border Grid.RowSpan="4"
+                Background="#70091A2B"
+                CornerRadius="12"
+                Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                 <ProgressBar Style="{StaticResource MaterialDesignCircularProgressBar}"
                              IsIndeterminate="True"
-                             Width="50" Height="50"/>
-                <TextBlock Text="جاري معالجة البيانات..." 
-                           Foreground="White" 
-                           FontSize="16" 
-                           Margin="0,15,0,0"
+                             Foreground="White"
+                             Width="46" Height="46"/>
+                <TextBlock Text="جاري معالجة البيانات..."
+                           Foreground="White"
+                           FontSize="15"
+                           FontWeight="Medium"
+                           Margin="0,14,0,0"
                            HorizontalAlignment="Center"/>
             </StackPanel>
-        </Grid>
+        </Border>
     </Grid>
 </UserControl>

@@ -1,23 +1,53 @@
 using ElectricalPOS.Models;
 using ElectricalPOS.ViewModels;
+using System.ComponentModel;
 using System.Windows;
+using System.Windows.Media.Animation;
 
 namespace ElectricalPOS.Views
 {
     public partial class MainWindow : Window
     {
+        private readonly MainViewModel _viewModel;
+
         public MainWindow(User user)
         {
             InitializeComponent();
-            DataContext = new MainViewModel(user);
+            _viewModel = new MainViewModel(user);
+            DataContext = _viewModel;
+            _viewModel.PropertyChanged += ViewModel_PropertyChanged;
 
             Loaded += MainWindow_Loaded;
             SizeChanged += MainWindow_SizeChanged;
+            Closed += MainWindow_Closed;
         }
 
         private void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
             ApplyResponsiveLayout();
+            PlayViewTransition();
+        }
+
+        private void MainWindow_Closed(object? sender, System.EventArgs e)
+        {
+            _viewModel.PropertyChanged -= ViewModel_PropertyChanged;
+        }
+
+        private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(MainViewModel.CurrentView))
+            {
+                ContentScrollViewer.ScrollToTop();
+                PlayViewTransition();
+            }
+        }
+
+        private void PlayViewTransition()
+        {
+            if (TryFindResource("ViewFadeInStoryboard") is Storyboard storyboard)
+            {
+                storyboard.Begin(ActiveViewHost, true);
+            }
         }
 
         private void MainWindow_SizeChanged(object sender, SizeChangedEventArgs e)

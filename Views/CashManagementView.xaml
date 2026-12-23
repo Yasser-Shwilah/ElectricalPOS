@@ -23,17 +23,21 @@
         </Grid.RowDefinitions>
 
         <!-- Page Header -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,15">
-            <TextBlock Text="إدارة الصندوق"
-                       Style="{StaticResource ArabicHeaderStyle}"
-                       FontSize="24"/>
+        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+            <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource PageHeaderAccentBarStyle}"/>
+                <TextBlock Text="إدارة الصندوق"
+                           Style="{StaticResource ArabicHeaderStyle}"
+                           FontSize="24"
+                           Margin="0"/>
+            </StackPanel>
             <TextBlock Text="إدارة الإيرادات والمصروفات ومتابعة الرصيد"
-                       Style="{StaticResource ArabicTextStyle}"
-                       Foreground="#757575"/>
+                       Style="{StaticResource ArabicMutedTextStyle}"
+                       Margin="14,3,0,0"/>
         </StackPanel>
 
         <!-- Summary Cards -->
-        <Grid Grid.Row="1" Margin="0,0,0,15">
+        <Grid Grid.Row="1" Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
@@ -44,95 +48,108 @@
             </Grid.ColumnDefinitions>
 
             <!-- Current Balance -->
-            <materialDesign:Card Grid.Column="0" Style="{StaticResource ArabicCardStyle}" Margin="0,0,5,0">
+            <materialDesign:Card Grid.Column="0" Style="{StaticResource ArabicSummaryCardStyle}" Margin="0,0,5,0">
                 <StackPanel HorizontalAlignment="Center">
-                    <materialDesign:PackIcon Kind="Wallet" Width="28" Height="28"
-                                             HorizontalAlignment="Center"
-                                             Foreground="{DynamicResource PrimaryHueMidBrush}"/>
+                    <Border Style="{StaticResource SoftIconBadgeStyle}" Width="38" Height="38" CornerRadius="10" Background="#EEF2F6" Margin="0,0,0,6">
+                        <materialDesign:PackIcon Kind="Wallet" Width="20" Height="20"
+                                                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                 Foreground="{StaticResource PrimaryBusinessBrush}"/>
+                    </Border>
                     <TextBlock Text="{Binding CurrentBalance, StringFormat=N2}"
                                Style="{StaticResource SummaryValueStyle}"
+                               Foreground="{StaticResource PrimaryBusinessBrush}"
                                FlowDirection="LeftToRight"
-                               FontSize="20"/>
+                               FontSize="18"/>
                     <TextBlock Text="الرصيد الحالي"
                                Style="{StaticResource SummaryLabelStyle}"/>
                 </StackPanel>
             </materialDesign:Card>
 
             <!-- Today Expenses -->
-            <materialDesign:Card Grid.Column="1" Style="{StaticResource ArabicCardStyle}" Margin="5,0">
+            <materialDesign:Card Grid.Column="1" Style="{StaticResource ArabicSummaryCardStyle}" Margin="5,0">
                 <StackPanel HorizontalAlignment="Center">
-                    <materialDesign:PackIcon Kind="CalendarToday" Width="28" Height="28"
-                                             HorizontalAlignment="Center"
-                                             Foreground="#2196F3"/>
+                    <Border Style="{StaticResource SoftIconBadgeStyle}" Width="38" Height="38" CornerRadius="10" Background="{StaticResource PrimaryAccentSoftBrush}" Margin="0,0,0,6">
+                        <materialDesign:PackIcon Kind="CalendarToday" Width="20" Height="20"
+                                                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                 Foreground="{StaticResource PrimaryAccentBrush}"/>
+                    </Border>
                     <TextBlock Text="{Binding TodayExpense, StringFormat=N2}"
                                Style="{StaticResource SummaryValueStyle}"
-                               Foreground="#2196F3"
+                               Foreground="{StaticResource PrimaryAccentBrush}"
                                FlowDirection="LeftToRight"
-                               FontSize="20"/>
+                               FontSize="18"/>
                     <TextBlock Text="مصروفات اليوم"
                                Style="{StaticResource SummaryLabelStyle}"/>
                 </StackPanel>
             </materialDesign:Card>
 
             <!-- Yearly income (current calendar year) -->
-            <materialDesign:Card Grid.Column="2" Style="{StaticResource ArabicCardStyle}" Margin="5,0">
+            <materialDesign:Card Grid.Column="2" Style="{StaticResource ArabicSummaryCardStyle}" Margin="5,0">
                 <StackPanel HorizontalAlignment="Center">
-                    <materialDesign:PackIcon Kind="DateRange" Width="28" Height="28"
-                                             HorizontalAlignment="Center"
-                                             Foreground="#4CAF50"/>
+                    <Border Style="{StaticResource SoftIconBadgeStyle}" Width="38" Height="38" CornerRadius="10" Background="{StaticResource SecondarySoftBrush}" Margin="0,0,0,6">
+                        <materialDesign:PackIcon Kind="DateRange" Width="20" Height="20"
+                                                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                 Foreground="{StaticResource SuccessBrush}"/>
+                    </Border>
                     <TextBlock Text="{Binding TotalIncome, StringFormat=N2}"
                                Style="{StaticResource SummaryValueStyle}"
-                               Foreground="#4CAF50"
+                               Foreground="{StaticResource SuccessBrush}"
                                FlowDirection="LeftToRight"
-                               FontSize="20"/>
+                               FontSize="18"/>
                     <TextBlock Text="إيرادات السنة الحالية"
                                Style="{StaticResource SummaryLabelStyle}"/>
                 </StackPanel>
             </materialDesign:Card>
 
             <!-- Yearly expense (current calendar year) -->
-            <materialDesign:Card Grid.Column="3" Style="{StaticResource ArabicCardStyle}" Margin="5,0">
+            <materialDesign:Card Grid.Column="3" Style="{StaticResource ArabicSummaryCardStyle}" Margin="5,0">
                 <StackPanel HorizontalAlignment="Center">
-                    <materialDesign:PackIcon Kind="DateRange" Width="28" Height="28"
-                                             HorizontalAlignment="Center"
-                                             Foreground="#D32F2F"/>
+                    <Border Style="{StaticResource SoftIconBadgeStyle}" Width="38" Height="38" CornerRadius="10" Background="{StaticResource AccentSoftBrush}" Margin="0,0,0,6">
+                        <materialDesign:PackIcon Kind="DateRange" Width="20" Height="20"
+                                                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                 Foreground="{StaticResource ErrorBrush}"/>
+                    </Border>
                     <TextBlock Text="{Binding TotalExpense, StringFormat=N2}"
                                Style="{StaticResource SummaryValueStyle}"
-                               Foreground="#D32F2F"
+                               Foreground="{StaticResource ErrorBrush}"
                                FlowDirection="LeftToRight"
-                               FontSize="20"/>
+                               FontSize="18"/>
                     <TextBlock Text="مصروفات السنة الحالية"
                                Style="{StaticResource SummaryLabelStyle}"/>
                 </StackPanel>
             </materialDesign:Card>
 
             <!-- Today Income -->
-            <materialDesign:Card Grid.Column="4" Style="{StaticResource ArabicCardStyle}" Margin="5,0">
+            <materialDesign:Card Grid.Column="4" Style="{StaticResource ArabicSummaryCardStyle}" Margin="5,0">
                 <StackPanel HorizontalAlignment="Center">
-                    <materialDesign:PackIcon Kind="CalendarToday" Width="28" Height="28"
-                                             HorizontalAlignment="Center"
-                                             Foreground="#2196F3"/>
+                    <Border Style="{StaticResource SoftIconBadgeStyle}" Width="38" Height="38" CornerRadius="10" Background="{StaticResource SecondarySoftBrush}" Margin="0,0,0,6">
+                        <materialDesign:PackIcon Kind="TrendingUp" Width="20" Height="20"
+                                                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                 Foreground="{StaticResource SuccessBrush}"/>
+                    </Border>
                     <TextBlock Text="{Binding TodayIncome, StringFormat=N2}"
                                Style="{StaticResource SummaryValueStyle}"
-                               Foreground="#2196F3"
+                               Foreground="{StaticResource SuccessBrush}"
                                FlowDirection="LeftToRight"
-                               FontSize="20"/>
+                               FontSize="18"/>
                     <TextBlock Text="إيرادات اليوم"
                                Style="{StaticResource SummaryLabelStyle}"/>
                 </StackPanel>
             </materialDesign:Card>
 
             <!-- Month Expenses -->
-            <materialDesign:Card Grid.Column="5" Style="{StaticResource ArabicCardStyle}" Margin="5,0,0,0">
+            <materialDesign:Card Grid.Column="5" Style="{StaticResource ArabicSummaryCardStyle}" Margin="5,0,0,0">
                 <StackPanel HorizontalAlignment="Center">
-                    <materialDesign:PackIcon Kind="CalendarMonth" Width="28" Height="28"
-                                             HorizontalAlignment="Center"
-                                             Foreground="#9C27B0"/>
+                    <Border Style="{StaticResource SoftIconBadgeStyle}" Width="38" Height="38" CornerRadius="10" Background="{StaticResource WarningSoftBrush}" Margin="0,0,0,6">
+                        <materialDesign:PackIcon Kind="CalendarMonth" Width="20" Height="20"
+                                                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                 Foreground="{StaticResource WarningBrush}"/>
+                    </Border>
                     <TextBlock Text="{Binding MonthExpense, StringFormat=N2}"
                                Style="{StaticResource SummaryValueStyle}"
-                               Foreground="#9C27B0"
+                               Foreground="{StaticResource WarningBrush}"
                                FlowDirection="LeftToRight"
-                               FontSize="20"/>
+                               FontSize="18"/>
                     <TextBlock Text="مصروفات الشهر"
                                Style="{StaticResource SummaryLabelStyle}"/>
                 </StackPanel>
@@ -184,18 +201,17 @@
                     <DatePicker Grid.Column="3"
                                 materialDesign:HintAssist.Hint="التاريخ"
                                 materialDesign:HintAssist.IsFloating="True"
-                                Style="{StaticResource MaterialDesignOutlinedDatePicker}"
+                                Style="{StaticResource ArabicDatePickerStyle}"
                                 SelectedDate="{Binding TransactionDate}"
-                                FontFamily="{StaticResource ArabicFont}"
                                 ToolTip="حدد تاريخ الحركة"
-                                Margin="5,5,5,5"/>
+                                Margin="5,4,5,4"/>
 
                     <Button Grid.Column="4"
                             Style="{StaticResource ArabicSuccessButtonStyle}"
                             Command="{Binding AddTransactionCommand}"
                             ToolTip="إضافة الحركة المالية">
                         <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="Plus" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                            <materialDesign:PackIcon Kind="Plus" VerticalAlignment="Center" Margin="0,0,5,0" Width="18" Height="18"/>
                             <TextBlock Text="إضافة" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
@@ -214,23 +230,21 @@
                                Margin="0,0,15,0"/>
 
                     <DatePicker materialDesign:HintAssist.Hint="من تاريخ"
-                                Style="{StaticResource MaterialDesignOutlinedDatePicker}"
+                                Style="{StaticResource ArabicDatePickerStyle}"
                                 SelectedDate="{Binding FilterStartDate}"
-                                FontFamily="{StaticResource ArabicFont}"
-                                Width="140" Margin="0,0,5,0"/>
+                                Width="150" Margin="0,0,6,0"/>
 
                     <DatePicker materialDesign:HintAssist.Hint="إلى تاريخ"
-                                Style="{StaticResource MaterialDesignOutlinedDatePicker}"
+                                Style="{StaticResource ArabicDatePickerStyle}"
                                 SelectedDate="{Binding FilterEndDate}"
-                                FontFamily="{StaticResource ArabicFont}"
-                                Width="140" Margin="5,0"/>
+                                Width="150" Margin="6,0"/>
 
                     <Button Style="{StaticResource ArabicButtonStyle}"
                             Command="{Binding FilterByDateRangeCommand}"
                             ToolTip="تصفية حسب التاريخ"
-                            Height="36" Padding="12,4">
+                            Height="38" Padding="14,4">
                         <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="Filter" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                            <materialDesign:PackIcon Kind="Filter" VerticalAlignment="Center" Margin="0,0,5,0" Width="16" Height="16"/>
                             <TextBlock Text="تصفية" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
@@ -238,14 +252,14 @@
                     <Button Style="{StaticResource ArabicFlatButtonStyle}"
                             Command="{Binding ShowTodayTransactionsCommand}"
                             ToolTip="عرض حركات اليوم"
-                            Height="36">
+                            Height="38">
                         <TextBlock Text="اليوم" VerticalAlignment="Center"/>
                     </Button>
 
                     <Button Style="{StaticResource ArabicFlatButtonStyle}"
                             Command="{Binding ShowAllTransactionsCommand}"
                             ToolTip="عرض جميع الحركات"
-                            Height="36">
+                            Height="38">
                         <TextBlock Text="الكل" VerticalAlignment="Center"/>
                     </Button>
                 </StackPanel>
@@ -282,7 +296,7 @@
                                             Command="{Binding DataContext.DeleteTransactionCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                             ToolTip="حذف الحركة"
                                             Padding="4">
-                                        <materialDesign:PackIcon Kind="Delete" Foreground="#D32F2F"/>
+                                        <materialDesign:PackIcon Kind="DeleteOutline" Foreground="{StaticResource ErrorBrush}"/>
                                     </Button>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>

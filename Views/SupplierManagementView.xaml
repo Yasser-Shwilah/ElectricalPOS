@@ -22,13 +22,17 @@
         </Grid.RowDefinitions>
 
         <!-- Page Header -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,15">
-            <TextBlock Text="إدارة الموردين"
-                       Style="{StaticResource ArabicHeaderStyle}"
-                       FontSize="24"/>
+        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+            <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource PageHeaderAccentBarStyle}"/>
+                <TextBlock Text="إدارة الموردين"
+                           Style="{StaticResource ArabicHeaderStyle}"
+                           FontSize="24"
+                           Margin="0"/>
+            </StackPanel>
             <TextBlock Text="إضافة وتعديل وحذف الموردين وعرض حساباتهم"
-                       Style="{StaticResource ArabicTextStyle}"
-                       Foreground="#757575"/>
+                       Style="{StaticResource ArabicMutedTextStyle}"
+                       Margin="14,3,0,0"/>
         </StackPanel>
 
         <!-- Form Section -->
@@ -134,7 +138,7 @@
                                     <Style TargetType="TextBlock">
                                         <Setter Property="FlowDirection" Value="LeftToRight"/>
                                         <Setter Property="HorizontalAlignment" Value="Left"/>
-                                        <Setter Property="Foreground" Value="#D32F2F"/>
+                                        <Setter Property="Foreground" Value="{StaticResource ErrorBrush}"/>
                                         <Setter Property="FontWeight" Value="SemiBold"/>
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
@@ -146,20 +150,20 @@
                                             <Button Style="{StaticResource MaterialDesignFlatButton}"
                                                     Command="{Binding DataContext.EditSupplierCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                     ToolTip="تعديل المورد"
-                                                    Padding="4" Margin="2,0">
-                                                <materialDesign:PackIcon Kind="Pencil" Foreground="{DynamicResource PrimaryHueMidBrush}"/>
+                                                    Padding="6,4" Margin="2,0">
+                                                <materialDesign:PackIcon Kind="PencilOutline" Foreground="{StaticResource PrimaryAccentBrush}"/>
                                             </Button>
                                             <Button Style="{StaticResource MaterialDesignFlatButton}"
                                                     Command="{Binding DataContext.ViewSupplierAccountCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                     ToolTip="عرض حساب المورد"
-                                                    Padding="4" Margin="2,0">
-                                                <materialDesign:PackIcon Kind="Eye" Foreground="#4CAF50"/>
+                                                    Padding="6,4" Margin="2,0">
+                                                <materialDesign:PackIcon Kind="EyeOutline" Foreground="{StaticResource SuccessBrush}"/>
                                             </Button>
                                             <Button Style="{StaticResource MaterialDesignFlatButton}"
                                                     Command="{Binding DataContext.DeleteSupplierCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                     ToolTip="حذف المورد"
-                                                    Padding="4" Margin="2,0">
-                                                <materialDesign:PackIcon Kind="Delete" Foreground="#D32F2F"/>
+                                                    Padding="6,4" Margin="2,0">
+                                                <materialDesign:PackIcon Kind="DeleteOutline" Foreground="{StaticResource ErrorBrush}"/>
                                             </Button>
                                         </StackPanel>
                                     </DataTemplate>
@@ -179,12 +183,15 @@
                         <TextBlock Text="حساب المورد"
                                    Style="{StaticResource ArabicSubHeaderStyle}"/>
 
-                        <Border Background="#FFF3E0" CornerRadius="8" Padding="12,8" Margin="0,5,0,10">
+                        <Border Background="{StaticResource AccentSoftBrush}"
+                                BorderBrush="{StaticResource AccentBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8" Padding="12,8" Margin="0,4,0,12">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="إجمالي الدين:" Style="{StaticResource ArabicLabelStyle}" FontSize="16"/>
+                                <TextBlock Text="إجمالي الدين:" Style="{StaticResource ArabicLabelStyle}" FontSize="15"/>
                                 <TextBlock Text="{Binding TotalDebt, StringFormat=N2}"
                                            FontSize="18" FontWeight="Bold"
-                                           Foreground="#D32F2F"
+                                           Foreground="{StaticResource ErrorBrush}"
                                            FlowDirection="LeftToRight"
                                            VerticalAlignment="Center"
                                            Margin="10,0,0,0"/>
@@ -192,8 +199,8 @@
                         </Border>
 
                         <TextBlock Text="فواتير الشراء"
-                                   FontSize="14" FontWeight="SemiBold"
-                                   Foreground="#757575"
+                                   FontSize="13.5" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
                                    FontFamily="{StaticResource ArabicFont}"/>
                     </StackPanel>
 
@@ -215,7 +222,8 @@
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="FlowDirection" Value="LeftToRight"/>
-                                        <Setter Property="Foreground" Value="#D32F2F"/>
+                                        <Setter Property="Foreground" Value="{StaticResource ErrorBrush}"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>

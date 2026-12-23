@@ -22,14 +22,17 @@
         </Grid.RowDefinitions>
 
         <!-- Page Header -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,15">
-            <TextBlock Text="إدارة المنتجات"
-                       Style="{StaticResource ArabicHeaderStyle}"
-                       FontSize="24"/>
+        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+            <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource PageHeaderAccentBarStyle}"/>
+                <TextBlock Text="إدارة المنتجات"
+                           Style="{StaticResource ArabicHeaderStyle}"
+                           FontSize="24"
+                           Margin="0"/>
+            </StackPanel>
             <TextBlock Text="إضافة وتعديل وحذف المنتجات والأصناف"
-                       Style="{StaticResource ArabicTextStyle}"
-                       Foreground="#757575"
-                       FontSize="14"/>
+                       Style="{StaticResource ArabicMutedTextStyle}"
+                       Margin="14,3,0,0"/>
         </StackPanel>
 
         <!-- Form Section -->
@@ -232,14 +235,14 @@
                                         <Button Style="{StaticResource MaterialDesignFlatButton}"
                                                 Command="{Binding DataContext.EditProductCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                 ToolTip="تعديل المنتج"
-                                                Padding="4" Margin="2,0">
-                                            <materialDesign:PackIcon Kind="Pencil" Foreground="{DynamicResource PrimaryHueMidBrush}"/>
+                                                Padding="6,4" Margin="2,0">
+                                            <materialDesign:PackIcon Kind="PencilOutline" Foreground="{StaticResource PrimaryAccentBrush}"/>
                                         </Button>
                                         <Button Style="{StaticResource MaterialDesignFlatButton}"
                                                 Command="{Binding DataContext.DeleteProductCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                 ToolTip="حذف المنتج"
-                                                Padding="4" Margin="2,0">
-                                            <materialDesign:PackIcon Kind="Delete" Foreground="#D32F2F"/>
+                                                Padding="6,4" Margin="2,0">
+                                            <materialDesign:PackIcon Kind="DeleteOutline" Foreground="{StaticResource ErrorBrush}"/>
                                         </Button>
                                     </StackPanel>
                                 </DataTemplate>

@@ -12,14 +12,16 @@
         WindowState="Maximized"
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource ArabicFont}"
-        TextElement.Foreground="{DynamicResource MaterialDesignBody}"
-        Background="{DynamicResource MaterialDesignPaper}"
+        TextElement.Foreground="{StaticResource TextPrimaryBrush}"
+        Background="{StaticResource BackgroundBrush}"
         TextElement.FontWeight="Regular"
-        TextElement.FontSize="14"
-        TextOptions.TextFormattingMode="Ideal" 
-        TextOptions.TextRenderingMode="Auto">
+        TextElement.FontSize="13.5"
+        TextOptions.TextFormattingMode="Ideal"
+        TextOptions.TextRenderingMode="Auto"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
 
-    <Grid>
+    <Grid Background="{StaticResource WorkspaceBackgroundBrush}">
         <Grid.ColumnDefinitions>
             <!-- Sidebar Navigation -->
             <ColumnDefinition x:Name="SidebarColumn" Width="280"/>
@@ -29,261 +31,245 @@
 
         <!-- ==================== Sidebar Navigation ==================== -->
         <Border Grid.Column="0"
-                CornerRadius="0,20,20,0"
-                Background="{StaticResource SidebarGradientBrush}">
+                Style="{StaticResource ModernSidebarStyle}"
+                Panel.ZIndex="1">
+            <Border.Effect>
+                <DropShadowEffect Color="#091A2B" BlurRadius="22" ShadowDepth="0" Opacity="0.18"/>
+            </Border.Effect>
             <DockPanel>
                 <!-- App Header with Company Branding -->
-                <StackPanel DockPanel.Dock="Top" Margin="15,35,15,15">
-                    <!-- Company Logo/Icon with modern glow effect -->
-                    <Border Width="70" Height="70" 
-                            CornerRadius="20" 
+                <StackPanel DockPanel.Dock="Top" Margin="16,28,16,12">
+                    <!-- Company Logo/Icon -->
+                    <Border Width="64" Height="64"
+                            CornerRadius="18"
                             HorizontalAlignment="Center"
-                            Background="#6C63FF"
-                            Margin="0,0,0,18">
+                            Background="{StaticResource BrandIconGradientBrush}"
+                            Margin="0,0,0,14"
+                            BorderBrush="#4093C5FD"
+                            BorderThickness="1">
                         <Border.Effect>
-                            <DropShadowEffect Color="#6C63FF" BlurRadius="20" ShadowDepth="0" Opacity="0.4"/>
+                            <DropShadowEffect Color="#2563EB" BlurRadius="18" ShadowDepth="2" Opacity="0.32" Direction="270"/>
                         </Border.Effect>
                         <materialDesign:PackIcon Kind="Storefront"
-                                                 Width="36" Height="36"
+                                                 Width="32" Height="32"
                                                  HorizontalAlignment="Center"
                                                  VerticalAlignment="Center"
                                                  Foreground="White"/>
                     </Border>
-                    
+
                     <!-- Company Name -->
                     <TextBlock Text="{StaticResource CompanyName}"
                                Style="{StaticResource HeaderCompanyNameStyle}"
                                TextAlignment="Center"
-                               FontSize="15"
-                               Margin="0,0,0,6"/>
-                    
+                               FontSize="14.5"
+                               Margin="0,0,0,5"/>
+
                     <!-- Subtitle -->
                     <TextBlock Text="{StaticResource CompanySubtitle}"
                                Style="{StaticResource HeaderCompanySubtitleStyle}"
                                TextAlignment="Center"
-                               FontSize="11"
-                               Margin="0,0,0,20"/>
+                               FontSize="11.5"
+                               Margin="0,0,0,14"/>
 
-                    <!-- Welcome Message with modern pill style -->
-                    <Border Background="#FFFFFF12"
-                            CornerRadius="12"
-                            Padding="14,10"
-                            Margin="0,0,0,15"
-                            BorderBrush="#FFFFFF15"
+                    <!-- Welcome Message Pill -->
+                    <Border Background="#18FFFFFF"
+                            CornerRadius="10"
+                            Padding="12,8"
+                            Margin="0,0,0,12"
+                            BorderBrush="#22FFFFFF"
                             BorderThickness="1">
-                        <TextBlock Text="{Binding WelcomeMessage}"
-                                   FontSize="12"
-                                   Foreground="#B8C5D6"
-                                   HorizontalAlignment="Center"
-                                   TextWrapping="Wrap"
-                                   FontFamily="{StaticResource ArabicFont}"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <materialDesign:PackIcon Kind="AccountCircleOutline"
+                                                     Width="16" Height="16"
+                                                     Foreground="#93C5FD"
+                                                     VerticalAlignment="Center"
+                                                     Margin="0,0,6,0"/>
+                            <TextBlock Text="{Binding WelcomeMessage}"
+                                       FontSize="12"
+                                       FontWeight="Medium"
+                                       Foreground="#E2E8F0"
+                                       VerticalAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       FontFamily="{StaticResource ArabicFont}"/>
+                        </StackPanel>
                     </Border>
 
-                    <Separator Background="#FFFFFF20" Margin="0,5,0,10"/>
+                    <Separator Background="#22FFFFFF" Margin="0,4,0,6"/>
                 </StackPanel>
 
                 <!-- Logout Button at Bottom -->
                 <Button DockPanel.Dock="Bottom"
-                        Content="تسجيل الخروج"
                         Command="{Binding LogoutCommand}"
-                        Margin="15,10,15,25"
-                        Height="48"
-                        FontFamily="{StaticResource ArabicFont}"
-                        FontSize="14"
-                        FontWeight="SemiBold"
-                        Foreground="White"
-                        Background="#FF6B6B"
+                        Margin="16,10,16,20"
+                        Style="{StaticResource LogoutButtonStyle}"
                         ToolTip="تسجيل الخروج من النظام">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="border" 
-                                    Background="{TemplateBinding Background}"
-                                    CornerRadius="12"
-                                    Padding="{TemplateBinding Padding}">
-                                <Border.Effect>
-                                    <DropShadowEffect Color="#FF6B6B" BlurRadius="15" ShadowDepth="0" Opacity="0.3"/>
-                                </Border.Effect>
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="border" Property="Background" Value="#FF8A8A"/>
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Button.Template>
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="LogoutVariant"
+                                                 Width="18" Height="18"
+                                                 VerticalAlignment="Center"
+                                                 Margin="0,0,8,0"/>
+                        <TextBlock Text="تسجيل الخروج"
+                                   FontFamily="{StaticResource ArabicFont}"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
                 </Button>
 
-                <!-- Navigation Menu -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="10,0">
-                    <StackPanel>
+                <!-- Navigation Menu (Exact items, names, order, permissions preserved) -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="12,0">
+                    <StackPanel Margin="0,0,0,8">
                         <!-- المبيعات -->
                         <Button Command="{Binding ShowSalesCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
+                                Tag="{Binding CurrentView, Converter={StaticResource ActiveViewTypeConverter}, ConverterParameter=SalesManagementView}"
                                 ToolTip="إدارة المبيعات والفواتير"
                                 Visibility="{Binding CanShowSales, Converter={StaticResource BooleanToVisibilityConverter}}"
                                 Style="{StaticResource ModernNavButtonStyle}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="المبيعات" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="CashRegister" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
+                                <TextBlock Text="المبيعات" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
+                                <materialDesign:PackIcon Kind="CashRegister" Margin="10,0,0,0" Width="20" Height="20" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
                         <!-- المشتريات -->
                         <Button Command="{Binding ShowPurchasesCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
+                                Tag="{Binding CurrentView, Converter={StaticResource ActiveViewTypeConverter}, ConverterParameter=PurchaseManagementView}"
                                 ToolTip="إدارة المشتريات وفواتير الشراء"
                                 Visibility="{Binding CanShowPurchases, Converter={StaticResource BooleanToVisibilityConverter}}"
                                 Style="{StaticResource ModernNavButtonStyle}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="المشتريات" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="Cart" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
+                                <TextBlock Text="المشتريات" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
+                                <materialDesign:PackIcon Kind="Cart" Margin="10,0,0,0" Width="20" Height="20" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
                         <!-- المنتجات -->
                         <Button Command="{Binding ShowProductsCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
+                                Tag="{Binding CurrentView, Converter={StaticResource ActiveViewTypeConverter}, ConverterParameter=ProductManagementView}"
                                 ToolTip="إدارة المنتجات والأصناف"
                                 Visibility="{Binding CanShowProducts, Converter={StaticResource BooleanToVisibilityConverter}}"
                                 Style="{StaticResource ModernNavButtonStyle}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="المنتجات" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="Package" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
+                                <TextBlock Text="المنتجات" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
+                                <materialDesign:PackIcon Kind="Package" Margin="10,0,0,0" Width="20" Height="20" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
                         <!-- المخزون -->
                         <Button Command="{Binding ShowInventoryCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
+                                Tag="{Binding CurrentView, Converter={StaticResource ActiveViewTypeConverter}, ConverterParameter=InventoryManagementView}"
                                 ToolTip="إدارة المخزون وحركات المخزون"
                                 Visibility="{Binding CanShowInventory, Converter={StaticResource BooleanToVisibilityConverter}}"
                                 Style="{StaticResource ModernNavButtonStyle}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="المخزون" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="Warehouse" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
+                                <TextBlock Text="المخزون" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
+                                <materialDesign:PackIcon Kind="Warehouse" Margin="10,0,0,0" Width="20" Height="20" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
                         <!-- الجرد -->
                         <Button Command="{Binding ShowStockAuditCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
+                                Tag="{Binding CurrentView, Converter={StaticResource ActiveViewTypeConverter}, ConverterParameter=StockAuditView}"
                                 ToolTip="الجرد الشامل للمخزون والصندوق"
                                 Visibility="{Binding CanShowStockAudit, Converter={StaticResource BooleanToVisibilityConverter}}"
                                 Style="{StaticResource ModernNavButtonStyle}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="الجرد" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="ClipboardCheck" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
+                                <TextBlock Text="الجرد" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
+                                <materialDesign:PackIcon Kind="ClipboardCheck" Margin="10,0,0,0" Width="20" Height="20" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
                         <!-- الموردون (Admin Only) -->
                         <Button Command="{Binding ShowSuppliersCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
+                                Tag="{Binding CurrentView, Converter={StaticResource ActiveViewTypeConverter}, ConverterParameter=SupplierManagementView}"
                                 ToolTip="إدارة الموردين وحساباتهم"
                                 Visibility="{Binding CanShowSuppliers, Converter={StaticResource BooleanToVisibilityConverter}}"
                                 Style="{StaticResource ModernNavButtonStyle}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="الموردون" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="TruckDelivery" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
+                                <TextBlock Text="الموردون" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
+                                <materialDesign:PackIcon Kind="TruckDelivery" Margin="10,0,0,0" Width="20" Height="20" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
                         <!-- العملاء (Admin Only) -->
                         <Button Command="{Binding ShowCustomersCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
+                                Tag="{Binding CurrentView, Converter={StaticResource ActiveViewTypeConverter}, ConverterParameter=CustomerManagementView}"
                                 ToolTip="إدارة العملاء وحساباتهم"
                                 Visibility="{Binding CanShowCustomers, Converter={StaticResource BooleanToVisibilityConverter}}"
                                 Style="{StaticResource ModernNavButtonStyle}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="العملاء" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="AccountGroup" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
+                                <TextBlock Text="العملاء" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
+                                <materialDesign:PackIcon Kind="AccountGroup" Margin="10,0,0,0" Width="20" Height="20" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
                         <!-- الصندوق -->
                         <Button Command="{Binding ShowCashCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
+                                Tag="{Binding CurrentView, Converter={StaticResource ActiveViewTypeConverter}, ConverterParameter=CashManagementView}"
                                 ToolTip="إدارة الصندوق والإيرادات"
                                 Visibility="{Binding CanShowCash, Converter={StaticResource BooleanToVisibilityConverter}}"
                                 Style="{StaticResource ModernNavButtonStyle}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="الصندوق" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="CashMultiple" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
+                                <TextBlock Text="الصندوق" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
+                                <materialDesign:PackIcon Kind="CashMultiple" Margin="10,0,0,0" Width="20" Height="20" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
                         <!-- الفواتير -->
                         <Button Command="{Binding ShowInvoicesCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
+                                Tag="{Binding CurrentView, Converter={StaticResource ActiveViewTypeConverter}, ConverterParameter=InvoicesView}"
                                 ToolTip="استعراض الفواتير"
                                 Visibility="{Binding CanShowInvoices, Converter={StaticResource BooleanToVisibilityConverter}}"
                                 Style="{StaticResource ModernNavButtonStyle}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="الفواتير" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="FileDocument" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
+                                <TextBlock Text="الفواتير" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
+                                <materialDesign:PackIcon Kind="FileDocument" Margin="10,0,0,0" Width="20" Height="20" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
                         <!-- الإحصائيات -->
                         <Button Command="{Binding ShowStatisticsCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
+                                Tag="{Binding CurrentView, Converter={StaticResource ActiveViewTypeConverter}, ConverterParameter=StatisticsView}"
                                 ToolTip="لوحة الإحصائيات والمراقبة"
                                 Visibility="{Binding CanShowStatistics, Converter={StaticResource BooleanToVisibilityConverter}}"
                                 Style="{StaticResource ModernNavButtonStyle}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="الإحصائيات" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="ChartBar" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
+                                <TextBlock Text="الإحصائيات" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
+                                <materialDesign:PackIcon Kind="ChartBar" Margin="10,0,0,0" Width="20" Height="20" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
-
                         <!-- التصنيفات (Admin Only) -->
                         <Button Command="{Binding ShowCategoriesCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
+                                Tag="{Binding CurrentView, Converter={StaticResource ActiveViewTypeConverter}, ConverterParameter=CategoryManagementView}"
                                 ToolTip="إدارة التصنيفات"
                                 Visibility="{Binding IsAdmin, Converter={StaticResource BooleanToVisibilityConverter}}"
                                 Style="{StaticResource ModernNavButtonStyle}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="التصنيفات" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="TagMultiple" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
+                                <TextBlock Text="التصنيفات" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
+                                <materialDesign:PackIcon Kind="TagMultiple" Margin="10,0,0,0" Width="20" Height="20" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
                         <!-- المستخدمون (Admin Only) -->
                         <Button Command="{Binding ShowUsersCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
+                                Tag="{Binding CurrentView, Converter={StaticResource ActiveViewTypeConverter}, ConverterParameter=UserManagementView}"
                                 ToolTip="إدارة المستخدمين والصلاحيات"
                                 Visibility="{Binding IsAdmin, Converter={StaticResource BooleanToVisibilityConverter}}"
                                 Style="{StaticResource ModernNavButtonStyle}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="المستخدمون" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="AccountCog" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
+                                <TextBlock Text="المستخدمون" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
+                                <materialDesign:PackIcon Kind="AccountCog" Margin="10,0,0,0" Width="20" Height="20" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
                         <!-- النسخ الاحتياطي (Admin Only) -->
                         <Button Command="{Binding ShowBackupCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
+                                Tag="{Binding CurrentView, Converter={StaticResource ActiveViewTypeConverter}, ConverterParameter=BackupManagementView}"
                                 ToolTip="النسخ الاحتياطي واستعادة البيانات"
                                 Visibility="{Binding IsAdmin, Converter={StaticResource BooleanToVisibilityConverter}}"
                                 Style="{StaticResource ModernNavButtonStyle}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="النسخ الاحتياطي" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="CloudUpload" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
+                                <TextBlock Text="النسخ الاحتياطي" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
+                                <materialDesign:PackIcon Kind="CloudUpload" Margin="10,0,0,0" Width="20" Height="20" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -292,24 +278,19 @@
         </Border>
 
         <!-- ==================== Main Content Area ==================== -->
-        <Grid Grid.Column="1" Background="{StaticResource BackgroundBrush}">
-            <!-- Background Pattern -->
-            <Grid>
-                <Grid.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#F5F7FA" Offset="0"/>
-                        <GradientStop Color="#E8ECF1" Offset="1"/>
-                    </LinearGradientBrush>
-                </Grid.Background>
-            </Grid>
-            
-            <!-- Dynamic Content -->
+        <Grid Grid.Column="1">
             <ScrollViewer x:Name="ContentScrollViewer"
                           HorizontalScrollBarVisibility="Auto"
                           VerticalScrollBarVisibility="Auto"
                           CanContentScroll="False"
                           PanningMode="Both">
-                <ContentControl Content="{Binding CurrentView}" Margin="10"/>
+                <ContentControl x:Name="ActiveViewHost"
+                                Content="{Binding CurrentView}"
+                                Margin="12,10,12,12">
+                    <ContentControl.RenderTransform>
+                        <TranslateTransform Y="0"/>
+                    </ContentControl.RenderTransform>
+                </ContentControl>
             </ScrollViewer>
         </Grid>
     </Grid>

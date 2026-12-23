@@ -24,35 +24,39 @@
         </Grid.RowDefinitions>
 
         <!-- Page Header -->
-        <Grid Grid.Row="0" Margin="0,0,0,15">
+        <Grid Grid.Row="0" Margin="0,0,0,14">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            
+
             <StackPanel Grid.Column="0">
-                <TextBlock Text="الجرد الشامل"
-                           Style="{StaticResource ArabicHeaderStyle}"
-                           FontSize="26"/>
+                <StackPanel Orientation="Horizontal">
+                    <Border Style="{StaticResource PageHeaderAccentBarStyle}"/>
+                    <TextBlock Text="الجرد الشامل"
+                               Style="{StaticResource ArabicHeaderStyle}"
+                               FontSize="24"
+                               Margin="0"/>
+                </StackPanel>
                 <TextBlock Text="تقرير شامل عن المخزون والصندوق وحساب إجمالي قيمة المتجر"
-                           Style="{StaticResource ArabicTextStyle}"
-                           Foreground="#757575"/>
+                           Style="{StaticResource ArabicMutedTextStyle}"
+                           Margin="14,3,0,0"/>
             </StackPanel>
-            
+
             <!-- Perform Audit Button -->
             <Button Grid.Column="1"
                     Style="{StaticResource ArabicSuccessButtonStyle}"
                     Command="{Binding PerformAuditCommand}"
-                    Height="45" Padding="20,0">
+                    Height="44" Padding="20,0">
                 <StackPanel Orientation="Horizontal">
-                    <materialDesign:PackIcon Kind="ClipboardCheck" VerticalAlignment="Center" Margin="0,0,8,0" Width="22" Height="22"/>
+                    <materialDesign:PackIcon Kind="ClipboardCheck" VerticalAlignment="Center" Margin="0,0,8,0" Width="20" Height="20"/>
                     <TextBlock Text="تنفيذ الجرد" VerticalAlignment="Center" FontSize="14"/>
                 </StackPanel>
             </Button>
         </Grid>
 
         <!-- Summary Cards - Main Metrics -->
-        <Grid Grid.Row="1" Margin="0,0,0,15">
+        <Grid Grid.Row="1" Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
@@ -61,15 +65,17 @@
             </Grid.ColumnDefinitions>
 
             <!-- Total Products Count -->
-            <materialDesign:Card Grid.Column="0" Style="{StaticResource ArabicCardStyle}" Margin="0,0,5,0">
-                <Border BorderBrush="#6C63FF" BorderThickness="0,4,0,0" CornerRadius="0">
-                    <StackPanel HorizontalAlignment="Center" Margin="0,10">
-                        <materialDesign:PackIcon Kind="PackageVariant" Width="36" Height="36"
-                                                 HorizontalAlignment="Center"
-                                                 Foreground="#6C63FF"/>
+            <materialDesign:Card Grid.Column="0" Style="{StaticResource ArabicSummaryCardStyle}" Padding="0" Margin="0,0,6,0">
+                <Border BorderBrush="{StaticResource PrimaryAccentBrush}" BorderThickness="0,3.5,0,0" CornerRadius="12,12,0,0" Padding="14,16">
+                    <StackPanel HorizontalAlignment="Center">
+                        <Border Style="{StaticResource SoftIconBadgeStyle}" Background="{StaticResource PrimaryAccentSoftBrush}" Margin="0,0,0,8">
+                            <materialDesign:PackIcon Kind="PackageVariant" Width="22" Height="22"
+                                                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                     Foreground="{StaticResource PrimaryAccentBrush}"/>
+                        </Border>
                         <TextBlock Text="{Binding TotalProductsCount}"
-                                   FontSize="28" FontWeight="Bold" HorizontalAlignment="Center"
-                                   Foreground="#6C63FF" Margin="0,5,0,0"/>
+                                   FontSize="24" FontWeight="Bold" HorizontalAlignment="Center"
+                                   Foreground="{StaticResource PrimaryBusinessBrush}"/>
                         <TextBlock Text="عدد الأصناف"
                                    Style="{StaticResource SummaryLabelStyle}"/>
                     </StackPanel>
@@ -77,15 +83,17 @@
             </materialDesign:Card>
 
             <!-- Total Products Quantity -->
-            <materialDesign:Card Grid.Column="1" Style="{StaticResource ArabicCardStyle}" Margin="5,0">
-                <Border BorderBrush="#4CAF50" BorderThickness="0,4,0,0" CornerRadius="0">
-                    <StackPanel HorizontalAlignment="Center" Margin="0,10">
-                        <materialDesign:PackIcon Kind="Counter" Width="36" Height="36"
-                                                 HorizontalAlignment="Center"
-                                                 Foreground="#4CAF50"/>
+            <materialDesign:Card Grid.Column="1" Style="{StaticResource ArabicSummaryCardStyle}" Padding="0" Margin="6,0">
+                <Border BorderBrush="{StaticResource SuccessBrush}" BorderThickness="0,3.5,0,0" CornerRadius="12,12,0,0" Padding="14,16">
+                    <StackPanel HorizontalAlignment="Center">
+                        <Border Style="{StaticResource SoftIconBadgeStyle}" Background="{StaticResource SecondarySoftBrush}" Margin="0,0,0,8">
+                            <materialDesign:PackIcon Kind="Counter" Width="22" Height="22"
+                                                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                     Foreground="{StaticResource SuccessBrush}"/>
+                        </Border>
                         <TextBlock Text="{Binding TotalProductsQuantity, StringFormat=N0}"
-                                   FontSize="28" FontWeight="Bold" HorizontalAlignment="Center"
-                                   Foreground="#4CAF50" Margin="0,5,0,0"/>
+                                   FontSize="24" FontWeight="Bold" HorizontalAlignment="Center"
+                                   Foreground="{StaticResource SuccessBrush}"/>
                         <TextBlock Text="إجمالي الكمية"
                                    Style="{StaticResource SummaryLabelStyle}"/>
                     </StackPanel>
@@ -93,15 +101,17 @@
             </materialDesign:Card>
 
             <!-- Total Inventory Value at Selling Price -->
-            <materialDesign:Card Grid.Column="2" Style="{StaticResource ArabicCardStyle}" Margin="5,0">
-                <Border BorderBrush="#FF9800" BorderThickness="0,4,0,0" CornerRadius="0">
-                    <StackPanel HorizontalAlignment="Center" Margin="0,10">
-                        <materialDesign:PackIcon Kind="CurrencyUsd" Width="36" Height="36"
-                                                 HorizontalAlignment="Center"
-                                                 Foreground="#FF9800"/>
+            <materialDesign:Card Grid.Column="2" Style="{StaticResource ArabicSummaryCardStyle}" Padding="0" Margin="6,0">
+                <Border BorderBrush="{StaticResource WarningBrush}" BorderThickness="0,3.5,0,0" CornerRadius="12,12,0,0" Padding="14,16">
+                    <StackPanel HorizontalAlignment="Center">
+                        <Border Style="{StaticResource SoftIconBadgeStyle}" Background="{StaticResource WarningSoftBrush}" Margin="0,0,0,8">
+                            <materialDesign:PackIcon Kind="CurrencyUsd" Width="22" Height="22"
+                                                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                     Foreground="{StaticResource WarningBrush}"/>
+                        </Border>
                         <TextBlock Text="{Binding TotalInventoryValueAtSelling, StringFormat=N2}"
-                                   FontSize="22" FontWeight="Bold" HorizontalAlignment="Center"
-                                   Foreground="#FF9800" Margin="0,5,0,0"
+                                   FontSize="21" FontWeight="Bold" HorizontalAlignment="Center"
+                                   Foreground="{StaticResource WarningBrush}"
                                    FlowDirection="LeftToRight"/>
                         <TextBlock Text="قيمة المخزون (سعر البيع)"
                                    Style="{StaticResource SummaryLabelStyle}"/>
@@ -110,15 +120,17 @@
             </materialDesign:Card>
 
             <!-- Cash Balance -->
-            <materialDesign:Card Grid.Column="3" Style="{StaticResource ArabicCardStyle}" Margin="5,0,0,0">
-                <Border BorderBrush="#E91E63" BorderThickness="0,4,0,0" CornerRadius="0">
-                    <StackPanel HorizontalAlignment="Center" Margin="0,10">
-                        <materialDesign:PackIcon Kind="Cash" Width="36" Height="36"
-                                                 HorizontalAlignment="Center"
-                                                 Foreground="#E91E63"/>
+            <materialDesign:Card Grid.Column="3" Style="{StaticResource ArabicSummaryCardStyle}" Padding="0" Margin="6,0,0,0">
+                <Border BorderBrush="{StaticResource PrimaryLightBrush}" BorderThickness="0,3.5,0,0" CornerRadius="12,12,0,0" Padding="14,16">
+                    <StackPanel HorizontalAlignment="Center">
+                        <Border Style="{StaticResource SoftIconBadgeStyle}" Background="#EEF2F6" Margin="0,0,0,8">
+                            <materialDesign:PackIcon Kind="Cash" Width="22" Height="22"
+                                                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                     Foreground="{StaticResource PrimaryLightBrush}"/>
+                        </Border>
                         <TextBlock Text="{Binding CurrentCashBalance, StringFormat=N2}"
-                                   FontSize="22" FontWeight="Bold" HorizontalAlignment="Center"
-                                   Foreground="#E91E63" Margin="0,5,0,0"
+                                   FontSize="21" FontWeight="Bold" HorizontalAlignment="Center"
+                                   Foreground="{StaticResource PrimaryLightBrush}"
                                    FlowDirection="LeftToRight"/>
                         <TextBlock Text="رصيد الصندوق"
                                    Style="{StaticResource SummaryLabelStyle}"/>
@@ -128,7 +140,7 @@
         </Grid>
 
         <!-- Secondary Metrics -->
-        <Grid Grid.Row="2" Margin="0,0,0,15">
+        <Grid Grid.Row="2" Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
@@ -136,47 +148,53 @@
             </Grid.ColumnDefinitions>
 
             <!-- Total Value at Cost -->
-            <materialDesign:Card Grid.Column="0" Style="{StaticResource ArabicCardStyle}" Margin="0,0,5,0">
-                <StackPanel Orientation="Horizontal" Margin="10">
-                    <materialDesign:PackIcon Kind="Calculator" Width="28" Height="28"
-                                             VerticalAlignment="Center"
-                                             Foreground="#607D8B" Margin="0,0,10,0"/>
-                    <StackPanel>
+            <materialDesign:Card Grid.Column="0" Style="{StaticResource ArabicSummaryCardStyle}" Margin="0,0,6,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Style="{StaticResource SoftIconBadgeStyle}" Background="{StaticResource SurfaceHoverBrush}" Margin="0,0,12,0">
+                        <materialDesign:PackIcon Kind="Calculator" Width="22" Height="22"
+                                                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                 Foreground="{StaticResource TextSecondaryBrush}"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="قيمة المخزون (سعر التكلفة)"
-                                   Style="{StaticResource SummaryLabelStyle}" FontSize="12"/>
+                                   Style="{StaticResource SummaryLabelStyle}" HorizontalAlignment="Left" Margin="0" FontSize="12"/>
                         <TextBlock Text="{Binding TotalInventoryValueAtCost, StringFormat=N2}"
                                    FontSize="18" FontWeight="Bold"
-                                   Foreground="#607D8B" FlowDirection="LeftToRight"/>
+                                   Foreground="{StaticResource TextPrimaryBrush}" FlowDirection="LeftToRight"/>
                     </StackPanel>
                 </StackPanel>
             </materialDesign:Card>
 
             <!-- Expected Profit -->
-            <materialDesign:Card Grid.Column="1" Style="{StaticResource ArabicCardStyle}" Margin="5,0">
-                <StackPanel Orientation="Horizontal" Margin="10">
-                    <materialDesign:PackIcon Kind="TrendingUp" Width="28" Height="28"
-                                             VerticalAlignment="Center"
-                                             Foreground="#8BC34A" Margin="0,0,10,0"/>
-                    <StackPanel>
+            <materialDesign:Card Grid.Column="1" Style="{StaticResource ArabicSummaryCardStyle}" Margin="6,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Style="{StaticResource SoftIconBadgeStyle}" Background="{StaticResource SecondarySoftBrush}" Margin="0,0,12,0">
+                        <materialDesign:PackIcon Kind="TrendingUp" Width="22" Height="22"
+                                                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                 Foreground="{StaticResource SuccessBrush}"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="الربح المتوقع"
-                                   Style="{StaticResource SummaryLabelStyle}" FontSize="12"/>
+                                   Style="{StaticResource SummaryLabelStyle}" HorizontalAlignment="Left" Margin="0" FontSize="12"/>
                         <TextBlock Text="{Binding TotalExpectedProfit, StringFormat=N2}"
                                    FontSize="18" FontWeight="Bold"
-                                   Foreground="#8BC34A" FlowDirection="LeftToRight"/>
+                                   Foreground="{StaticResource SuccessBrush}" FlowDirection="LeftToRight"/>
                     </StackPanel>
                 </StackPanel>
             </materialDesign:Card>
 
             <!-- Total Assets -->
-            <materialDesign:Card Grid.Column="2" Style="{StaticResource ArabicCardStyle}" Margin="5,0,0,0">
-                <Border Background="{DynamicResource PrimaryHueMidBrush}" CornerRadius="8" Padding="10">
-                    <StackPanel Orientation="Horizontal">
-                        <materialDesign:PackIcon Kind="AccountBalance" Width="32" Height="32"
-                                                 VerticalAlignment="Center"
-                                                 Foreground="White" Margin="0,0,10,0"/>
-                        <StackPanel>
+            <materialDesign:Card Grid.Column="2" Style="{StaticResource ArabicSummaryCardStyle}" Padding="0" Margin="6,0,0,0" BorderThickness="0">
+                <Border Background="{StaticResource NavyHighlightGradientBrush}" CornerRadius="12" Padding="18,14">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="44" Height="44" CornerRadius="12" Background="#24FFFFFF" Margin="0,0,12,0">
+                            <materialDesign:PackIcon Kind="AccountBalance" Width="24" Height="24"
+                                                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                     Foreground="White"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="إجمالي أصول المتجر"
-                                       Foreground="White" FontSize="12"/>
+                                       Foreground="#CBD5E1" FontSize="12" FontWeight="Medium"/>
                             <TextBlock Text="{Binding TotalAssets, StringFormat=N2}"
                                        FontSize="20" FontWeight="Bold"
                                        Foreground="White" FlowDirection="LeftToRight"/>
@@ -212,7 +230,7 @@
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="HorizontalAlignment" Value="Center"/>
-                                        <Setter Property="Foreground" Value="#6C63FF"/>
+                                        <Setter Property="Foreground" Value="{StaticResource PrimaryAccentBrush}"/>
                                         <Setter Property="FontWeight" Value="Bold"/>
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
@@ -224,7 +242,7 @@
                                     <Style TargetType="TextBlock">
                                         <Setter Property="HorizontalAlignment" Value="Center"/>
                                         <Setter Property="FontWeight" Value="Bold"/>
-                                        <Setter Property="Foreground" Value="#4CAF50"/>
+                                        <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
@@ -248,7 +266,7 @@
                                         <Setter Property="FlowDirection" Value="LeftToRight"/>
                                         <Setter Property="HorizontalAlignment" Value="Right"/>
                                         <Setter Property="FontWeight" Value="Bold"/>
-                                        <Setter Property="Foreground" Value="#FF9800"/>
+                                        <Setter Property="Foreground" Value="{StaticResource WarningBrush}"/>
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
@@ -259,7 +277,7 @@
         </Grid>
 
         <!-- Footer Actions -->
-        <Grid Grid.Row="4" Margin="0,15,0,0">
+        <Grid Grid.Row="4" Margin="0,12,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
@@ -270,10 +288,11 @@
             <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="تاريخ الجرد: "
                            VerticalAlignment="Center" FontWeight="SemiBold"
+                           Foreground="{StaticResource TextSecondaryBrush}"
                            Visibility="{Binding HasPerformedAudit, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                 <TextBlock Text="{Binding PerformedAuditDate, StringFormat=g}"
                            VerticalAlignment="Center" Margin="0,0,20,0"
-                           Foreground="#757575"
+                           Foreground="{StaticResource TextMutedBrush}"
                            Visibility="{Binding HasPerformedAudit, Converter={StaticResource BooleanToVisibilityConverter}}"/>
             </StackPanel>
 
@@ -282,7 +301,7 @@
                 <Button Style="{StaticResource ArabicSuccessButtonStyle}"
                         Command="{Binding PrintAuditReportCommand}">
                     <StackPanel Orientation="Horizontal">
-                        <materialDesign:PackIcon Kind="FileExport" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                        <materialDesign:PackIcon Kind="FileExport" VerticalAlignment="Center" Margin="0,0,6,0" Width="18" Height="18"/>
                         <TextBlock Text="تصدير تقرير" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
@@ -290,14 +309,15 @@
         </Grid>
 
         <!-- Loading Overlay -->
-        <Grid Grid.RowSpan="5" Background="#80000000"
-              Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}">
+        <Border Grid.RowSpan="5" Background="#70091A2B" CornerRadius="12"
+                Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                 <ProgressBar Style="{StaticResource MaterialDesignCircularProgressBar}"
-                             IsIndeterminate="True" Width="50" Height="50"/>
-                <TextBlock Text="جاري تحميل البيانات..." Foreground="White"
-                           HorizontalAlignment="Center" Margin="0,10,0,0"/>
+                             Foreground="White"
+                             IsIndeterminate="True" Width="46" Height="46"/>
+                <TextBlock Text="جاري تحميل البيانات..." Foreground="White" FontSize="15" FontWeight="Medium"
+                           HorizontalAlignment="Center" Margin="0,12,0,0"/>
             </StackPanel>
-        </Grid>
+        </Border>
     </Grid>
 </UserControl>

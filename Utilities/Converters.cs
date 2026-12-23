@@ -209,4 +209,23 @@ namespace ElectricalPOS.Utilities
             throw new NotImplementedException();
         }
     }
+
+    // Returns "Active" when the bound view object's type name matches ConverterParameter
+    public class ActiveViewTypeConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (value != null && parameter is string targetTypeName)
+            {
+                return value.GetType().Name == targetTypeName ? "Active" : string.Empty;
+            }
+            return string.Empty;
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            return Binding.DoNothing;
+        }
+    }
 }
+
