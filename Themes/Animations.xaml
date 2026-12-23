@@ -65,18 +65,4 @@
         </ColorAnimation>
     </Storyboard>
 
-    <!-- Reusable View Entrance Style -->
-    <Style x:Key="AnimatedViewContainerStyle" TargetType="FrameworkElement">
-        <Setter Property="RenderTransform">
-            <Setter.Value>
-                <TranslateTransform Y="0"/>
-            </Setter.Value>
-        </Setter>
-        <Style.Triggers>
-            <EventTrigger RoutedEvent="Loaded">
-                <BeginStoryboard Storyboard="{StaticResource ViewFadeInStoryboard}"/>
-            </EventTrigger>
-        </Style.Triggers>
-    </Style>
-
 </ResourceDictionary>
