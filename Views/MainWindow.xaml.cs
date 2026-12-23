@@ -1,7 +1,9 @@
 using ElectricalPOS.Models;
+using ElectricalPOS.Utilities;
 using ElectricalPOS.ViewModels;
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 
 namespace ElectricalPOS.Views
@@ -17,9 +19,25 @@ namespace ElectricalPOS.Views
             DataContext = _viewModel;
             _viewModel.PropertyChanged += ViewModel_PropertyChanged;
 
+            SourceInitialized += MainWindow_SourceInitialized;
             Loaded += MainWindow_Loaded;
             SizeChanged += MainWindow_SizeChanged;
             Closed += MainWindow_Closed;
+        }
+
+        private void MainWindow_SourceInitialized(object? sender, System.EventArgs e)
+        {
+            // Apply native Windows 11 Mica Alt backdrop (falls back gracefully to ambient WPF gradient on Win10)
+            bool applied = Windows11BackdropHelper.ApplyBackdrop(
+                this,
+                BackdropKind.MicaAlt,
+                isDarkMode: false,
+                borderColorBgr: 0x00DFE6EC);
+
+            if (applied && TryFindResource("MicaTintWorkspaceBrush") is Brush micaTint)
+            {
+                RootGrid.Background = micaTint;
+            }
         }
 
         private void MainWindow_Loaded(object sender, RoutedEventArgs e)

@@ -11,29 +11,20 @@
         ResizeMode="NoResize"
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource ArabicFont}"
-        Background="{StaticResource PrimaryDarkBrush}"
+        Background="{StaticResource LoginFallbackBrush}"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
-        <Grid MinHeight="620">
-            <!-- Sophisticated Deep Navy Background -->
-            <Grid.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                    <GradientStop Color="#091929" Offset="0"/>
-                    <GradientStop Color="#0F2942" Offset="0.5"/>
-                    <GradientStop Color="#163A5F" Offset="1"/>
-                </LinearGradientBrush>
-            </Grid.Background>
-
-            <!-- Subtle Ambient Glow Circles -->
-            <Ellipse Width="340" Height="340" Fill="#162563EB"
+        <Grid x:Name="LoginRootGrid" MinHeight="620" Background="{StaticResource LoginFallbackBrush}">
+            <!-- Soft Luminous Ambient Light Orbs -->
+            <Ellipse Width="420" Height="420" Fill="{StaticResource AmbientLoginBlueGlowBrush}"
                      HorizontalAlignment="Left" VerticalAlignment="Top"
-                     Margin="-110,-110,0,0"/>
-            <Ellipse Width="240" Height="240" Fill="#1238BDF8"
+                     Margin="-140,-140,0,0" IsHitTestVisible="False"/>
+            <Ellipse Width="320" Height="320" Fill="{StaticResource AmbientLoginCyanGlowBrush}"
                      HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                     Margin="0,0,-60,-60"/>
+                     Margin="0,0,-90,-90" IsHitTestVisible="False"/>
 
             <!-- Login Card -->
             <materialDesign:Card x:Name="LoginCard"

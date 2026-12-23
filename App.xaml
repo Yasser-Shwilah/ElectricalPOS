@@ -12,7 +12,7 @@
                 <materialDesign:BundledTheme BaseTheme="Light" PrimaryColor="Indigo" SecondaryColor="Blue" />
                 <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign3.Defaults.xaml" />
 
-                <!-- Centralized ElectricalPOS Design System -->
+                <!-- Centralized ElectricalPOS Windows 11 Fluent + Glassmorphism Design System -->
                 <ResourceDictionary Source="Themes/Colors.xaml" />
                 <ResourceDictionary Source="Themes/Typography.xaml" />
                 <ResourceDictionary Source="Themes/Animations.xaml" />
@@ -23,49 +23,52 @@
             <system:String x:Key="CompanyName">مركز الحاج حساني لتجارة الأدوات المنزلية الكهربائية</system:String>
             <system:String x:Key="CompanySubtitle">إدارة نبيل الحساني</system:String>
 
-            <!-- ==================== Card Styles ==================== -->
+            <!-- ==================== Glassmorphism Card Styles ==================== -->
             <Style x:Key="LoginCardStyle" TargetType="materialDesign:Card">
-                <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}"/>
+                <Setter Property="Background" Value="{StaticResource GlassLoginCardBrush}"/>
                 <Setter Property="Padding" Value="36,30"/>
                 <Setter Property="Margin" Value="32,20"/>
-                <Setter Property="materialDesign:ElevationAssist.Elevation" Value="Dp4"/>
-                <Setter Property="UniformCornerRadius" Value="16"/>
+                <Setter Property="materialDesign:ElevationAssist.Elevation" Value="Dp0"/>
+                <Setter Property="UniformCornerRadius" Value="18"/>
                 <Setter Property="VerticalAlignment" Value="Center"/>
                 <Setter Property="MaxWidth" Value="440"/>
-                <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource GlassBorderGradientBrush}"/>
                 <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="Effect" Value="{StaticResource ElevatedShadowEffect}"/>
             </Style>
 
             <Style x:Key="ArabicCardStyle" TargetType="materialDesign:Card">
-                <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}"/>
+                <Setter Property="Background" Value="{StaticResource GlassCardBackgroundBrush}"/>
                 <Setter Property="Padding" Value="18"/>
                 <Setter Property="Margin" Value="6"/>
-                <Setter Property="materialDesign:ElevationAssist.Elevation" Value="Dp1"/>
-                <Setter Property="UniformCornerRadius" Value="12"/>
-                <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}"/>
+                <Setter Property="materialDesign:ElevationAssist.Elevation" Value="Dp0"/>
+                <Setter Property="UniformCornerRadius" Value="14"/>
+                <Setter Property="BorderBrush" Value="{StaticResource GlassBorderGradientBrush}"/>
                 <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="Effect" Value="{StaticResource CardShadowEffect}"/>
             </Style>
 
-            <!-- Subtle Hoverable Summary Card -->
+            <!-- Hover-illuminated Fluent Glass Summary Card -->
             <Style x:Key="ArabicSummaryCardStyle" TargetType="materialDesign:Card" BasedOn="{StaticResource ArabicCardStyle}">
                 <Setter Property="Padding" Value="16,14"/>
-                <Setter Property="Effect" Value="{StaticResource CardShadowEffect}"/>
                 <Style.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Background" Value="{StaticResource GlassCardHoverBackgroundBrush}"/>
+                        <Setter Property="BorderBrush" Value="{StaticResource GlassBorderHoverGradientBrush}"/>
                         <Setter Property="Effect" Value="{StaticResource CardShadowHoverEffect}"/>
                     </Trigger>
                 </Style.Triggers>
             </Style>
 
-            <!-- ==================== Input Controls ==================== -->
+            <!-- ==================== Fluent Glass Input Controls ==================== -->
             <Style x:Key="ArabicTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource MaterialDesignOutlinedTextBox}">
                 <Setter Property="FontFamily" Value="{StaticResource ArabicFont}"/>
                 <Setter Property="FlowDirection" Value="RightToLeft"/>
                 <Setter Property="FontSize" Value="13.5"/>
                 <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
                 <Setter Property="Margin" Value="0,4"/>
-                <Setter Property="Padding" Value="10,9"/>
-                <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+                <Setter Property="Padding" Value="11,9"/>
+                <Setter Property="Background" Value="{StaticResource GlassInputBackgroundBrush}"/>
                 <Setter Property="BorderBrush" Value="{StaticResource InputBorderBrush}"/>
                 <Setter Property="materialDesign:TextFieldAssist.TextFieldCornerRadius" Value="8"/>
                 <Setter Property="materialDesign:TextFieldAssist.UnderlineBrush" Value="{StaticResource PrimaryAccentBrush}"/>
@@ -73,9 +76,11 @@
                 <Setter Property="CaretBrush" Value="{StaticResource PrimaryAccentBrush}"/>
                 <Style.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Background" Value="#F2FFFFFF"/>
                         <Setter Property="BorderBrush" Value="{StaticResource InputHoverBorderBrush}"/>
                     </Trigger>
                     <Trigger Property="IsKeyboardFocused" Value="True">
+                        <Setter Property="Background" Value="#FFFFFFFF"/>
                         <Setter Property="BorderBrush" Value="{StaticResource PrimaryAccentBrush}"/>
                     </Trigger>
                 </Style.Triggers>
@@ -92,17 +97,19 @@
                 <Setter Property="FontSize" Value="13.5"/>
                 <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
                 <Setter Property="Margin" Value="0,4"/>
-                <Setter Property="Padding" Value="10,9"/>
-                <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+                <Setter Property="Padding" Value="11,9"/>
+                <Setter Property="Background" Value="{StaticResource GlassInputBackgroundBrush}"/>
                 <Setter Property="BorderBrush" Value="{StaticResource InputBorderBrush}"/>
                 <Setter Property="materialDesign:TextFieldAssist.TextFieldCornerRadius" Value="8"/>
                 <Setter Property="materialDesign:TextFieldAssist.UnderlineBrush" Value="{StaticResource PrimaryAccentBrush}"/>
                 <Setter Property="materialDesign:HintAssist.Foreground" Value="{StaticResource PrimaryAccentBrush}"/>
                 <Style.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Background" Value="#F2FFFFFF"/>
                         <Setter Property="BorderBrush" Value="{StaticResource InputHoverBorderBrush}"/>
                     </Trigger>
                     <Trigger Property="IsKeyboardFocused" Value="True">
+                        <Setter Property="Background" Value="#FFFFFFFF"/>
                         <Setter Property="BorderBrush" Value="{StaticResource PrimaryAccentBrush}"/>
                     </Trigger>
                 </Style.Triggers>
@@ -113,13 +120,21 @@
                 <Setter Property="FontSize" Value="13.5"/>
                 <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
                 <Setter Property="Margin" Value="0,4"/>
-                <Setter Property="Padding" Value="10,9"/>
-                <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+                <Setter Property="Padding" Value="11,9"/>
+                <Setter Property="Background" Value="{StaticResource GlassInputBackgroundBrush}"/>
                 <Setter Property="BorderBrush" Value="{StaticResource InputBorderBrush}"/>
                 <Setter Property="materialDesign:TextFieldAssist.TextFieldCornerRadius" Value="8"/>
                 <Setter Property="materialDesign:TextFieldAssist.UnderlineBrush" Value="{StaticResource PrimaryAccentBrush}"/>
                 <Setter Property="materialDesign:HintAssist.Foreground" Value="{StaticResource PrimaryAccentBrush}"/>
                 <Setter Property="CaretBrush" Value="{StaticResource PrimaryAccentBrush}"/>
+                <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Background" Value="#F2FFFFFF"/>
+                    </Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True">
+                        <Setter Property="Background" Value="#FFFFFFFF"/>
+                    </Trigger>
+                </Style.Triggers>
             </Style>
 
             <Style x:Key="ArabicDatePickerStyle" TargetType="DatePicker" BasedOn="{StaticResource MaterialDesignOutlinedDatePicker}">
@@ -127,14 +142,14 @@
                 <Setter Property="FontSize" Value="13.5"/>
                 <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
                 <Setter Property="Margin" Value="0,4"/>
-                <Setter Property="Padding" Value="10,8"/>
-                <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+                <Setter Property="Padding" Value="11,8"/>
+                <Setter Property="Background" Value="{StaticResource GlassInputBackgroundBrush}"/>
                 <Setter Property="BorderBrush" Value="{StaticResource InputBorderBrush}"/>
                 <Setter Property="materialDesign:TextFieldAssist.TextFieldCornerRadius" Value="8"/>
                 <Setter Property="materialDesign:HintAssist.Foreground" Value="{StaticResource PrimaryAccentBrush}"/>
             </Style>
 
-            <!-- ==================== Buttons ==================== -->
+            <!-- ==================== Fluent Rounded Gradient Buttons ==================== -->
             <!-- Primary Navy Button -->
             <Style x:Key="ArabicButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialDesignRaisedButton}">
                 <Setter Property="FontFamily" Value="{StaticResource ArabicFont}"/>
@@ -143,17 +158,18 @@
                 <Setter Property="Padding" Value="18,8"/>
                 <Setter Property="Margin" Value="4"/>
                 <Setter Property="Height" Value="40"/>
-                <Setter Property="Background" Value="{StaticResource PrimaryBusinessBrush}"/>
-                <Setter Property="BorderBrush" Value="{StaticResource PrimaryBusinessBrush}"/>
+                <Setter Property="Background" Value="{StaticResource PrimaryButtonGradientBrush}"/>
+                <Setter Property="BorderBrush" Value="#3DFFFFFF"/>
+                <Setter Property="BorderThickness" Value="1"/>
                 <Setter Property="Foreground" Value="White"/>
                 <Setter Property="Cursor" Value="Hand"/>
-                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="8"/>
+                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="9"/>
                 <Setter Property="materialDesign:ElevationAssist.Elevation" Value="Dp1"/>
                 <Style.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
                         <Setter Property="Background" Value="{StaticResource PrimaryLightBrush}"/>
-                        <Setter Property="BorderBrush" Value="{StaticResource PrimaryLightBrush}"/>
-                        <Setter Property="materialDesign:ElevationAssist.Elevation" Value="Dp2"/>
+                        <Setter Property="BorderBrush" Value="#60FFFFFF"/>
+                        <Setter Property="materialDesign:ElevationAssist.Elevation" Value="Dp3"/>
                     </Trigger>
                     <Trigger Property="IsPressed" Value="True">
                         <Setter Property="Background" Value="{StaticResource PrimaryDarkBrush}"/>
@@ -161,7 +177,7 @@
                 </Style.Triggers>
             </Style>
 
-            <!-- Accent Blue Button (used for Login, highlights) -->
+            <!-- Accent Blue Button (Login, Primary Highlights) -->
             <Style x:Key="ArabicAccentButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialDesignRaisedButton}">
                 <Setter Property="FontFamily" Value="{StaticResource ArabicFont}"/>
                 <Setter Property="FontSize" Value="14"/>
@@ -169,16 +185,18 @@
                 <Setter Property="Padding" Value="20,8"/>
                 <Setter Property="Margin" Value="4"/>
                 <Setter Property="Height" Value="42"/>
-                <Setter Property="Background" Value="{StaticResource PrimaryAccentBrush}"/>
-                <Setter Property="BorderBrush" Value="{StaticResource PrimaryAccentBrush}"/>
+                <Setter Property="Background" Value="{StaticResource AccentButtonGradientBrush}"/>
+                <Setter Property="BorderBrush" Value="#55FFFFFF"/>
+                <Setter Property="BorderThickness" Value="1"/>
                 <Setter Property="Foreground" Value="White"/>
                 <Setter Property="Cursor" Value="Hand"/>
-                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="8"/>
+                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="9"/>
                 <Setter Property="materialDesign:ElevationAssist.Elevation" Value="Dp2"/>
                 <Style.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
                         <Setter Property="Background" Value="{StaticResource PrimaryAccentHoverBrush}"/>
-                        <Setter Property="BorderBrush" Value="{StaticResource PrimaryAccentHoverBrush}"/>
+                        <Setter Property="BorderBrush" Value="#80FFFFFF"/>
+                        <Setter Property="materialDesign:ElevationAssist.Elevation" Value="Dp4"/>
                     </Trigger>
                     <Trigger Property="IsPressed" Value="True">
                         <Setter Property="Background" Value="{StaticResource PrimaryAccentPressedBrush}"/>
@@ -198,22 +216,22 @@
                 <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="8"/>
             </Style>
 
-            <!-- Outlined Button -->
+            <!-- Glass Outlined Button -->
             <Style x:Key="ArabicOutlinedButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialDesignOutlinedButton}">
                 <Setter Property="FontFamily" Value="{StaticResource ArabicFont}"/>
                 <Setter Property="FontSize" Value="13.5"/>
                 <Setter Property="FontWeight" Value="SemiBold"/>
                 <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
                 <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
-                <Setter Property="Background" Value="White"/>
+                <Setter Property="Background" Value="#CCFFFFFF"/>
                 <Setter Property="Padding" Value="16,7"/>
                 <Setter Property="Margin" Value="4"/>
                 <Setter Property="Height" Value="40"/>
                 <Setter Property="Cursor" Value="Hand"/>
-                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="8"/>
+                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="9"/>
                 <Style.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
-                        <Setter Property="Background" Value="{StaticResource SurfaceHoverBrush}"/>
+                        <Setter Property="Background" Value="#F2FFFFFF"/>
                         <Setter Property="BorderBrush" Value="{StaticResource PrimaryAccentBrush}"/>
                         <Setter Property="Foreground" Value="{StaticResource PrimaryBusinessBrush}"/>
                     </Trigger>
@@ -228,21 +246,21 @@
                 <Setter Property="Padding" Value="18,8"/>
                 <Setter Property="Margin" Value="4"/>
                 <Setter Property="Height" Value="40"/>
-                <Setter Property="Background" Value="{StaticResource ErrorBrush}"/>
-                <Setter Property="BorderBrush" Value="{StaticResource ErrorBrush}"/>
+                <Setter Property="Background" Value="{StaticResource DangerButtonGradientBrush}"/>
+                <Setter Property="BorderBrush" Value="#48FFFFFF"/>
+                <Setter Property="BorderThickness" Value="1"/>
                 <Setter Property="Foreground" Value="White"/>
                 <Setter Property="Cursor" Value="Hand"/>
-                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="8"/>
+                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="9"/>
                 <Setter Property="materialDesign:ElevationAssist.Elevation" Value="Dp1"/>
                 <Style.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
                         <Setter Property="Background" Value="{StaticResource AccentDarkBrush}"/>
-                        <Setter Property="BorderBrush" Value="{StaticResource AccentDarkBrush}"/>
                     </Trigger>
                 </Style.Triggers>
             </Style>
 
-            <!-- Success Button (Accessible Emerald with crisp white contrast) -->
+            <!-- Success Button (Accessible Emerald gradient with crisp white contrast) -->
             <Style x:Key="ArabicSuccessButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialDesignRaisedButton}">
                 <Setter Property="FontFamily" Value="{StaticResource ArabicFont}"/>
                 <Setter Property="FontSize" Value="13.5"/>
@@ -250,17 +268,17 @@
                 <Setter Property="Padding" Value="18,8"/>
                 <Setter Property="Margin" Value="4"/>
                 <Setter Property="Height" Value="40"/>
-                <Setter Property="Background" Value="{StaticResource SuccessBrush}"/>
-                <Setter Property="BorderBrush" Value="{StaticResource SuccessBrush}"/>
+                <Setter Property="Background" Value="{StaticResource SuccessButtonGradientBrush}"/>
+                <Setter Property="BorderBrush" Value="#4DFFFFFF"/>
+                <Setter Property="BorderThickness" Value="1"/>
                 <Setter Property="Foreground" Value="White"/>
                 <Setter Property="Cursor" Value="Hand"/>
-                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="8"/>
+                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="9"/>
                 <Setter Property="materialDesign:ElevationAssist.Elevation" Value="Dp1"/>
                 <Style.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
                         <Setter Property="Background" Value="{StaticResource SuccessDarkBrush}"/>
-                        <Setter Property="BorderBrush" Value="{StaticResource SuccessDarkBrush}"/>
-                        <Setter Property="materialDesign:ElevationAssist.Elevation" Value="Dp2"/>
+                        <Setter Property="materialDesign:ElevationAssist.Elevation" Value="Dp3"/>
                     </Trigger>
                     <Trigger Property="IsPressed" Value="True">
                         <Setter Property="Background" Value="#065F46"/>
@@ -268,13 +286,13 @@
                 </Style.Triggers>
             </Style>
 
-            <!-- ==================== DataGrid Styles ==================== -->
+            <!-- ==================== Frosted Glass DataGrid Styles ==================== -->
             <Style x:Key="ArabicDataGridHeaderStyle" TargetType="DataGridColumnHeader" BasedOn="{StaticResource MaterialDesignDataGridColumnHeader}">
                 <Setter Property="FontFamily" Value="{StaticResource ArabicFont}"/>
                 <Setter Property="FontWeight" Value="SemiBold"/>
                 <Setter Property="FontSize" Value="13"/>
                 <Setter Property="Foreground" Value="{StaticResource PrimaryBusinessBrush}"/>
-                <Setter Property="Background" Value="{StaticResource SurfaceSubtleBrush}"/>
+                <Setter Property="Background" Value="{StaticResource DataGridHeaderGradientBrush}"/>
                 <Setter Property="BorderBrush" Value="{StaticResource DividerBrush}"/>
                 <Setter Property="BorderThickness" Value="0,0,0,1.5"/>
                 <Setter Property="HorizontalContentAlignment" Value="Right"/>
@@ -289,10 +307,10 @@
                 <Setter Property="SnapsToDevicePixels" Value="True"/>
                 <Style.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
-                        <Setter Property="Background" Value="#F1F5F9"/>
+                        <Setter Property="Background" Value="#A8E2EEFD"/>
                     </Trigger>
                     <Trigger Property="IsSelected" Value="True">
-                        <Setter Property="Background" Value="#DBEAFE"/>
+                        <Setter Property="Background" Value="#CCD3E6FE"/>
                         <Setter Property="Foreground" Value="{StaticResource PrimaryBusinessBrush}"/>
                     </Trigger>
                     <MultiTrigger>
@@ -300,7 +318,7 @@
                             <Condition Property="IsSelected" Value="True"/>
                             <Condition Property="IsMouseOver" Value="True"/>
                         </MultiTrigger.Conditions>
-                        <Setter Property="Background" Value="#BFDBFE"/>
+                        <Setter Property="Background" Value="#E0BFDBFE"/>
                         <Setter Property="Foreground" Value="{StaticResource PrimaryBusinessBrush}"/>
                     </MultiTrigger>
                 </Style.Triggers>
@@ -335,7 +353,7 @@
                 <Setter Property="FlowDirection" Value="RightToLeft"/>
                 <Setter Property="FontSize" Value="13"/>
                 <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
-                <Setter Property="Background" Value="White"/>
+                <Setter Property="Background" Value="#E6FFFFFF"/>
                 <Setter Property="BorderBrush" Value="{StaticResource DividerBrush}"/>
                 <Setter Property="BorderThickness" Value="1"/>
                 <Setter Property="AutoGenerateColumns" Value="False"/>
@@ -343,10 +361,10 @@
                 <Setter Property="CanUserAddRows" Value="False"/>
                 <Setter Property="CanUserDeleteRows" Value="False"/>
                 <Setter Property="SelectionMode" Value="Single"/>
-                <Setter Property="RowBackground" Value="White"/>
-                <Setter Property="AlternatingRowBackground" Value="#F8FAFC"/>
+                <Setter Property="RowBackground" Value="#CCFFFFFF"/>
+                <Setter Property="AlternatingRowBackground" Value="#B8F4F7FB"/>
                 <Setter Property="GridLinesVisibility" Value="Horizontal"/>
-                <Setter Property="HorizontalGridLinesBrush" Value="#E2E8F0"/>
+                <Setter Property="HorizontalGridLinesBrush" Value="#88CBD5E1"/>
                 <Setter Property="RowHeight" Value="42"/>
                 <Setter Property="ColumnHeaderHeight" Value="44"/>
                 <Setter Property="HeadersVisibility" Value="Column"/>
@@ -357,7 +375,17 @@
                 <Setter Property="SnapsToDevicePixels" Value="True"/>
             </Style>
 
-            <!-- ==================== CheckBox & TabItem Polish ==================== -->
+            <!-- ==================== Frosted Glass ContextMenu & Controls ==================== -->
+            <Style TargetType="ContextMenu">
+                <Setter Property="FontFamily" Value="{StaticResource ArabicFont}"/>
+                <Setter Property="FontSize" Value="13"/>
+                <Setter Property="Background" Value="{StaticResource GlassPopupBackgroundBrush}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource GlassBorderGradientBrush}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="Padding" Value="4"/>
+                <Setter Property="HasDropShadow" Value="True"/>
+            </Style>
+
             <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
                 <Setter Property="FontFamily" Value="{StaticResource ArabicFont}"/>
                 <Setter Property="FontSize" Value="13.5"/>

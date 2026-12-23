@@ -9,34 +9,34 @@
     <Color x:Key="PrimaryAccentColor">#2563EB</Color>
     <Color x:Key="PrimaryAccentHoverColor">#1D4ED8</Color>
     <Color x:Key="PrimaryAccentPressedColor">#1E40AF</Color>
-    <Color x:Key="PrimaryAccentSoftColor">#EFF6FF</Color>
-    <Color x:Key="PrimaryAccentBorderColor">#BFDBFE</Color>
+    <Color x:Key="PrimaryAccentSoftColor">#D8EFF6FF</Color>
+    <Color x:Key="PrimaryAccentBorderColor">#99BFDBFE</Color>
 
     <!-- Secondary / Success Action Colors (Refined Emerald) -->
     <Color x:Key="SecondaryBusinessColor">#059669</Color>
     <Color x:Key="SecondaryLightColor">#10B981</Color>
     <Color x:Key="SecondaryDarkColor">#047857</Color>
-    <Color x:Key="SecondarySoftColor">#ECFDF5</Color>
-    <Color x:Key="SecondaryBorderColor">#A7F3D0</Color>
+    <Color x:Key="SecondarySoftColor">#DBECFDF5</Color>
+    <Color x:Key="SecondaryBorderColor">#99A7F3D0</Color>
 
     <!-- Accent / Destructive Colors (Refined Red) -->
     <Color x:Key="AccentBusinessColor">#DC2626</Color>
     <Color x:Key="AccentLightColor">#EF4444</Color>
     <Color x:Key="AccentDarkColor">#B91C1C</Color>
-    <Color x:Key="AccentSoftColor">#FEF2F2</Color>
-    <Color x:Key="AccentBorderColor">#FECACA</Color>
+    <Color x:Key="AccentSoftColor">#DBFEF2F2</Color>
+    <Color x:Key="AccentBorderColor">#99FECACA</Color>
 
     <!-- Surface and Background Colors -->
     <Color x:Key="SurfaceColor">#FFFFFF</Color>
-    <Color x:Key="SurfaceSubtleColor">#F8FAFC</Color>
-    <Color x:Key="SurfaceHoverColor">#F1F5F9</Color>
-    <Color x:Key="BackgroundColor">#F3F6FA</Color>
-    <Color x:Key="BackgroundGradientEndColor">#EBF0F6</Color>
-    <Color x:Key="CardBackgroundColor">#FFFFFF</Color>
-    <Color x:Key="SidebarBackgroundColor">#0B1F33</Color>
-    <Color x:Key="SidebarGradientMidColor">#122D4A</Color>
-    <Color x:Key="SidebarGradientEndColor">#16385B</Color>
-    <Color x:Key="SidebarAccentColor">#3B82F6</Color>
+    <Color x:Key="SurfaceSubtleColor">#CCF8FAFC</Color>
+    <Color x:Key="SurfaceHoverColor">#E0F1F5F9</Color>
+    <Color x:Key="BackgroundColor">#F1F5FA</Color>
+    <Color x:Key="BackgroundGradientEndColor">#E6EEF6</Color>
+    <Color x:Key="CardBackgroundColor">#D9FFFFFF</Color>
+    <Color x:Key="SidebarBackgroundColor">#DE091D31</Color>
+    <Color x:Key="SidebarGradientMidColor">#D6102A46</Color>
+    <Color x:Key="SidebarGradientEndColor">#DF15375A</Color>
+    <Color x:Key="SidebarAccentColor">#60A5FA</Color>
 
     <!-- Text Colors -->
     <Color x:Key="TextPrimaryColor">#0F172A</Color>
@@ -49,22 +49,22 @@
     <Color x:Key="SuccessColor">#059669</Color>
     <Color x:Key="SuccessDarkColor">#047857</Color>
     <Color x:Key="WarningColor">#D97706</Color>
-    <Color x:Key="WarningSoftColor">#FFFBEB</Color>
-    <Color x:Key="WarningBorderColor">#FDE68A</Color>
+    <Color x:Key="WarningSoftColor">#DBFFFBEB</Color>
+    <Color x:Key="WarningBorderColor">#99FDE68A</Color>
     <Color x:Key="ErrorColor">#DC2626</Color>
     <Color x:Key="InfoColor">#2563EB</Color>
-    <Color x:Key="InfoSoftColor">#EFF6FF</Color>
+    <Color x:Key="InfoSoftColor">#DBEFF6FF</Color>
 
     <!-- Border and Divider Colors -->
-    <Color x:Key="DividerColor">#E2E8F0</Color>
-    <Color x:Key="BorderColor">#CBD5E1</Color>
-    <Color x:Key="CardBorderColor">#E2E8F0</Color>
-    <Color x:Key="InputBorderColor">#CBD5E1</Color>
+    <Color x:Key="DividerColor">#99CBD5E1</Color>
+    <Color x:Key="BorderColor">#B8CBD5E1</Color>
+    <Color x:Key="CardBorderColor">#B8FFFFFF</Color>
+    <Color x:Key="InputBorderColor">#C2CBD5E1</Color>
     <Color x:Key="InputHoverBorderColor">#64748B</Color>
 
     <!-- Card Gradient Colors -->
-    <Color x:Key="CardGradientStartColor">#FFFFFF</Color>
-    <Color x:Key="CardGradientEndColor">#F8FAFC</Color>
+    <Color x:Key="CardGradientStartColor">#E8FFFFFF</Color>
+    <Color x:Key="CardGradientEndColor">#C9F8FAFC</Color>
 
     <!-- KPI Card Colors -->
     <Color x:Key="KPITotalSalesColor">#2563EB</Color>
@@ -134,26 +134,157 @@
     <SolidColorBrush x:Key="KPITotalProductsBrush" Color="{StaticResource KPITotalProductsColor}"/>
     <SolidColorBrush x:Key="KPILowStockBrush" Color="{StaticResource KPILowStockColor}"/>
 
-    <!-- ==================== Gradient Brushes ==================== -->
-    <LinearGradientBrush x:Key="SidebarGradientBrush" StartPoint="0,0" EndPoint="0,1">
+    <!-- ==================== Glassmorphism & Fluent Specular Brushes ==================== -->
+    <!-- Frosted translucent white surface for cards (legible & refined) -->
+    <LinearGradientBrush x:Key="GlassCardBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#E6FFFFFF" Offset="0"/>
+        <GradientStop Color="#CCF9FBFE" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="GlassCardHoverBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#F5FFFFFF" Offset="0"/>
+        <GradientStop Color="#E6FFFFFF" Offset="1"/>
+    </LinearGradientBrush>
+
+    <SolidColorBrush x:Key="GlassInputBackgroundBrush" Color="#DBFFFFFF"/>
+    <SolidColorBrush x:Key="GlassPopupBackgroundBrush" Color="#F2FFFFFF"/>
+    <SolidColorBrush x:Key="GlassOverlayBackdropBrush" Color="#6B091A2B"/>
+    <SolidColorBrush x:Key="GlassLoadingPillBrush" Color="#EBFFFFFF"/>
+    <SolidColorBrush x:Key="GlassToolTipBrush" Color="#EB0F2942"/>
+
+    <!-- Login Card Translucent Bright Frost -->
+    <LinearGradientBrush x:Key="GlassLoginCardBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#EEFFFFFF" Offset="0"/>
+        <GradientStop Color="#DCF5F8FC" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- 1px Specular Light-Reflection Borders (signature Win11 glass edge) -->
+    <LinearGradientBrush x:Key="GlassBorderGradientBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#F0FFFFFF" Offset="0"/>
+        <GradientStop Color="#A8CBD5E1" Offset="0.45"/>
+        <GradientStop Color="#7894A3B8" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="GlassBorderHoverGradientBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FFFFFFFF" Offset="0"/>
+        <GradientStop Color="#B893C5FD" Offset="0.5"/>
+        <GradientStop Color="#993B82F6" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="GlassSidebarBorderBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#4DFFFFFF" Offset="0"/>
+        <GradientStop Color="#1FFFFFFF" Offset="0.5"/>
+        <GradientStop Color="#3893C5FD" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="FluentPillBorderBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#40FFFFFF" Offset="0"/>
+        <GradientStop Color="#18FFFFFF" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- ==================== Mica & Acrylic Layered Window Backdrops ==================== -->
+    <!-- Translucent Acrylic Deep Navy Sidebar -->
+    <LinearGradientBrush x:Key="SidebarGradientBrush" StartPoint="0,0" EndPoint="0.15,1">
         <GradientStop Color="{StaticResource SidebarBackgroundColor}" Offset="0"/>
         <GradientStop Color="{StaticResource SidebarGradientMidColor}" Offset="0.55"/>
         <GradientStop Color="{StaticResource SidebarGradientEndColor}" Offset="1"/>
     </LinearGradientBrush>
 
-    <LinearGradientBrush x:Key="WorkspaceBackgroundBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="{StaticResource BackgroundColor}" Offset="0"/>
-        <GradientStop Color="{StaticResource BackgroundGradientEndColor}" Offset="1"/>
+    <!-- Subtle inner sheen across top of Acrylic sidebar -->
+    <LinearGradientBrush x:Key="SidebarSheenBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#1860A5FA" Offset="0"/>
+        <GradientStop Color="#00FFFFFF" Offset="0.45"/>
+        <GradientStop Color="#1038BDF8" Offset="1"/>
     </LinearGradientBrush>
 
+    <!-- Native Win11 Mica tint overlay (allows OS desktop Mica to softly tint through) -->
+    <LinearGradientBrush x:Key="MicaTintWorkspaceBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#BAF3F6FB" Offset="0"/>
+        <GradientStop Color="#B0EAF1F9" Offset="0.5"/>
+        <GradientStop Color="#BCE4ECF6" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- Rich fallback Mica-inspired canvas for Windows 10 / non-DWM environments -->
+    <LinearGradientBrush x:Key="WorkspaceBackgroundBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#F1F5FB" Offset="0"/>
+        <GradientStop Color="#E8EFF8" Offset="0.55"/>
+        <GradientStop Color="#E2EAF4" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- Login Native Mica/Acrylic Dark Navy tint -->
+    <LinearGradientBrush x:Key="LoginMicaTintBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#CC071626" Offset="0"/>
+        <GradientStop Color="#BE0F2942" Offset="0.5"/>
+        <GradientStop Color="#C9163A5F" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- Login Opaque Fallback -->
+    <LinearGradientBrush x:Key="LoginFallbackBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#081726" Offset="0"/>
+        <GradientStop Color="#0F2942" Offset="0.5"/>
+        <GradientStop Color="#173D64" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- Soft Ambient Light Orbs (for depth behind translucent glass cards) -->
+    <RadialGradientBrush x:Key="AmbientBlueGlowBrush" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+        <GradientStop Color="#1A2563EB" Offset="0"/>
+        <GradientStop Color="#002563EB" Offset="1"/>
+    </RadialGradientBrush>
+
+    <RadialGradientBrush x:Key="AmbientSkyGlowBrush" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+        <GradientStop Color="#1838BDF8" Offset="0"/>
+        <GradientStop Color="#0038BDF8" Offset="1"/>
+    </RadialGradientBrush>
+
+    <RadialGradientBrush x:Key="AmbientNavyGlowBrush" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+        <GradientStop Color="#100F2942" Offset="0"/>
+        <GradientStop Color="#000F2942" Offset="1"/>
+    </RadialGradientBrush>
+
+    <RadialGradientBrush x:Key="AmbientLoginBlueGlowBrush" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+        <GradientStop Color="#383B82F6" Offset="0"/>
+        <GradientStop Color="#003B82F6" Offset="1"/>
+    </RadialGradientBrush>
+
+    <RadialGradientBrush x:Key="AmbientLoginCyanGlowBrush" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+        <GradientStop Color="#2C38BDF8" Offset="0"/>
+        <GradientStop Color="#0038BDF8" Offset="1"/>
+    </RadialGradientBrush>
+
+    <!-- ==================== Brand & Highlight Gradients ==================== -->
     <LinearGradientBrush x:Key="BrandIconGradientBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#2563EB" Offset="0"/>
+        <GradientStop Color="#3B82F6" Offset="0"/>
         <GradientStop Color="#1D4ED8" Offset="1"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="NavyHighlightGradientBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#0F2942" Offset="0"/>
-        <GradientStop Color="#1E4976" Offset="1"/>
+        <GradientStop Color="#E80F2942" Offset="0"/>
+        <GradientStop Color="#E01E4976" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="PrimaryButtonGradientBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#193F63" Offset="0"/>
+        <GradientStop Color="#0F2942" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="AccentButtonGradientBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#3B82F6" Offset="0"/>
+        <GradientStop Color="#2563EB" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="SuccessButtonGradientBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#10B981" Offset="0"/>
+        <GradientStop Color="#059669" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="DangerButtonGradientBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#EF4444" Offset="0"/>
+        <GradientStop Color="#DC2626" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="DataGridHeaderGradientBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#ECF2F8" Offset="0"/>
+        <GradientStop Color="#E2EAF3" Offset="1"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="CardGradientBrush" StartPoint="0,0" EndPoint="0,1">
@@ -193,7 +324,6 @@
     </LinearGradientBrush>
 
     <!-- ==================== MaterialDesign 5.3 Theme Overrides ==================== -->
-    <!-- Ensures all built-in MaterialDesign controls & DynamicResource refs use Navy & Blue -->
     <SolidColorBrush x:Key="MaterialDesign.Brush.Primary" Color="#0F2942"/>
     <SolidColorBrush x:Key="MaterialDesign.Brush.Primary.Light" Color="#1E4976"/>
     <SolidColorBrush x:Key="MaterialDesign.Brush.Primary.Dark" Color="#091A2B"/>
@@ -208,35 +338,37 @@
     <SolidColorBrush x:Key="MaterialDesign.Brush.Secondary.Light.Foreground" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="MaterialDesign.Brush.Secondary.Dark.Foreground" Color="#FFFFFF"/>
 
-    <SolidColorBrush x:Key="MaterialDesign.Brush.Background" Color="#F3F6FA"/>
+    <SolidColorBrush x:Key="MaterialDesign.Brush.Background" Color="#00FFFFFF"/>
     <SolidColorBrush x:Key="MaterialDesign.Brush.Foreground" Color="#0F172A"/>
     <SolidColorBrush x:Key="MaterialDesign.Brush.ForegroundLight" Color="#475569"/>
-    <SolidColorBrush x:Key="MaterialDesign.Brush.Card.Background" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="MaterialDesign.Brush.Card.Border" Color="#E2E8F0"/>
-    <SolidColorBrush x:Key="MaterialDesign.Brush.TabControl.Divider" Color="#E2E8F0"/>
+    <SolidColorBrush x:Key="MaterialDesign.Brush.Card.Background" Color="#D9FFFFFF"/>
+    <SolidColorBrush x:Key="MaterialDesign.Brush.Card.Border" Color="#B8FFFFFF"/>
+    <SolidColorBrush x:Key="MaterialDesign.Brush.TabControl.Divider" Color="#99CBD5E1"/>
     <SolidColorBrush x:Key="MaterialDesign.Brush.ValidationError" Color="#DC2626"/>
 
     <!-- Inputs -->
-    <SolidColorBrush x:Key="MaterialDesign.Brush.TextBox.Border" Color="#CBD5E1"/>
+    <SolidColorBrush x:Key="MaterialDesign.Brush.TextBox.Border" Color="#B8CBD5E1"/>
     <SolidColorBrush x:Key="MaterialDesign.Brush.TextBox.OutlineBorder" Color="#2563EB"/>
-    <SolidColorBrush x:Key="MaterialDesign.Brush.TextBox.OutlineInactiveBorder" Color="#CBD5E1"/>
+    <SolidColorBrush x:Key="MaterialDesign.Brush.TextBox.OutlineInactiveBorder" Color="#B8CBD5E1"/>
     <SolidColorBrush x:Key="MaterialDesign.Brush.TextBox.HoverBorder" Color="#64748B"/>
-    <SolidColorBrush x:Key="MaterialDesign.Brush.TextBox.HoverBackground" Color="#F8FAFC"/>
-    <SolidColorBrush x:Key="MaterialDesign.Brush.TextBox.FilledBackground" Color="#F8FAFC"/>
-    <SolidColorBrush x:Key="MaterialDesign.Brush.TextBox.DisabledBackground" Color="#F1F5F9"/>
+    <SolidColorBrush x:Key="MaterialDesign.Brush.TextBox.HoverBackground" Color="#EBF8FAFC"/>
+    <SolidColorBrush x:Key="MaterialDesign.Brush.TextBox.FilledBackground" Color="#CCF8FAFC"/>
+    <SolidColorBrush x:Key="MaterialDesign.Brush.TextBox.DisabledBackground" Color="#B8F1F5F9"/>
 
-    <SolidColorBrush x:Key="MaterialDesign.Brush.ComboBox.Border" Color="#CBD5E1"/>
+    <SolidColorBrush x:Key="MaterialDesign.Brush.ComboBox.Border" Color="#B8CBD5E1"/>
     <SolidColorBrush x:Key="MaterialDesign.Brush.ComboBox.OutlineBorder" Color="#2563EB"/>
-    <SolidColorBrush x:Key="MaterialDesign.Brush.ComboBox.OutlineInactiveBorder" Color="#CBD5E1"/>
+    <SolidColorBrush x:Key="MaterialDesign.Brush.ComboBox.OutlineInactiveBorder" Color="#B8CBD5E1"/>
     <SolidColorBrush x:Key="MaterialDesign.Brush.ComboBox.HoverBorder" Color="#64748B"/>
-    <SolidColorBrush x:Key="MaterialDesign.Brush.ComboBox.HoverBackground" Color="#F8FAFC"/>
-    <SolidColorBrush x:Key="MaterialDesign.Brush.ComboBox.FilledBackground" Color="#F8FAFC"/>
+    <SolidColorBrush x:Key="MaterialDesign.Brush.ComboBox.HoverBackground" Color="#EBF8FAFC"/>
+    <SolidColorBrush x:Key="MaterialDesign.Brush.ComboBox.FilledBackground" Color="#CCF8FAFC"/>
+    <SolidColorBrush x:Key="MaterialDesign.Brush.ComboBox.Popup.LightBackground" Color="#F2FFFFFF"/>
+    <SolidColorBrush x:Key="MaterialDesign.Brush.ComboBox.Popup.LightForeground" Color="#0F172A"/>
 
     <!-- DataGrid -->
-    <SolidColorBrush x:Key="MaterialDesign.Brush.DataGrid.Border" Color="#E2E8F0"/>
-    <SolidColorBrush x:Key="MaterialDesign.Brush.DataGrid.ColumnHeaderForeground" Color="#334155"/>
-    <SolidColorBrush x:Key="MaterialDesign.Brush.DataGrid.RowHoverBackground" Color="#F1F5F9"/>
-    <SolidColorBrush x:Key="MaterialDesign.Brush.DataGrid.Selected" Color="#DBEAFE"/>
+    <SolidColorBrush x:Key="MaterialDesign.Brush.DataGrid.Border" Color="#99CBD5E1"/>
+    <SolidColorBrush x:Key="MaterialDesign.Brush.DataGrid.ColumnHeaderForeground" Color="#0F2942"/>
+    <SolidColorBrush x:Key="MaterialDesign.Brush.DataGrid.RowHoverBackground" Color="#A8E2EEFD"/>
+    <SolidColorBrush x:Key="MaterialDesign.Brush.DataGrid.Selected" Color="#CCD3E6FE"/>
 
     <!-- Legacy MaterialDesign keys referenced directly in Views -->
     <SolidColorBrush x:Key="PrimaryHueLightBrush" Color="#1E4976"/>
@@ -244,31 +376,37 @@
     <SolidColorBrush x:Key="PrimaryHueDarkBrush" Color="#091A2B"/>
     <SolidColorBrush x:Key="PrimaryHueMidForegroundBrush" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="SecondaryHueMidBrush" Color="#2563EB"/>
-    <SolidColorBrush x:Key="MaterialDesignPaper" Color="#F3F6FA"/>
+    <SolidColorBrush x:Key="MaterialDesignPaper" Color="#F1F5FA"/>
     <SolidColorBrush x:Key="MaterialDesignBody" Color="#0F172A"/>
     <SolidColorBrush x:Key="MaterialDesignBodyLight" Color="#475569"/>
-    <SolidColorBrush x:Key="MaterialDesignCardBackground" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="MaterialDesignDivider" Color="#E2E8F0"/>
-    <SolidColorBrush x:Key="MaterialDesignSelection" Color="#DBEAFE"/>
+    <SolidColorBrush x:Key="MaterialDesignCardBackground" Color="#D9FFFFFF"/>
+    <SolidColorBrush x:Key="MaterialDesignDivider" Color="#99CBD5E1"/>
+    <SolidColorBrush x:Key="MaterialDesignSelection" Color="#CCD3E6FE"/>
 
-    <!-- Soft Shared DropShadows (Lightweight, crisp Windows 11 elevation) -->
+    <!-- ==================== Soft Ambient DropShadows (Frozen for 60fps Perf) ==================== -->
     <DropShadowEffect x:Key="CardShadowEffect"
-                      Color="#0F2942"
-                      BlurRadius="14"
-                      ShadowDepth="2"
-                      Opacity="0.06"
+                      Color="#091A2B"
+                      BlurRadius="18"
+                      ShadowDepth="3"
+                      Opacity="0.065"
                       Direction="270"/>
     <DropShadowEffect x:Key="CardShadowHoverEffect"
                       Color="#0F2942"
-                      BlurRadius="20"
-                      ShadowDepth="4"
-                      Opacity="0.11"
+                      BlurRadius="26"
+                      ShadowDepth="6"
+                      Opacity="0.12"
                       Direction="270"/>
     <DropShadowEffect x:Key="ElevatedShadowEffect"
+                      Color="#040E1A"
+                      BlurRadius="34"
+                      ShadowDepth="10"
+                      Opacity="0.24"
+                      Direction="270"/>
+    <DropShadowEffect x:Key="FluentPillShadowEffect"
                       Color="#091A2B"
-                      BlurRadius="28"
-                      ShadowDepth="8"
-                      Opacity="0.18"
+                      BlurRadius="16"
+                      ShadowDepth="4"
+                      Opacity="0.14"
                       Direction="270"/>
 
 </ResourceDictionary>

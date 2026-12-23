@@ -320,24 +320,26 @@
             </Grid>
         </Border>
 
-        <!-- Loading Overlay -->
+        <!-- Glass Loading Overlay -->
         <Border Grid.RowSpan="4"
-                Background="#70091A2B"
-                CornerRadius="12"
+                Background="{StaticResource GlassOverlayBackdropBrush}"
+                CornerRadius="14"
                 Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                <ProgressBar Style="{StaticResource MaterialDesignCircularProgressBar}"
-                             IsIndeterminate="True"
-                             Width="46"
-                             Height="46"
-                             Foreground="White"/>
-                <TextBlock Text="جاري التحميل..."
-                           Foreground="White"
-                           FontSize="15"
-                           FontWeight="Medium"
-                           Margin="0,12,0,0"
-                           HorizontalAlignment="Center"/>
-            </StackPanel>
+            <Border Style="{StaticResource GlassLoadingCardStyle}">
+                <StackPanel HorizontalAlignment="Center">
+                    <ProgressBar Style="{StaticResource MaterialDesignCircularProgressBar}"
+                                 IsIndeterminate="True"
+                                 Width="44"
+                                 Height="44"
+                                 Foreground="{StaticResource PrimaryAccentBrush}"/>
+                    <TextBlock Text="جاري التحميل..."
+                               Foreground="{StaticResource PrimaryBusinessBrush}"
+                               FontSize="14.5"
+                               FontWeight="SemiBold"
+                               Margin="0,12,0,0"
+                               HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Border>
         </Border>
     </Grid>
 </UserControl>

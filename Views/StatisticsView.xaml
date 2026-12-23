@@ -12,24 +12,26 @@
              Background="{StaticResource BackgroundBrush}">
 
     <Grid>
-        <!-- Loading Overlay -->
+        <!-- Glass Loading Overlay -->
         <Border Panel.ZIndex="100"
                 Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}"
-                Background="#E8F3F6FA"
-                CornerRadius="12">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                <ProgressBar Style="{StaticResource MaterialDesignCircularProgressBar}"
-                             Value="0"
-                             IsIndeterminate="True"
-                             Foreground="{StaticResource PrimaryAccentBrush}"
-                             Width="46" Height="46"/>
-                <TextBlock Text="جاري تحميل الإحصائيات..."
-                           Margin="0,14,0,0"
-                           HorizontalAlignment="Center"
-                           FontSize="14"
-                           FontWeight="Medium"
-                           Foreground="{StaticResource PrimaryBusinessBrush}"/>
-            </StackPanel>
+                Background="{StaticResource GlassOverlayBackdropBrush}"
+                CornerRadius="14">
+            <Border Style="{StaticResource GlassLoadingCardStyle}">
+                <StackPanel HorizontalAlignment="Center">
+                    <ProgressBar Style="{StaticResource MaterialDesignCircularProgressBar}"
+                                 Value="0"
+                                 IsIndeterminate="True"
+                                 Foreground="{StaticResource PrimaryAccentBrush}"
+                                 Width="44" Height="44"/>
+                    <TextBlock Text="جاري تحميل الإحصائيات..."
+                               Margin="0,12,0,0"
+                               HorizontalAlignment="Center"
+                               FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource PrimaryBusinessBrush}"/>
+                </StackPanel>
+            </Border>
         </Border>
 
         <!-- WebView2 for Apache ECharts -->

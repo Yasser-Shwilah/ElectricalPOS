@@ -13,7 +13,7 @@
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource ArabicFont}"
         TextElement.Foreground="{StaticResource TextPrimaryBrush}"
-        Background="{StaticResource BackgroundBrush}"
+        Background="{StaticResource WorkspaceBackgroundBrush}"
         TextElement.FontWeight="Regular"
         TextElement.FontSize="13.5"
         TextOptions.TextFormattingMode="Ideal"
@@ -21,7 +21,7 @@
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
 
-    <Grid Background="{StaticResource WorkspaceBackgroundBrush}">
+    <Grid x:Name="RootGrid" Background="{StaticResource WorkspaceBackgroundBrush}">
         <Grid.ColumnDefinitions>
             <!-- Sidebar Navigation -->
             <ColumnDefinition x:Name="SidebarColumn" Width="280"/>
@@ -29,14 +29,35 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- ==================== Sidebar Navigation ==================== -->
+        <!-- Ambient Soft Light Mesh behind Workspace (purely visual, zero hit-testing) -->
+        <Grid Grid.Column="1" IsHitTestVisible="False" ClipToBounds="True">
+            <Ellipse Width="640" Height="640"
+                     Fill="{StaticResource AmbientBlueGlowBrush}"
+                     HorizontalAlignment="Left" VerticalAlignment="Top"
+                     Margin="-180,-220,0,0"/>
+            <Ellipse Width="520" Height="520"
+                     Fill="{StaticResource AmbientSkyGlowBrush}"
+                     HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                     Margin="0,0,-140,-180"/>
+            <Ellipse Width="420" Height="420"
+                     Fill="{StaticResource AmbientNavyGlowBrush}"
+                     HorizontalAlignment="Right" VerticalAlignment="Top"
+                     Margin="0,-120,120,0"/>
+        </Grid>
+
+        <!-- ==================== Acrylic Sidebar Navigation ==================== -->
         <Border Grid.Column="0"
                 Style="{StaticResource ModernSidebarStyle}"
                 Panel.ZIndex="1">
             <Border.Effect>
-                <DropShadowEffect Color="#091A2B" BlurRadius="22" ShadowDepth="0" Opacity="0.18"/>
+                <DropShadowEffect Color="#091A2B" BlurRadius="26" ShadowDepth="0" Opacity="0.20"/>
             </Border.Effect>
-            <DockPanel>
+            <Grid>
+                <!-- Subtle Acrylic top-edge light sheen -->
+                <Border CornerRadius="18,0,0,18"
+                        Background="{StaticResource SidebarSheenBrush}"
+                        IsHitTestVisible="False"/>
+                <DockPanel>
                 <!-- App Header with Company Branding -->
                 <StackPanel DockPanel.Dock="Top" Margin="16,28,16,12">
                     <!-- Company Logo/Icon -->
@@ -274,7 +295,8 @@
                         </Button>
                     </StackPanel>
                 </ScrollViewer>
-            </DockPanel>
+                </DockPanel>
+            </Grid>
         </Border>
 
         <!-- ==================== Main Content Area ==================== -->
