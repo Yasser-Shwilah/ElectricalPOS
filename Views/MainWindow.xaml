@@ -574,7 +574,7 @@
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Bottom"
                                 Width="360"
-                                Margin="22,0,22,22"
+                                Margin="22,0,22,52"
                                 Panel.ZIndex="900"/>
 
                     <!-- Quick Command Palette Overlay (Ctrl+K) -->
