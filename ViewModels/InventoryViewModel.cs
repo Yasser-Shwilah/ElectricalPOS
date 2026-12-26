@@ -60,10 +60,27 @@ namespace ElectricalPOS.ViewModels
 
         private async void LoadDataAsync()
         {
-            await LoadProductsAsync();
-            await LoadStockMovementsAsync();
-            await CheckLowStockAsync();
-            await CalculateStockValueAsync();
+            try
+            {
+                await Task.WhenAll(LoadProductsAsync(), LoadStockMovementsAsync());
+                RefreshInventorySummary();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"تعذّر تحميل بيانات المخزون: {ex.Message}", "خطأ في تحميل المخزون",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void RefreshInventorySummary()
+        {
+            TotalStockValue = Products.Sum(p => p.Quantity * p.PurchasePrice);
+            LowStockProducts.Clear();
+            foreach (var product in Products.Where(p => p.Quantity <= LowStockThreshold))
+            {
+                LowStockProducts.Add(product);
+            }
+            ShowLowStockAlert = LowStockProducts.Count > 0;
         }
 
         [RelayCommand]

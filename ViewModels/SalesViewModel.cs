@@ -19,6 +19,10 @@ namespace ElectricalPOS.ViewModels
         private readonly InvoiceService _invoiceService = new();
         private readonly ProductService _productService = new();
         private readonly CashTransactionService _cashTransactionService = new();
+        private readonly ExchangeRateService _exchangeRateService = new();
+        private readonly CurrencyService _currencyService = new();
+        private decimal _usdToSypRate;
+        private string _cartCurrency = "SYP";
         private readonly User _currentUser;
 
         [ObservableProperty]
@@ -54,6 +58,26 @@ namespace ElectricalPOS.ViewModels
         [ObservableProperty]
         private decimal finalAmount;
 
+        [ObservableProperty]
+        private string invoiceCurrency = "SYP";
+
+        private string discountHint = "قيمة الخصم (ل.س)";
+        private string currencyLabel = "ل.س";
+
+        public string DiscountHint
+        {
+            get => discountHint;
+            set => SetProperty(ref discountHint, value);
+        }
+
+        public string CurrencyLabel
+        {
+            get => currencyLabel;
+            set => SetProperty(ref currencyLabel, value);
+        }
+
+        public List<string> InvoiceCurrencies { get; } = new() { "USD", "SYP" };
+
         // Customer information
         [ObservableProperty]
         private string customerName = string.Empty;
@@ -78,10 +102,17 @@ namespace ElectricalPOS.ViewModels
             {
                 if (obj is not Product p) return false;
                 if (string.IsNullOrWhiteSpace(ProductSearchText)) return true;
-                return p.Name?.StartsWith(ProductSearchText, System.StringComparison.CurrentCultureIgnoreCase) == true;
+                return p.Name?.IndexOf(ProductSearchText, StringComparison.CurrentCultureIgnoreCase) >= 0;
             };
 
             LoadDataAsync();
+            _ = LoadExchangeRateAsync();
+        }
+
+        private async Task LoadExchangeRateAsync()
+        {
+            var rate = await _exchangeRateService.GetActiveRateAsync();
+            _usdToSypRate = rate?.USDToSYP ?? 0m;
         }
 
         private async void LoadDataAsync()
@@ -113,50 +144,60 @@ namespace ElectricalPOS.ViewModels
 
         partial void OnProductSearchTextChanged(string value)
         {
-            // If the user is typing, clear any existing selected product so the
-            // ComboBox doesn't replace the typed text with the selected item's
-            // display value.
-            if (!string.IsNullOrWhiteSpace(value))
+            if (SelectedProduct != null && !string.Equals(SelectedProduct.Name, value, StringComparison.CurrentCultureIgnoreCase))
             {
-                if (SelectedProduct != null && !string.Equals(SelectedProduct.Name, value, StringComparison.CurrentCultureIgnoreCase))
-                {
-                    SelectedProduct = null;
-                }
+                SelectedProduct = null;
             }
 
-            // Refresh filtering asynchronously on the UI dispatcher to avoid
-            // interfering with the ComboBox edit buffer (which can cause the
-            // first typed character to be removed).
-            var dispatcher = Application.Current?.Dispatcher;
-            if (dispatcher != null)
-            {
-                dispatcher.BeginInvoke(new Action(() =>
-                {
-                    FilteredProducts?.Refresh();
-
-                    if (!string.IsNullOrWhiteSpace(value))
-                    {
-                        IsProductDropDownOpen = FilteredProducts != null && FilteredProducts.Cast<object>().Any();
-                    }
-                    else
-                    {
-                        IsProductDropDownOpen = false;
-                    }
-                }), DispatcherPriority.Background);
-            }
-            else
-            {
-                FilteredProducts?.Refresh();
-                IsProductDropDownOpen = !string.IsNullOrWhiteSpace(value) && FilteredProducts != null && FilteredProducts.Cast<object>().Any();
-            }
+            FilteredProducts?.Refresh();
+            IsProductDropDownOpen = !string.IsNullOrWhiteSpace(value) && FilteredProducts != null && FilteredProducts.Cast<object>().Any();
         }
 
         partial void OnSelectedProductChanged(Product? value)
         {
+            if (value is null) return;
+
             // When a product is selected from the list, reflect it in the search text
-            ProductSearchText = value?.Name ?? string.Empty;
+            ProductSearchText = value.Name ?? string.Empty;
             // Close the dropdown after selection
             IsProductDropDownOpen = false;
+        }
+
+        partial void OnInvoiceCurrencyChanged(string value)
+        {
+            var isSyp = string.Equals(value, "SYP", StringComparison.OrdinalIgnoreCase);
+            DiscountHint = isSyp ? "قيمة الخصم (ل.س)" : "قيمة الخصم (USD)";
+            CurrencyLabel = isSyp ? "ل.س" : "USD";
+
+            if (_usdToSypRate <= 0 || CartItems.Count == 0)
+            {
+                _cartCurrency = value;
+                CalculateTotals();
+                return;
+            }
+
+            var targetCurrency = isSyp ? "SYP" : "USD";
+            if (!string.Equals(_cartCurrency, targetCurrency, StringComparison.OrdinalIgnoreCase))
+            {
+                ConvertCartToCurrency(isSyp);
+                _cartCurrency = targetCurrency;
+            }
+        }
+
+        private void ConvertCartToCurrency(bool toSyp)
+        {
+            foreach (var item in CartItems)
+            {
+                item.UnitPrice = toSyp
+                    ? _currencyService.ConvertUsdToSyp(item.UnitPrice, _usdToSypRate)
+                    : _currencyService.ConvertSypToUsd(item.UnitPrice, _usdToSypRate);
+                item.RecalculateTotal();
+            }
+
+            Discount = toSyp
+                ? _currencyService.ConvertUsdToSyp(Discount, _usdToSypRate)
+                : _currencyService.ConvertSypToUsd(Discount, _usdToSypRate);
+            CalculateTotals();
         }
 
         [RelayCommand]
@@ -173,6 +214,14 @@ namespace ElectricalPOS.ViewModels
         [RelayCommand]
         private void AddToCart()
         {
+            if (SelectedProduct == null && !string.IsNullOrWhiteSpace(ProductSearchText))
+            {
+                SelectedProduct = Products.FirstOrDefault(product =>
+                    string.Equals(product.Name, ProductSearchText, StringComparison.CurrentCultureIgnoreCase))
+                    ?? Products.FirstOrDefault(product =>
+                        product.Name?.Contains(ProductSearchText, StringComparison.CurrentCultureIgnoreCase) == true);
+            }
+
             if (SelectedProduct == null || Quantity <= 0)
             {
                 MessageBox.Show("الرجاء اختيار منتج وإدخال الكمية", "خطأ في التحقق", 
@@ -202,12 +251,17 @@ namespace ElectricalPOS.ViewModels
             }
             else
             {
+                var unitPrice = SelectedProduct.SalePrice;
+                    if (string.Equals(InvoiceCurrency, "SYP", StringComparison.OrdinalIgnoreCase) && _usdToSypRate > 0)
+                        unitPrice = _currencyService.ConvertUsdToSyp(unitPrice, _usdToSypRate);
+
+                    _cartCurrency = InvoiceCurrency;
                 CartItems.Add(new CartItem
                 {
                     ProductId = SelectedProduct.Id,
                     ProductName = SelectedProduct.Name,
                     Quantity = Quantity,
-                    UnitPrice = SelectedProduct.SalePrice,
+                    UnitPrice = unitPrice,
                     AvailableStock = SelectedProduct.Quantity
                 });
             }
@@ -229,6 +283,12 @@ namespace ElectricalPOS.ViewModels
             if (CartItems.Count == 0)
             {
                 MessageBox.Show("السلة فارغة", "خطأ في التحقق", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (FinalAmount < 0)
+            {
+                MessageBox.Show("قيمة الخصم تتجاوز المجموع الكلي", "خطأ في الخصم", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -274,7 +334,8 @@ namespace ElectricalPOS.ViewModels
                     sale, 
                     saleItems,
                     CustomerName,
-                    CustomerPhone);
+                    CustomerPhone,
+                    InvoiceCurrency);
 
                 if (result.Success)
                 {
@@ -313,6 +374,8 @@ namespace ElectricalPOS.ViewModels
             Discount = 0;
             CustomerName = string.Empty;
             CustomerPhone = string.Empty;
+            InvoiceCurrency = "SYP";
+            _cartCurrency = "SYP";
             CalculateTotals();
         }
 

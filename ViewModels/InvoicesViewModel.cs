@@ -10,10 +10,11 @@ namespace ElectricalPOS.ViewModels
     public partial class InvoicesViewModel : ObservableObject
     {
         private readonly InvoiceService _invoiceService = new();
+        private readonly CustomerPaymentService _paymentService = new();
+        private readonly User? _currentUser;
         
         // Pagination
         private const int PageSize = 10;
-        private List<Sale> _allSales = new();
 
         [ObservableProperty]
         private ObservableCollection<Sale> paginatedSales = new();
@@ -43,13 +44,25 @@ namespace ElectricalPOS.ViewModels
         private bool isLoading;
 
         [ObservableProperty]
+        private decimal paymentAmount;
+
+        [ObservableProperty]
+        private string paymentCurrency = "USD";
+
+        [ObservableProperty]
+        private string paymentMethod = "نقدي";
+
+        public List<string> PaymentCurrencies { get; } = new() { "USD", "SYP" };
+
+        [ObservableProperty]
         private bool isInvoiceDetailsVisible;
 
         [ObservableProperty]
         private Sale? invoiceDetails;
 
-        public InvoicesViewModel()
+        public InvoicesViewModel(User? currentUser = null)
         {
+            _currentUser = currentUser;
             _ = LoadDataAsync();
         }
 
@@ -58,13 +71,15 @@ namespace ElectricalPOS.ViewModels
             IsLoading = true;
             try
             {
-                var salesList = await _invoiceService.GetAllSalesAsync();
-                _allSales = salesList;
-                TotalInvoices = _allSales.Count;
-                TotalPages = (int)Math.Ceiling((double)TotalInvoices / PageSize);
-                if (TotalPages == 0) TotalPages = 1;
+                TotalInvoices = await _invoiceService.GetSalesCountAsync();
+                TotalPages = Math.Max(1, (int)Math.Ceiling((double)TotalInvoices / PageSize));
                 CurrentPage = 1;
-                UpdatePaginatedSales();
+                await LoadPageContentsAsync(1);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"تعذّر تحميل الفواتير: {ex.Message}", "خطأ في تحميل الفواتير",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
             {
@@ -72,18 +87,32 @@ namespace ElectricalPOS.ViewModels
             }
         }
 
-        private void UpdatePaginatedSales()
+        private async Task LoadPageContentsAsync(int page)
         {
-            var skip = (CurrentPage - 1) * PageSize;
-            var paged = _allSales
-                .Skip(skip)
-                .Take(PageSize)
-                .ToList();
-
+            var sales = await _invoiceService.GetSalesPageAsync(page, PageSize);
             PaginatedSales.Clear();
-            foreach (var sale in paged)
+            foreach (var sale in sales)
             {
                 PaginatedSales.Add(sale);
+            }
+            CurrentPage = page;
+        }
+
+        private async Task LoadPageAsync(int page)
+        {
+            IsLoading = true;
+            try
+            {
+                await LoadPageContentsAsync(page);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"تعذّر تحميل صفحة الفواتير: {ex.Message}", "خطأ في تحميل الفواتير",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                IsLoading = false;
             }
         }
 
@@ -102,17 +131,16 @@ namespace ElectricalPOS.ViewModels
                 var sale = await _invoiceService.GetSaleByInvoiceNumberAsync(SearchInvoiceNumber.Trim());
                 if (sale != null)
                 {
-                    _allSales = new List<Sale> { sale };
                     TotalInvoices = 1;
                     TotalPages = 1;
                     CurrentPage = 1;
-                    UpdatePaginatedSales();
+                    PaginatedSales.Clear();
+                    PaginatedSales.Add(sale);
                 }
                 else
                 {
                     MessageBox.Show("لم يتم العثور على فاتورة بهذا الرقم", "بحث الفواتير", 
                         MessageBoxButton.OK, MessageBoxImage.Information);
-                    _allSales = new List<Sale>();
                     PaginatedSales.Clear();
                     TotalInvoices = 0;
                     TotalPages = 1;
@@ -132,43 +160,69 @@ namespace ElectricalPOS.ViewModels
         }
 
         [RelayCommand]
-        private void NextPage()
+        private async Task AddPaymentAsync()
+        {
+            if (SelectedInvoice == null)
+            {
+                MessageBox.Show("يرجى اختيار فاتورة أولاً.", "تسجيل دفعة", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            if (_currentUser == null)
+            {
+                MessageBox.Show("تعذر تحديد المستخدم المحاسب.", "تسجيل دفعة", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+
+            var parsed = Enum.TryParse<CurrencyCode>(PaymentCurrency, true, out var currency);
+            if (!parsed)
+            {
+                MessageBox.Show("عملة الدفع غير صالحة.", "خطأ", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var result = await _paymentService.AddPaymentAsync(
+                SelectedInvoice.Id,
+                _currentUser,
+                PaymentAmount,
+                currency,
+                PaymentMethod);
+
+            MessageBox.Show(result.Message, result.Success ? "نجاح" : "خطأ",
+                MessageBoxButton.OK, result.Success ? MessageBoxImage.Information : MessageBoxImage.Error);
+
+            if (result.Success)
+            {
+                PaymentAmount = 0;
+                await LoadDataAsync();
+            }
+        }
+
+        [RelayCommand]
+        private async Task NextPageAsync()
         {
             if (CurrentPage < TotalPages)
-            {
-                CurrentPage++;
-                UpdatePaginatedSales();
-            }
+                await LoadPageAsync(CurrentPage + 1);
         }
 
         [RelayCommand]
-        private void PreviousPage()
+        private async Task PreviousPageAsync()
         {
             if (CurrentPage > 1)
-            {
-                CurrentPage--;
-                UpdatePaginatedSales();
-            }
+                await LoadPageAsync(CurrentPage - 1);
         }
 
         [RelayCommand]
-        private void FirstPage()
+        private async Task FirstPageAsync()
         {
             if (CurrentPage != 1)
-            {
-                CurrentPage = 1;
-                UpdatePaginatedSales();
-            }
+                await LoadPageAsync(1);
         }
 
         [RelayCommand]
-        private void LastPage()
+        private async Task LastPageAsync()
         {
             if (CurrentPage != TotalPages)
-            {
-                CurrentPage = TotalPages;
-                UpdatePaginatedSales();
-            }
+                await LoadPageAsync(TotalPages);
         }
 
         [RelayCommand]

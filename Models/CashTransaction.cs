@@ -21,5 +21,15 @@ namespace ElectricalPOS.Models
 
         [MaxLength(500)]
         public string Description { get; set; } = string.Empty;
+
+        [Required]
+        [MaxLength(3)]
+        public string Currency { get; set; } = "USD";
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal OriginalAmount { get; set; }
+
+        [Column(TypeName = "decimal(18,6)")]
+        public decimal? ExchangeRateAtTransaction { get; set; }
     }
 }

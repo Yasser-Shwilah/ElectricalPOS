@@ -13,7 +13,7 @@ namespace ElectricalPOS.Views
     {
         private StatisticsViewModel? _viewModel;
         private bool _isWebViewInitialized = false;
-        private static CoreWebView2Environment? _sharedEnvironment = null;
+        private static Task<CoreWebView2Environment>? _sharedEnvironmentTask;
         private static readonly object _lock = new object();
 
         public StatisticsView()
@@ -51,17 +51,15 @@ namespace ElectricalPOS.Views
                     return;
                 }
 
-                // Use a shared environment to avoid conflicts
+                Task<CoreWebView2Environment> environmentTask;
                 lock (_lock)
                 {
-                    if (_sharedEnvironment == null)
-                    {
-                        // Create environment synchronously and store it
-                        _sharedEnvironment = CoreWebView2Environment.CreateAsync().GetAwaiter().GetResult();
-                    }
+                    _sharedEnvironmentTask ??= CoreWebView2Environment.CreateAsync();
+                    environmentTask = _sharedEnvironmentTask;
                 }
 
-                await StatisticsWebView.EnsureCoreWebView2Async(_sharedEnvironment);
+                var sharedEnvironment = await environmentTask;
+                await StatisticsWebView.EnsureCoreWebView2Async(sharedEnvironment);
 
                 // Configure WebView2
                 StatisticsWebView.CoreWebView2.Settings.IsScriptEnabled = true;
@@ -189,8 +187,9 @@ namespace ElectricalPOS.Views
 
         private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
-            // Send data to WebView when ViewModel properties change
-            if (_isWebViewInitialized && e.PropertyName?.EndsWith("Json") == true)
+            if (!_isWebViewInitialized || _viewModel?.IsLoading != false) return;
+
+            if (e.PropertyName == nameof(StatisticsViewModel.IsLoading) || e.PropertyName?.EndsWith("Json") == true)
             {
                 SendDataToDashboard();
             }
@@ -246,10 +245,7 @@ namespace ElectricalPOS.Views
                         : JsonConvert.DeserializeObject(_viewModel.TopProfitableProductsJson),
                     inventoryStatus = string.IsNullOrEmpty(_viewModel.InventoryStatusJson)
                         ? Array.Empty<object>()
-                        : JsonConvert.DeserializeObject(_viewModel.InventoryStatusJson),
-                    paymentMethod = string.IsNullOrEmpty(_viewModel.PaymentMethodJson)
-                        ? Array.Empty<object>()
-                        : JsonConvert.DeserializeObject(_viewModel.PaymentMethodJson)
+                        : JsonConvert.DeserializeObject(_viewModel.InventoryStatusJson)
                 };
 
                 var json = JsonConvert.SerializeObject(dashboardData);

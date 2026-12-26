@@ -1,6 +1,7 @@
 using ElectricalPOS.Models;
 using ElectricalPOS.Services;
 using ElectricalPOS.ViewModels;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
@@ -32,6 +33,41 @@ namespace ElectricalPOS.Views
             // Use regex to check if text contains only digits and decimal point
             Regex regex = new Regex(@"^[0-9.]+$");
             return regex.IsMatch(text);
+        }
+
+        private void ProductSearchBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (DataContext is not SalesViewModel viewModel) return;
+
+            if (e.Key == Key.Enter)
+            {
+                var product = viewModel.FilteredProducts.Cast<Product>().FirstOrDefault();
+                if (product != null)
+                {
+                    viewModel.SelectedProduct = product;
+                    viewModel.IsProductDropDownOpen = false;
+                    viewModel.AddToCartCommand.Execute(null);
+                    e.Handled = true;
+                }
+            }
+            else if (e.Key == Key.Escape)
+            {
+                viewModel.IsProductDropDownOpen = false;
+                e.Handled = true;
+            }
+        }
+
+        private void ProductSuggestions_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (DataContext is SalesViewModel viewModel
+                && sender is ListBox listBox
+                && listBox.SelectedItem is Product product)
+            {
+                viewModel.SelectedProduct = product;
+                viewModel.IsProductDropDownOpen = false;
+                viewModel.AddToCartCommand.Execute(null);
+                ProductSearchBox.Focus();
+            }
         }
 
         /// <summary>

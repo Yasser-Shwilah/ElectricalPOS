@@ -49,6 +49,9 @@ namespace ElectricalPOS.ViewModels
         private decimal monthExpense;
 
         [ObservableProperty]
+        private decimal yearlyProfit;
+
+        [ObservableProperty]
         private DateTime filterStartDate = DateTime.Today;
 
         [ObservableProperty]
@@ -91,6 +94,7 @@ namespace ElectricalPOS.ViewModels
             TodayIncome = summary["TodayIncome"];
             TodayExpense = summary["TodayExpense"];
             MonthExpense = summary["MonthExpense"];
+            YearlyProfit = summary["YearlyProfit"];
         }
 
         [RelayCommand]

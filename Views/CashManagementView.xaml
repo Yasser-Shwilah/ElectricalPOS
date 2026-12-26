@@ -41,6 +41,7 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
             <!-- Current Balance -->
@@ -123,17 +124,33 @@
             </materialDesign:Card>
 
             <!-- Month Expenses -->
-            <materialDesign:Card Grid.Column="5" Style="{StaticResource ArabicCardStyle}" Margin="5,0,0,0">
+            <materialDesign:Card Grid.Column="5" Style="{StaticResource ArabicCardStyle}" Margin="5,0">
                 <StackPanel HorizontalAlignment="Center">
                     <materialDesign:PackIcon Kind="CalendarMonth" Width="28" Height="28"
-                                             HorizontalAlignment="Center"
-                                             Foreground="#9C27B0"/>
+                                              HorizontalAlignment="Center"
+                                              Foreground="#9C27B0"/>
                     <TextBlock Text="{Binding MonthExpense, StringFormat=N2}"
                                Style="{StaticResource SummaryValueStyle}"
                                Foreground="#9C27B0"
                                FlowDirection="LeftToRight"
                                FontSize="20"/>
                     <TextBlock Text="مصروفات الشهر"
+                               Style="{StaticResource SummaryLabelStyle}"/>
+                </StackPanel>
+            </materialDesign:Card>
+
+            <!-- Yearly Profit -->
+            <materialDesign:Card Grid.Column="6" Style="{StaticResource ArabicCardStyle}" Margin="5,0,0,0">
+                <StackPanel HorizontalAlignment="Center">
+                    <materialDesign:PackIcon Kind="ChartLine" Width="28" Height="28"
+                                              HorizontalAlignment="Center"
+                                              Foreground="#00897B"/>
+                    <TextBlock Text="{Binding YearlyProfit, StringFormat=N2}"
+                               Style="{StaticResource SummaryValueStyle}"
+                               Foreground="#00897B"
+                               FlowDirection="LeftToRight"
+                               FontSize="20"/>
+                    <TextBlock Text="أرباح السنة الحالية"
                                Style="{StaticResource SummaryLabelStyle}"/>
                 </StackPanel>
             </materialDesign:Card>

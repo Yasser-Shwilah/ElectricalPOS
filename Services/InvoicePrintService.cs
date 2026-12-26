@@ -231,18 +231,31 @@ namespace ElectricalPOS.Services
             int index = 1;
             decimal subtotal = 0;
 
+            var currencyService = new CurrencyService();
+            var isSyp = string.Equals(sale.InvoiceCurrency, "SYP", StringComparison.OrdinalIgnoreCase);
+            var capturedRate = isSyp ? sale.ExchangeRateAtSale : null;
+
             foreach (var item in sale.SaleItems)
             {
                 var productName = item.Product?.Name ?? "منتج";
+                var unitPrice = isSyp && capturedRate.HasValue
+                    ? currencyService.ConvertUsdToSyp(item.UnitPrice, capturedRate.Value)
+                    : item.UnitPrice;
+                var itemTotal = isSyp && capturedRate.HasValue
+                    ? currencyService.ConvertUsdToSyp(item.TotalPrice, capturedRate.Value)
+                    : item.TotalPrice;
+
                 itemsHtml.Append($@"
                 <tr>
-                    <td class=""left-align value-bold"">{item.UnitPrice:N2}</td>
+                    <td class=""left-align value-bold"">{unitPrice:N2}</td>
                     <td class=""left-align value-bold"">{item.Quantity}</td>
                     <td class=""product-name value-bold"">{productName}</td>
-                    <td class=""left-align value-bold"">{item.TotalPrice:N2}</td>
+                    <td class=""left-align value-bold"">{itemTotal:N2}</td>
                     <td class=""number value-bold"">{index}</td>
                 </tr>");
-                subtotal += item.TotalPrice;
+                subtotal += isSyp && capturedRate.HasValue
+                    ? currencyService.ConvertUsdToSyp(item.TotalPrice, capturedRate.Value)
+                    : item.TotalPrice;
                 index++;
             }
 
@@ -252,8 +265,15 @@ namespace ElectricalPOS.Services
                 $"<tbody id=\"itemsBody\">{itemsHtml}</tbody>"));
 
             // Calculate totals with discount
-            var discount = sale.Discount;
-            var total = subtotal - discount;
+            var discount = isSyp && capturedRate.HasValue
+                ? currencyService.ConvertUsdToSyp(sale.Discount, capturedRate.Value)
+                : sale.Discount;
+            var total = isSyp && capturedRate.HasValue
+                ? currencyService.ConvertUsdToSyp(sale.TotalAmount, capturedRate.Value)
+                : sale.TotalAmount;
+
+            var currencyLabel = isSyp ? "ل.س" : "دولار";
+            sb.Replace("سعر الصرف:", $"سعر الصرف: {(capturedRate.HasValue ? capturedRate.Value.ToString("N6") : "-")}");
 
             // Totals - use specific IDs to avoid replacement conflicts
             sb.Replace("id=\"subtotal\">$575.00", "id=\"subtotal\">" + subtotal.ToString("N2"));
@@ -262,12 +282,18 @@ namespace ElectricalPOS.Services
 
             // Amount in words
             var amountInWords = NumberToArabicWords(total);
-            sb.Replace("خمسمائة وخمسة وسبعون دولار فقط", amountInWords + " دولار فقط");
+            sb.Replace("خمسمائة وخمسة وسبعون دولار فقط", amountInWords + " " + currencyLabel + " فقط");
 
             // Balance section (values set but section is hidden via CSS)
-            sb.Replace("id=\"previousBalance\">$0.00", "id=\"previousBalance\">" + sale.PreviousBalance.ToString("N2"));
-            sb.Replace("id=\"currentInvoiceValue\">$575.00", "id=\"currentInvoiceValue\">" + total.ToString("N2"));
-            sb.Replace("id=\"currentBalance\">$575.00", "id=\"currentBalance\">" + sale.CurrentBalance.ToString("N2"));
+            var previousBalance = isSyp && capturedRate.HasValue
+                ? currencyService.ConvertUsdToSyp(sale.PreviousBalance, capturedRate.Value)
+                : sale.PreviousBalance;
+            var currentBalance = isSyp && capturedRate.HasValue
+                ? currencyService.ConvertUsdToSyp(sale.CurrentBalance, capturedRate.Value)
+                : sale.CurrentBalance;
+            sb.Replace("id=\"previousBalance\">$0.00", "id=\"previousBalance\">" + previousBalance.ToString("N2") + " " + currencyLabel);
+            sb.Replace("id=\"currentInvoiceValue\">$575.00", "id=\"currentInvoiceValue\">" + total.ToString("N2") + " " + currencyLabel);
+            sb.Replace("id=\"currentBalance\">$575.00", "id=\"currentBalance\">" + currentBalance.ToString("N2") + " " + currencyLabel);
 
             return sb.ToString();
         }

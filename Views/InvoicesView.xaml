@@ -10,10 +10,6 @@
              FontFamily="{StaticResource ArabicFont}"
              d:DesignHeight="700" d:DesignWidth="900">
 
-    <UserControl.DataContext>
-        <vm:InvoicesViewModel/>
-    </UserControl.DataContext>
-
     <Grid Margin="15">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -38,6 +34,11 @@
                              Style="{StaticResource ArabicCardStyle}"
                              Margin="0,0,0,15">
             <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -90,6 +91,41 @@
                         <TextBlock Text="استرجاع" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="180"/>
+                        <ColumnDefinition Width="140"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBox Grid.Column="0"
+                             materialDesign:HintAssist.Hint="طريقة الدفع"
+                             materialDesign:HintAssist.IsFloating="True"
+                             Style="{StaticResource ArabicTextBoxStyle}"
+                             Text="{Binding PaymentMethod, UpdateSourceTrigger=PropertyChanged}"
+                             Margin="0,0,8,0"/>
+                    <ComboBox Grid.Column="1"
+                              materialDesign:HintAssist.Hint="عملة الدفع"
+                              materialDesign:HintAssist.IsFloating="True"
+                              Style="{StaticResource ArabicComboBoxStyle}"
+                              ItemsSource="{Binding PaymentCurrencies}"
+                              SelectedItem="{Binding PaymentCurrency, Mode=TwoWay}"
+                              Margin="8,0"/>
+                    <TextBox Grid.Column="2"
+                             materialDesign:HintAssist.Hint="مبلغ الدفع"
+                             materialDesign:HintAssist.IsFloating="True"
+                             Style="{StaticResource ArabicNumericTextBoxStyle}"
+                             Text="{Binding PaymentAmount, UpdateSourceTrigger=PropertyChanged, StringFormat=N2}"
+                             Margin="8,0"/>
+                    <Button Grid.Column="3"
+                            Content="تسجيل دفعة"
+                            Command="{Binding AddPaymentCommand}"
+                            Style="{StaticResource ArabicSuccessButtonStyle}"
+                            Padding="15,8"/>
+                </Grid>
             </Grid>
         </materialDesign:Card>
 

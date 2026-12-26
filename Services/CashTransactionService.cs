@@ -28,6 +28,12 @@ namespace ElectricalPOS.Services
             try
             {
                 using var context = new ElectricalPOSContext();
+                if (string.IsNullOrWhiteSpace(transaction.Currency))
+                    transaction.Currency = "USD";
+                if (transaction.OriginalAmount == 0)
+                    transaction.OriginalAmount = transaction.Amount;
+                if (transaction.Currency == "USD")
+                    transaction.ExchangeRateAtTransaction = null;
                 context.CashTransactions.Add(transaction);
                 await context.SaveChangesAsync();
                 return true;
@@ -148,6 +154,16 @@ namespace ElectricalPOS.Services
                 .SumAsync(ct => ct.Amount);
         }
 
+        public async Task<decimal> GetYearlyProfitAsync(DateTime date)
+        {
+            using var context = new ElectricalPOSContext();
+            var startOfYear = new DateTime(date.Year, 1, 1);
+            var startOfNextYear = startOfYear.AddYears(1);
+            return await context.Sales
+                .Where(s => s.Date >= startOfYear && s.Date < startOfNextYear)
+                .SumAsync(s => (decimal?)s.Profit) ?? 0m;
+        }
+
         public async Task<Dictionary<string, decimal>> GetCashSummaryAsync()
         {
             var summary = new Dictionary<string, decimal>();
@@ -159,7 +175,8 @@ namespace ElectricalPOS.Services
             summary["TodayIncome"] = await GetTodayIncomeAsync(today);
             summary["TodayExpense"] = await GetTodayExpenseAsync(today);
             summary["MonthExpense"] = await GetMonthlyExpenseAsync(today);
-            
+            summary["YearlyProfit"] = await GetYearlyProfitAsync(today);
+
             return summary;
         }
     }

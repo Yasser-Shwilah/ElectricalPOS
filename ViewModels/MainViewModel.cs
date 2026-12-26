@@ -28,6 +28,7 @@ namespace ElectricalPOS.ViewModels
         public bool CanShowUsers => IsAdmin;
         public bool CanShowProducts => IsAdmin;
         public bool CanShowSales => IsAdmin || IsAccountant;
+        public bool CanShowPriceList => IsAdmin || IsAccountant;
         public bool CanShowPurchases => IsAdmin;
         public bool CanShowInventory => IsAdmin;
         public bool CanShowCash => IsAdmin;
@@ -35,6 +36,7 @@ namespace ElectricalPOS.ViewModels
         public bool CanShowStatistics => IsAdmin;
         public bool CanShowBackup => IsAdmin;
         public bool CanShowStockAudit => IsAdmin;
+        public bool CanShowExchangeRates => IsAdmin || IsAccountant;
 
         public MainViewModel(User user)
         {
@@ -58,6 +60,13 @@ namespace ElectricalPOS.ViewModels
         {
             if (!CanShowSales) return;
             CurrentView = new Views.SalesManagementView(CurrentUser);
+        }
+
+        [RelayCommand]
+        private void ShowPriceList()
+        {
+            if (!CanShowPriceList) return;
+            CurrentView = new Views.PriceListView();
         }
 
         [RelayCommand]
@@ -118,7 +127,7 @@ namespace ElectricalPOS.ViewModels
         private void ShowInvoices()
         {
             if (!CanShowInvoices) return;
-            CurrentView = new Views.InvoicesView();
+            CurrentView = new Views.InvoicesView(CurrentUser);
         }
 
         [RelayCommand]
@@ -133,6 +142,13 @@ namespace ElectricalPOS.ViewModels
         {
             if (!CanShowBackup) return;
             CurrentView = new Views.BackupManagementView();
+        }
+
+        [RelayCommand]
+        private void ShowExchangeRates()
+        {
+            if (!CanShowExchangeRates) return;
+            CurrentView = new Views.ExchangeRateManagementView(CurrentUser);
         }
 
         [RelayCommand]

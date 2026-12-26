@@ -51,6 +51,12 @@ namespace ElectricalPOS.Models
         [Column(TypeName = "decimal(18,2)")]
         public decimal Subtotal { get; set; }
 
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? OriginalSYPUnitPrice { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? OriginalSYPTotalPrice { get; set; }
+
         // Navigation properties
         [ForeignKey("InvoiceId")]
         public virtual Invoice Invoice { get; set; } = null!;

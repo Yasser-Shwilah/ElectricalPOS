@@ -63,6 +63,16 @@ namespace ElectricalPOS.Models
         [Required]
         public DateTime CreatedAt { get; set; } = DateTime.Now;
 
+        [Required]
+        [MaxLength(3)]
+        public string InvoiceCurrency { get; set; } = "USD";
+
+        [Column(TypeName = "decimal(18,6)")]
+        public decimal? ExchangeRateAtSale { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? OriginalSYPTotal { get; set; }
+
         // Navigation properties
         public virtual ICollection<InvoiceItem> InvoiceItems { get; set; } = new List<InvoiceItem>();
     }

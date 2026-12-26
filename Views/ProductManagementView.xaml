@@ -186,7 +186,7 @@
 
                 <DataGrid DockPanel.Dock="Bottom"
                           Style="{StaticResource ArabicDataGridStyle}"
-                          ItemsSource="{Binding Products}"
+                          ItemsSource="{Binding FilteredProducts}"
                           SelectedItem="{Binding SelectedProduct}"
                           ColumnHeaderStyle="{StaticResource ArabicDataGridHeaderStyle}"
                           CanUserResizeColumns="True"

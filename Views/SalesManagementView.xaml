@@ -51,20 +51,33 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
-                            <ComboBox Grid.Column="0"
-                                      materialDesign:HintAssist.Hint="اختر المنتج"
-                                      materialDesign:HintAssist.IsFloating="True"
-                                      Style="{StaticResource ArabicComboBoxStyle}"
-                                      ItemsSource="{Binding FilteredProducts}"
-                                      SelectedItem="{Binding SelectedProduct, Mode=TwoWay}"
-                                      DisplayMemberPath="Name"
-                                      IsEditable="True"
-                                      IsTextSearchEnabled="False"
-                                      StaysOpenOnEdit="True"
-                                      Text="{Binding ProductSearchText, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                                      IsDropDownOpen="{Binding IsProductDropDownOpen, Mode=TwoWay}"
-                                      ToolTip="اختر المنتج المراد بيعه"
-                                      Margin="0,0,5,0"/>
+                            <Grid Grid.Column="0" Margin="0,0,5,0">
+                                <TextBox x:Name="ProductSearchBox"
+                                         materialDesign:HintAssist.Hint="اختر المنتج"
+                                         materialDesign:HintAssist.IsFloating="True"
+                                         Style="{StaticResource ArabicTextBoxStyle}"
+                                         Text="{Binding ProductSearchText, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                                         ToolTip="ابحث عن المنتج بالاسم"
+                                         KeyDown="ProductSearchBox_KeyDown"/>
+                                <Popup IsOpen="{Binding IsProductDropDownOpen, Mode=TwoWay}"
+                                       PlacementTarget="{Binding ElementName=ProductSearchBox}"
+                                       Placement="Bottom"
+                                       StaysOpen="False"
+                                       AllowsTransparency="True">
+                                    <Border Width="{Binding ActualWidth, ElementName=ProductSearchBox}"
+                                            MaxHeight="260"
+                                            Background="White"
+                                            BorderBrush="#BDBDBD"
+                                            BorderThickness="1"
+                                            CornerRadius="4">
+                                        <ListBox ItemsSource="{Binding FilteredProducts}"
+                                                 DisplayMemberPath="Name"
+                                                 MaxHeight="260"
+                                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                 SelectionChanged="ProductSuggestions_SelectionChanged"/>
+                                    </Border>
+                                </Popup>
+                            </Grid>
 
                             <TextBox Grid.Column="1"
                                      materialDesign:HintAssist.Hint="الكمية"
@@ -96,6 +109,7 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="180"/>
                         </Grid.ColumnDefinitions>
 
                         <TextBox Grid.Column="0"
@@ -112,7 +126,16 @@
                                  Style="{StaticResource ArabicTextBoxStyle}"
                                  Text="{Binding CustomerPhone, UpdateSourceTrigger=PropertyChanged}"
                                  ToolTip="أدخل رقم هاتف الزبون"
-                                 Margin="5,0,0,0"/>
+                                 Margin="5,0"/>
+
+                        <ComboBox Grid.Column="2"
+                                  materialDesign:HintAssist.Hint="عملة الفاتورة"
+                                  materialDesign:HintAssist.IsFloating="True"
+                                  Style="{StaticResource ArabicComboBoxStyle}"
+                                  ItemsSource="{Binding InvoiceCurrencies}"
+                                  SelectedItem="{Binding InvoiceCurrency, Mode=TwoWay}"
+                                  ToolTip="اختيار الدولار أو الليرة السورية للعرض والطباعة"
+                                  Margin="5,0,0,0"/>
                     </Grid>
                 </materialDesign:Card>
 
@@ -130,15 +153,20 @@
                                        Style="{StaticResource ArabicSubHeaderStyle}"/>
                         </StackPanel>
 
-                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                        <ScrollViewer Grid.Row="1"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto">
                             <DataGrid Style="{StaticResource ArabicDataGridStyle}"
-                                      ItemsSource="{Binding CartItems}"
+                                      ItemsSource="{Binding CartItems, Mode=OneWay}"
                                       ColumnHeaderStyle="{StaticResource ArabicDataGridHeaderStyle}"
                                       AutoGenerateColumns="False"
                                       CanUserAddRows="False"
                                       CanUserDeleteRows="False"
                                       CanUserReorderColumns="False"
                                       SelectionMode="Single"
+                                      MinWidth="760"
+                                      MinHeight="120"
+                                      HorizontalAlignment="Stretch"
                                       ColumnWidth="Auto">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="م"
@@ -155,8 +183,8 @@
                                 </DataGridTextColumn>
                                 
                                 <DataGridTextColumn Header="اسم المادة"
-                                                    Binding="{Binding ProductName}"
-                                                    Width="150"
+                                                     Binding="{Binding ProductName}"
+                                                     Width="240"
                                                     IsReadOnly="True">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
@@ -185,19 +213,23 @@
                                 </DataGridTemplateColumn>
 
                                 <!-- Editable Unit Price Column -->
-                                <DataGridTemplateColumn Header="السعر" Width="90">
+                                <DataGridTemplateColumn Header="السعر" Width="130">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding UnitPrice, StringFormat=N2}"
-                                                       HorizontalAlignment="Left"
+                                                       Width="116"
+                                                       HorizontalAlignment="Right"
+                                                       TextAlignment="Right"
                                                        VerticalAlignment="Center"
-                                                       FlowDirection="LeftToRight"/>
+                                                       FlowDirection="LeftToRight"
+                                                       FontWeight="SemiBold"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                     <DataGridTemplateColumn.CellEditingTemplate>
                                         <DataTemplate>
                                             <TextBox Text="{Binding UnitPrice, UpdateSourceTrigger=PropertyChanged, StringFormat=N2}"
-                                                     HorizontalContentAlignment="Left"
+                                                     Width="116"
+                                                     HorizontalContentAlignment="Right"
                                                      FlowDirection="LeftToRight"
                                                      Style="{StaticResource MaterialDesignTextBox}"/>
                                         </DataTemplate>
@@ -205,12 +237,14 @@
                                 </DataGridTemplateColumn>
 
                                 <DataGridTextColumn Header="الإجمالي"
-                                                    Binding="{Binding TotalPrice, StringFormat=N2}"
-                                                    Width="80"
-                                                    IsReadOnly="True">
+                                                     Binding="{Binding TotalPrice, StringFormat=N2}"
+                                                     Width="180"
+                                                     IsReadOnly="True">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
-                                            <Setter Property="HorizontalAlignment" Value="Left"/>
+                                            <Setter Property="Width" Value="166"/>
+                                            <Setter Property="HorizontalAlignment" Value="Right"/>
+                                            <Setter Property="TextAlignment" Value="Right"/>
                                             <Setter Property="FlowDirection" Value="LeftToRight"/>
                                             <Setter Property="FontWeight" Value="SemiBold"/>
                                             <Setter Property="VerticalAlignment" Value="Center"/>
@@ -218,7 +252,7 @@
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
 
-                                <DataGridTemplateColumn Header="المخزون" Width="80" IsReadOnly="True">
+                                <DataGridTemplateColumn Header="المخزون" Width="90" IsReadOnly="True">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding AvailableStock}"
@@ -276,7 +310,7 @@
                                            VerticalAlignment="Center"
                                            Margin="0,0,10,0"/>
                                 <TextBox Grid.Column="1"
-                                         materialDesign:HintAssist.Hint="قيمة الخصم"
+                                         materialDesign:HintAssist.Hint="{Binding DiscountHint}"
                                          Style="{StaticResource ArabicNumericTextBoxStyle}"
                                          Text="{Binding Discount, UpdateSourceTrigger=PropertyChanged, StringFormat=N2}"
                                          ToolTip="أدخل قيمة الخصم"
@@ -287,12 +321,16 @@
                                            FontSize="16" 
                                            VerticalAlignment="Center"
                                            Margin="0,0,10,0"/>
-                                <TextBlock Grid.Column="3" 
-                                           Text="{Binding TotalAmount, StringFormat=N2}"
-                                           FontSize="16" FontWeight="Bold"
-                                           Foreground="{DynamicResource PrimaryHueMidBrush}"
-                                           VerticalAlignment="Center"
-                                           FlowDirection="LeftToRight"/>
+                                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding TotalAmount, StringFormat=N2}"
+                                               FontSize="16" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryHueMidBrush}"
+                                               FlowDirection="LeftToRight"/>
+                                    <TextBlock Text="{Binding CurrencyLabel}"
+                                        FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource PrimaryHueMidBrush}"
+                                               Margin="6,0,0,0"/>
+                                </StackPanel>
                             </Grid>
 
                             <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
@@ -305,6 +343,11 @@
                                            VerticalAlignment="Center"
                                            FlowDirection="LeftToRight"
                                            Margin="15,0,0,0"/>
+                                <TextBlock Text="{Binding CurrencyLabel}"
+                                           FontSize="16" FontWeight="SemiBold"
+                                           Foreground="#388E3C"
+                                           VerticalAlignment="Center"
+                                           Margin="6,0,0,0"/>
                             </StackPanel>
                         </StackPanel>
 

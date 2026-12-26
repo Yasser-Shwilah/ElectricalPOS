@@ -32,7 +32,6 @@ namespace ElectricalPOS.Views
             if (width >= 1200)
             {
                 SidebarColumn.Width = new GridLength(280);
-                ContentScrollViewer.HorizontalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto;
             }
             else if (width >= 900)
             {
@@ -41,7 +40,6 @@ namespace ElectricalPOS.Views
             else
             {
                 SidebarColumn.Width = new GridLength(180);
-                ContentScrollViewer.HorizontalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto;
             }
         }
     }

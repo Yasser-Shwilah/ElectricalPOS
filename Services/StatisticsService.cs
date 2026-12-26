@@ -389,6 +389,20 @@ namespace ElectricalPOS.Services
                 .ToList();
         }
 
+        public async Task<List<CategoryInventoryData>> GetInventoryByCategoryAsync()
+        {
+            using var context = new ElectricalPOSContext();
+
+            return await context.Categories
+                .OrderBy(c => c.Name)
+                .Select(c => new CategoryInventoryData
+                {
+                    CategoryName = c.Name,
+                    Quantity = c.Products.Sum(p => (int?)p.Quantity) ?? 0
+                })
+                .ToListAsync();
+        }
+
         // Get inventory status
         public async Task<InventoryStatusData> GetInventoryStatusAsync()
         {
@@ -418,20 +432,6 @@ namespace ElectricalPOS.Services
                 TotalProducts = totalProducts,
                 TotalQuantity = totalQuantity,
                 TotalValue = totalValue
-            };
-        }
-
-        // Get sales by payment method - simplified as there's no PaymentMethod field
-        public async Task<List<PaymentMethodData>> GetSalesByPaymentMethodAsync()
-        {
-            using var context = new ElectricalPOSContext();
-
-            // Since there's no PaymentMethod field, we'll just return total sales
-            var totalSales = await context.Sales.SumAsync(s => s.TotalAmount);
-
-            return new List<PaymentMethodData>
-            {
-                new PaymentMethodData { Method = "إجمالي المبيعات", Amount = totalSales }
             };
         }
 
@@ -621,8 +621,7 @@ END");
                 profitByCategory,
                 topSellingProducts = topSelling,
                 topProfitableProducts = topProfitable,
-                inventoryStatus = Array.Empty<object>(),
-                paymentMethod = Array.Empty<object>()
+                inventoryStatus = Array.Empty<object>()
             });
         }
 
@@ -730,6 +729,12 @@ END");
         public decimal Amount { get; set; }
     }
 
+    public class CategoryInventoryData
+    {
+        public string CategoryName { get; set; } = "";
+        public int Quantity { get; set; }
+    }
+
     // Inventory Status Data DTO
     public class InventoryStatusData
     {
@@ -739,12 +744,5 @@ END");
         public int TotalProducts { get; set; }
         public int TotalQuantity { get; set; }
         public decimal TotalValue { get; set; }
-    }
-
-    // Payment Method Data DTO
-    public class PaymentMethodData
-    {
-        public string Method { get; set; } = "";
-        public decimal Amount { get; set; }
     }
 }

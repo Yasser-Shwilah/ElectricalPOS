@@ -73,8 +73,15 @@ namespace ElectricalPOS.ViewModels
 
         private async void LoadDataAsync()
         {
-            await LoadProductsAsync();
-            await LoadCategoriesAsync();
+            try
+            {
+                await Task.WhenAll(LoadProductsAsync(), LoadCategoriesAsync());
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"تعذّر تحميل بيانات المنتجات: {ex.Message}", "خطأ في تحميل المنتجات",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         [RelayCommand]
@@ -86,6 +93,7 @@ namespace ElectricalPOS.ViewModels
             {
                 Products.Add(product);
             }
+            ProductsCount = productList.Count;
             // Refresh filtered view after loading
             FilteredProducts?.Refresh();
         }

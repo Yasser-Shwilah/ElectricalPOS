@@ -22,6 +22,8 @@ namespace ElectricalPOS.Models
         public DbSet<InvoiceItem> InvoiceItems { get; set; }
         public DbSet<Backup> Backups { get; set; }
         public DbSet<YearlyStatisticsSnapshot> YearlyStatisticsSnapshots { get; set; }
+        public DbSet<ExchangeRate> ExchangeRates { get; set; }
+        public DbSet<CustomerPayment> CustomerPayments { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -160,6 +162,24 @@ namespace ElectricalPOS.Models
                 .HasOne(ii => ii.Product)
                 .WithMany()
                 .HasForeignKey(ii => ii.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ExchangeRate>()
+                .HasOne(r => r.CreatedBy)
+                .WithMany()
+                .HasForeignKey(r => r.CreatedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<CustomerPayment>()
+                .HasOne(p => p.Sale)
+                .WithMany()
+                .HasForeignKey(p => p.SaleId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<CustomerPayment>()
+                .HasOne(p => p.Accountant)
+                .WithMany()
+                .HasForeignKey(p => p.AccountantId)
                 .OnDelete(DeleteBehavior.Restrict);
         }
     }

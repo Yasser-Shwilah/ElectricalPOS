@@ -1,0 +1,94 @@
+<UserControl x:Class="ElectricalPOS.Views.PriceListView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:ElectricalPOS.ViewModels"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource ArabicFont}">
+    <UserControl.DataContext>
+        <vm:PriceListViewModel/>
+    </UserControl.DataContext>
+
+    <Grid Margin="15">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,15">
+            <TextBlock Text="لائحة الأسعار" Style="{StaticResource ArabicHeaderStyle}" FontSize="26"/>
+            <TextBlock Text="ابحث عن المنتجات واطّلع على سعر البيع والكمية المتبقية"
+                       Style="{StaticResource ArabicTextStyle}" Foreground="#757575"/>
+        </StackPanel>
+
+        <materialDesign:Card Grid.Row="1" Style="{StaticResource ArabicCardStyle}" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="180"/>
+                </Grid.ColumnDefinitions>
+                <TextBox Grid.Column="0"
+                         materialDesign:HintAssist.Hint="ابحث باسم المنتج أو التصنيف أو الموديل"
+                         materialDesign:HintAssist.IsFloating="True"
+                         Style="{StaticResource ArabicTextBoxStyle}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         Margin="0,0,8,0"/>
+                <ComboBox Grid.Column="1"
+                          materialDesign:HintAssist.Hint="عملة السعر"
+                          materialDesign:HintAssist.IsFloating="True"
+                          Style="{StaticResource ArabicComboBoxStyle}"
+                          ItemsSource="{Binding Currencies}"
+                          SelectedItem="{Binding SelectedCurrency, Mode=TwoWay}"
+                          ToolTip="اختر USD أو SYP لعرض الأسعار"/>
+            </Grid>
+        </materialDesign:Card>
+
+        <Grid Grid.Row="2" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0"
+                       Text="{Binding StatusMessage}"
+                       Foreground="#C62828"
+                       TextWrapping="Wrap"
+                       VerticalAlignment="Center"
+                       Margin="4,0"/>
+            <TextBlock Grid.Column="1"
+                       Text="{Binding PageInfo}"
+                       VerticalAlignment="Center"
+                       Margin="8,0"/>
+            <Button Grid.Column="2"
+                    Content="السابق"
+                    Command="{Binding PreviousPageCommand}"
+                    Style="{StaticResource ArabicOutlinedButtonStyle}"
+                    Padding="12,5"/>
+            <Button Grid.Column="3"
+                    Content="التالي"
+                    Command="{Binding NextPageCommand}"
+                    Style="{StaticResource ArabicOutlinedButtonStyle}"
+                    Padding="12,5"/>
+        </Grid>
+
+        <materialDesign:Card Grid.Row="3" Style="{StaticResource ArabicCardStyle}" Margin="0">
+            <DockPanel>
+                <DataGrid ItemsSource="{Binding Products}"
+                          Style="{StaticResource ArabicDataGridStyle}"
+                          ColumnHeaderStyle="{StaticResource ArabicDataGridHeaderStyle}"
+                          IsReadOnly="True">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="اسم المنتج" Binding="{Binding Name}" Width="2*"/>
+                        <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="*"/>
+                        <DataGridTextColumn Header="الموديل" Binding="{Binding ModelNumber}" Width="*"/>
+                        <DataGridTextColumn Header="سعر البيع" Binding="{Binding DisplaySalePrice}" Width="*"/>
+                        <DataGridTextColumn Header="الكمية المتبقية" Binding="{Binding RemainingQuantity}" Width="*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </materialDesign:Card>
+    </Grid>
+</UserControl>

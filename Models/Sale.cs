@@ -64,6 +64,16 @@ namespace ElectricalPOS.Models
         [MaxLength(500)]
         public string? Notes { get; set; }
 
+        [Required]
+        [MaxLength(3)]
+        public string InvoiceCurrency { get; set; } = "USD";
+
+        [Column(TypeName = "decimal(18,6)")]
+        public decimal? ExchangeRateAtSale { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? OriginalSYPTotal { get; set; }
+
         // Navigation properties
         [ForeignKey("AccountantId")]
         public virtual User Accountant { get; set; } = null!;

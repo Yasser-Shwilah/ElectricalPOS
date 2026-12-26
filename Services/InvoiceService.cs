@@ -211,13 +211,26 @@ namespace ElectricalPOS.Services
             Sale sale, 
             List<SaleItem> saleItems,
             string customerName = null!,
-            string customerPhone = null!)
+            string customerPhone = null!,
+            string invoiceCurrency = "USD")
         {
             var stopwatch = Stopwatch.StartNew();
             
             try
             {
                 using var context = new ElectricalPOSContext();
+
+                if (!string.Equals(invoiceCurrency, "USD", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(invoiceCurrency, "SYP", StringComparison.OrdinalIgnoreCase))
+                    return (false, "عملة الفاتورة غير صالحة.", null);
+
+                var activeRate = await context.ExchangeRates
+                    .Where(r => r.IsActive)
+                    .OrderByDescending(r => r.EffectiveAt)
+                    .ThenByDescending(r => r.Id)
+                    .FirstOrDefaultAsync();
+                if (activeRate == null)
+                    return (false, "يجب تحديد سعر صرف نشط قبل إنشاء الفواتير.", null);
 
                 // Set command timeout
                 ElectricalPOSContext.SetCommandTimeout(context, 30);
@@ -243,6 +256,7 @@ namespace ElectricalPOS.Services
                 decimal totalAmount = 0;
                 decimal totalProfit = 0;
                 var processedItems = new List<(SaleItem Item, Product Product)>();
+                var currencyService = new CurrencyService();
 
                 foreach (var item in saleItems)
                 {
@@ -259,12 +273,30 @@ namespace ElectricalPOS.Services
                         return (false, $"الكمية المتوفرة من {product.Name} غير كافية. المتوفر: {product.Quantity}", null);
                     }
 
-                    // Calculate item total using the provided unit price (allows editing)
-                    item.UnitPrice = item.UnitPrice > 0 ? item.UnitPrice : product.SalePrice;
-                    item.TotalPrice = item.Quantity * item.UnitPrice;
-                    
-                    totalAmount += item.TotalPrice;
-                    totalProfit += (item.UnitPrice - product.PurchasePrice) * item.Quantity;
+                    var isSypInvoice = string.Equals(invoiceCurrency, "SYP", StringComparison.OrdinalIgnoreCase);
+                    var displayUnitPrice = item.UnitPrice > 0 ? item.UnitPrice : product.SalePrice;
+
+                    if (isSypInvoice)
+                    {
+                        var unitPriceUsd = currencyService.ConvertSypToUsd(displayUnitPrice, activeRate.USDToSYP);
+                        item.UnitPrice = unitPriceUsd;
+                        item.TotalPrice = item.Quantity * unitPriceUsd;
+                        item.OriginalSYPUnitPrice = displayUnitPrice;
+                        item.OriginalSYPTotalPrice = item.Quantity * displayUnitPrice;
+
+                        totalAmount += item.Quantity * displayUnitPrice;
+                        totalProfit += (unitPriceUsd - product.PurchasePrice) * item.Quantity;
+                    }
+                    else
+                    {
+                        item.UnitPrice = displayUnitPrice;
+                        item.TotalPrice = item.Quantity * displayUnitPrice;
+                        item.OriginalSYPUnitPrice = currencyService.ConvertUsdToSyp(displayUnitPrice, activeRate.USDToSYP);
+                        item.OriginalSYPTotalPrice = currencyService.ConvertUsdToSyp(item.TotalPrice, activeRate.USDToSYP);
+
+                        totalAmount += item.TotalPrice;
+                        totalProfit += (displayUnitPrice - product.PurchasePrice) * item.Quantity;
+                    }
 
                     processedItems.Add((item, product));
                 }
@@ -298,9 +330,28 @@ namespace ElectricalPOS.Services
                         context.StockMovements.Add(movement);
                     }
 
-                    // Apply discount
-                    sale.TotalAmount = totalAmount - sale.Discount;
-                    
+                    var isSypInvoice = string.Equals(invoiceCurrency, "SYP", StringComparison.OrdinalIgnoreCase);
+                    var originalDiscount = sale.Discount;
+
+                    if (isSypInvoice)
+                    {
+                        sale.OriginalSYPTotal = totalAmount - originalDiscount;
+                        sale.Discount = currencyService.ConvertSypToUsd(originalDiscount, activeRate.USDToSYP);
+                        sale.TotalAmount = 0m;
+                        foreach (var (item, _) in processedItems)
+                            sale.TotalAmount += item.TotalPrice;
+                        sale.TotalAmount -= sale.Discount;
+                    }
+                    else
+                    {
+                        sale.TotalAmount = totalAmount - originalDiscount;
+                        sale.OriginalSYPTotal = currencyService.ConvertUsdToSyp(sale.TotalAmount, activeRate.USDToSYP);
+                        sale.Discount = originalDiscount;
+                    }
+
+                    sale.InvoiceCurrency = invoiceCurrency.ToUpperInvariant();
+                    sale.ExchangeRateAtSale = activeRate.USDToSYP;
+
                     // Apply discount to profit
                     // The discount reduces the actual revenue received, so it should reduce profit by the same amount
                     // Ensure profit doesn't go negative (in case discount > profit)
@@ -385,6 +436,27 @@ namespace ElectricalPOS.Services
                 .Include(s => s.SaleItems)
                     .ThenInclude(si => si.Product)
                 .OrderByDescending(s => s.Date)
+                .ToListAsync();
+        }
+
+        public async Task<int> GetSalesCountAsync()
+        {
+            using var context = new ElectricalPOSContext();
+            return await context.Sales.CountAsync();
+        }
+
+        public async Task<List<Sale>> GetSalesPageAsync(int page, int pageSize)
+        {
+            if (page < 1) throw new ArgumentOutOfRangeException(nameof(page));
+            if (pageSize < 1) throw new ArgumentOutOfRangeException(nameof(pageSize));
+
+            using var context = new ElectricalPOSContext();
+            return await context.Sales
+                .AsNoTracking()
+                .OrderByDescending(s => s.Date)
+                .ThenByDescending(s => s.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
         }
 

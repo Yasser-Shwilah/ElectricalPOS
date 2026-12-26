@@ -52,9 +52,6 @@ namespace ElectricalPOS.ViewModels
         [ObservableProperty]
         private string inventoryStatusJson = "[]";
 
-        [ObservableProperty]
-        private string paymentMethodJson = "[]";
-
         public StatisticsViewModel()
         {
             _ = LoadDataAsync();
@@ -73,7 +70,6 @@ namespace ElectricalPOS.ViewModels
             {
                 IsLoading = true;
 
-                await _statisticsService.ArchiveCompletedYearsAsync();
                 var availableYears = await _statisticsService.GetAvailableYearsAsync();
                 AvailableYearsJson = JsonConvert.SerializeObject(availableYears);
 
@@ -83,6 +79,12 @@ namespace ElectricalPOS.ViewModels
                 if (SelectedYear != DateTime.Today.Year)
                 {
                     var snapshotJson = await _statisticsService.GetYearSnapshotJsonAsync(SelectedYear);
+                    if (string.IsNullOrWhiteSpace(snapshotJson))
+                    {
+                        await _statisticsService.ArchiveCompletedYearsAsync();
+                        snapshotJson = await _statisticsService.GetYearSnapshotJsonAsync(SelectedYear);
+                    }
+
                     if (!string.IsNullOrWhiteSpace(snapshotJson))
                     {
                         var snapshot = JObject.Parse(snapshotJson);
@@ -90,8 +92,8 @@ namespace ElectricalPOS.ViewModels
 
                         // Inventory indicators are always current; they are not yearly sales statistics.
                         var currentInventorySummaryTask = _statisticsService.GetDashboardSummaryAsync();
-                        var currentInventoryStatusTask = _statisticsService.GetInventoryStatusAsync();
-                        await Task.WhenAll(currentInventorySummaryTask, currentInventoryStatusTask);
+                        var currentInventoryByCategoryTask = _statisticsService.GetInventoryByCategoryAsync();
+                        await Task.WhenAll(currentInventorySummaryTask, currentInventoryByCategoryTask);
 
                         if (Summary != null)
                         {
@@ -100,7 +102,7 @@ namespace ElectricalPOS.ViewModels
                             Summary.OutOfStockCount = currentInventorySummaryTask.Result.OutOfStockCount;
                         }
 
-                        InventoryStatusJson = ConvertInventoryStatusToJson(currentInventoryStatusTask.Result);
+                        InventoryStatusJson = ConvertInventoryByCategoryToJson(currentInventoryByCategoryTask.Result);
 
                         Last7DaysSalesJson = snapshot["last7DaysSales"]?.ToString(Formatting.None) ?? "[]";
                         Last12MonthsSalesJson = snapshot["last12MonthsSales"]?.ToString(Formatting.None) ?? "[]";
@@ -108,7 +110,6 @@ namespace ElectricalPOS.ViewModels
                         ProfitByCategoryJson = snapshot["profitByCategory"]?.ToString(Formatting.None) ?? "[]";
                         TopSellingProductsJson = snapshot["topSellingProducts"]?.ToString(Formatting.None) ?? "[]";
                         TopProfitableProductsJson = snapshot["topProfitableProducts"]?.ToString(Formatting.None) ?? "[]";
-                        PaymentMethodJson = snapshot["paymentMethod"]?.ToString(Formatting.None) ?? "[]";
                         return;
                     }
                 }
@@ -122,8 +123,7 @@ namespace ElectricalPOS.ViewModels
                 var profitByCategoryTask = _statisticsService.GetProfitByCategoryAsync(SelectedYear);
                 var topSellingTask = _statisticsService.GetTopSellingProductsAsync(year: SelectedYear);
                 var topProfitableTask = _statisticsService.GetTopProfitableProductsAsync(year: SelectedYear);
-                var inventoryStatusTask = _statisticsService.GetInventoryStatusAsync();
-                var paymentMethodTask = _statisticsService.GetSalesByPaymentMethodAsync();
+                var inventoryByCategoryTask = _statisticsService.GetInventoryByCategoryAsync();
 
                 await Task.WhenAll(
                     summaryTask,
@@ -134,8 +134,7 @@ namespace ElectricalPOS.ViewModels
                     profitByCategoryTask,
                     topSellingTask,
                     topProfitableTask,
-                    inventoryStatusTask,
-                    paymentMethodTask
+                    inventoryByCategoryTask
                 );
 
                 Summary = summaryTask.Result;
@@ -146,8 +145,7 @@ namespace ElectricalPOS.ViewModels
                 ProfitByCategoryJson = ConvertCategorySalesToJson(profitByCategoryTask.Result);
                 TopSellingProductsJson = ConvertTopProductsToJson(topSellingTask.Result);
                 TopProfitableProductsJson = ConvertTopProductsToJson(topProfitableTask.Result);
-                InventoryStatusJson = ConvertInventoryStatusToJson(inventoryStatusTask.Result);
-                PaymentMethodJson = ConvertPaymentMethodToJson(paymentMethodTask.Result);
+                InventoryStatusJson = ConvertInventoryByCategoryToJson(inventoryByCategoryTask.Result);
             }
             catch (Exception ex)
             {
@@ -226,24 +224,13 @@ namespace ElectricalPOS.ViewModels
             return JsonConvert.SerializeObject(result);
         }
 
-        private string ConvertInventoryStatusToJson(InventoryStatusData data)
+        private string ConvertInventoryByCategoryToJson(List<CategoryInventoryData> data)
         {
-            var result = new[]
+            var result = data.Select(category => new
             {
-                new { name = "متوفر", value = data.InStock },
-                new { name = "مخزون منخفض", value = data.LowStock },
-                new { name = "نفد المخزون", value = data.OutOfStock }
-            };
-            return JsonConvert.SerializeObject(result);
-        }
-
-        private string ConvertPaymentMethodToJson(List<PaymentMethodData> data)
-        {
-            var result = data.Select(d => new
-            {
-                name = d.Method,
-                value = d.Amount
-            }).ToList();
+                name = category.CategoryName,
+                value = category.Quantity
+            });
             return JsonConvert.SerializeObject(result);
         }
     }

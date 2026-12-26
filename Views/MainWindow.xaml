@@ -130,6 +130,19 @@
                             </StackPanel>
                         </Button>
 
+                        <!-- لائحة الأسعار -->
+                        <Button Command="{Binding ShowPriceListCommand}"
+                                Margin="0,2" Height="48"
+                                HorizontalContentAlignment="Right"
+                                ToolTip="البحث عن سعر المنتج والكمية المتبقية"
+                                Visibility="{Binding CanShowPriceList, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                Style="{StaticResource ModernNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="لائحة الأسعار" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
+                                <materialDesign:PackIcon Kind="Tag" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
                         <!-- المشتريات -->
                         <Button Command="{Binding ShowPurchasesCommand}"
                                 Margin="0,2" Height="48"
@@ -234,6 +247,19 @@
                             </StackPanel>
                         </Button>
 
+                        <!-- إدارة أسعار الصرف -->
+                        <Button Command="{Binding ShowExchangeRatesCommand}"
+                                Margin="0,2" Height="48"
+                                HorizontalContentAlignment="Right"
+                                ToolTip="عرض وإدارة أسعار صرف الدولار والليرة"
+                                Visibility="{Binding CanShowExchangeRates, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                Style="{StaticResource ModernNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="إدارة أسعار الصرف" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
+                                <materialDesign:PackIcon Kind="CurrencyUsd" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
                         <!-- الإحصائيات -->
                         <Button Command="{Binding ShowStatisticsCommand}"
                                 Margin="0,2" Height="48"
@@ -304,13 +330,7 @@
             </Grid>
             
             <!-- Dynamic Content -->
-            <ScrollViewer x:Name="ContentScrollViewer"
-                          HorizontalScrollBarVisibility="Auto"
-                          VerticalScrollBarVisibility="Auto"
-                          CanContentScroll="False"
-                          PanningMode="Both">
-                <ContentControl Content="{Binding CurrentView}" Margin="10"/>
-            </ScrollViewer>
+            <ContentControl Content="{Binding CurrentView}" Margin="10"/>
         </Grid>
     </Grid>
 </Window>

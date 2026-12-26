@@ -25,6 +25,12 @@ namespace ElectricalPOS.Models
         [Column(TypeName = "decimal(18,2)")]
         public decimal TotalPrice { get; set; }
 
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? OriginalSYPUnitPrice { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? OriginalSYPTotalPrice { get; set; }
+
         // Navigation properties
         [ForeignKey("SaleId")]
         public virtual Sale Sale { get; set; } = null!;
