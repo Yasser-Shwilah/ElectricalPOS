@@ -109,19 +109,19 @@ namespace ElectricalPOS.ViewModels
         {
             if (SelectedProduct == null)
             {
-                MessageBox.Show("Please select a product", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please select a product", "Validation Error");
                 return;
             }
 
             if (ItemQuantity <= 0)
             {
-                MessageBox.Show("Quantity must be greater than 0", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Quantity must be greater than 0", "Validation Error");
                 return;
             }
 
             if (ItemUnitPrice <= 0)
             {
-                MessageBox.Show("Unit price must be greater than 0", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Unit price must be greater than 0", "Validation Error");
                 return;
             }
 
@@ -163,13 +163,13 @@ namespace ElectricalPOS.ViewModels
         {
             if (SelectedSupplier == null)
             {
-                MessageBox.Show("Please select a supplier", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please select a supplier", "Validation Error");
                 return;
             }
 
             if (PurchaseItems.Count == 0)
             {
-                MessageBox.Show("Please add at least one item", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please add at least one item", "Validation Error");
                 return;
             }
 
@@ -190,14 +190,13 @@ namespace ElectricalPOS.ViewModels
             var purchaseId = await _purchaseService.CreatePurchaseAsync(purchase, items);
             if (purchaseId > 0)
             {
-                MessageBox.Show($"Purchase invoice created successfully!\nInvoice Number: PO-{purchaseId}\nStock has been updated automatically.", 
-                    "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                NotificationService.ShowSuccess($"Purchase invoice created successfully!\nInvoice Number: PO-{purchaseId}\nStock has been updated automatically.", "Success");
                 ClearForm();
                 await LoadPurchasesAsync();
             }
             else
             {
-                MessageBox.Show("Failed to create purchase", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError("Failed to create purchase", "Error");
             }
         }
 
@@ -206,32 +205,32 @@ namespace ElectricalPOS.ViewModels
         {
             if (SelectedPurchase == null)
             {
-                MessageBox.Show("Please select a purchase to pay", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please select a purchase to pay", "Validation Error");
                 return;
             }
 
             if (PaymentAmount <= 0)
             {
-                MessageBox.Show("Payment amount must be greater than 0", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Payment amount must be greater than 0", "Validation Error");
                 return;
             }
 
             if (PaymentAmount > SelectedPurchase.Debt)
             {
-                MessageBox.Show("Payment amount exceeds the debt", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Payment amount exceeds the debt", "Validation Error");
                 return;
             }
 
             var success = await _purchaseService.PayPurchaseAsync(SelectedPurchase.Id, PaymentAmount);
             if (success)
             {
-                MessageBox.Show("Payment recorded successfully", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                NotificationService.ShowSuccess("Payment recorded successfully", "Success");
                 PaymentAmount = 0;
                 await LoadPurchasesAsync();
             }
             else
             {
-                MessageBox.Show("Failed to record payment", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError("Failed to record payment", "Error");
             }
         }
 
@@ -240,24 +239,23 @@ namespace ElectricalPOS.ViewModels
         {
             if (SelectedPurchase == null)
             {
-                MessageBox.Show("Please select a purchase to delete", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please select a purchase to delete", "Validation Error");
                 return;
             }
 
-            var result = MessageBox.Show($"Are you sure you want to delete purchase PO-{SelectedPurchase.Id}?\nThis will reverse stock and supplier debt.",
-                "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            var result = Views.ModernConfirmDialog.Show($"Are you sure you want to delete purchase PO-{SelectedPurchase.Id}?\nThis will reverse stock and supplier debt.", "Confirm Delete", "حذف", "إلغاء", Views.ConfirmDialogKind.Danger);
 
-            if (result == MessageBoxResult.Yes)
+            if (result)
             {
                 var success = await _purchaseService.DeletePurchaseAsync(SelectedPurchase.Id);
                 if (success)
                 {
-                    MessageBox.Show("Purchase deleted successfully", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                    NotificationService.ShowSuccess("Purchase deleted successfully", "Success");
                     await LoadPurchasesAsync();
                 }
                 else
                 {
-                    MessageBox.Show("Failed to delete purchase", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    NotificationService.ShowError("Failed to delete purchase", "Error");
                 }
             }
         }

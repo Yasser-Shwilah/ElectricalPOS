@@ -147,8 +147,7 @@ namespace ElectricalPOS.ViewModels
             {
                 if (!HasPerformedAudit)
                 {
-                    System.Windows.MessageBox.Show("يرجى تنفيذ الجرد أولاً", "تنبيه", 
-                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    NotificationService.ShowWarning("يرجى تنفيذ الجرد أولاً", "تنبيه");
                     return;
                 }
 
@@ -163,14 +162,12 @@ namespace ElectricalPOS.ViewModels
                 {
                     var report = GenerateAuditReport();
                     await File.WriteAllTextAsync(saveDialog.FileName, report);
-                    System.Windows.MessageBox.Show("تم تصدير تقرير الجرد بنجاح!", "نجاح", 
-                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    NotificationService.ShowSuccess("تم تصدير تقرير الجرد بنجاح!", "نجاح");
                 }
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show($"خطأ في تصدير التقرير: {ex.Message}", "خطأ", 
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError($"خطأ في تصدير التقرير: {ex.Message}", "خطأ");
             }
         }
 
@@ -181,8 +178,7 @@ namespace ElectricalPOS.ViewModels
             {
                 if (!HasPerformedAudit)
                 {
-                    System.Windows.MessageBox.Show("يرجى تنفيذ الجرد أولاً", "تنبيه", 
-                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    NotificationService.ShowWarning("يرجى تنفيذ الجرد أولاً", "تنبيه");
                     return;
                 }
 
@@ -223,14 +219,12 @@ namespace ElectricalPOS.ViewModels
                     
                     previewWindow.ShowDialog();
                     
-                    System.Windows.MessageBox.Show("تم تصدير تقرير الجرد بنجاح!", "نجاح", 
-                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    NotificationService.ShowSuccess("تم تصدير تقرير الجرد بنجاح!", "نجاح");
                 }
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show($"خطأ في تصدير التقرير: {ex.Message}", "خطأ", 
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError($"خطأ في تصدير التقرير: {ex.Message}", "خطأ");
             }
         }
 

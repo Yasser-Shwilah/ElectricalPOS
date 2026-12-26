@@ -61,7 +61,7 @@ namespace ElectricalPOS.ViewModels
         {
             if (string.IsNullOrWhiteSpace(Name))
             {
-                MessageBox.Show("Please enter supplier name", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please enter supplier name", "Validation Error");
                 return;
             }
 
@@ -75,13 +75,13 @@ namespace ElectricalPOS.ViewModels
             var success = await _supplierService.AddSupplierAsync(supplier);
             if (success)
             {
-                MessageBox.Show("Supplier added successfully", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                NotificationService.ShowSuccess("Supplier added successfully", "Success");
                 ClearForm();
                 await LoadSuppliersAsync();
             }
             else
             {
-                MessageBox.Show("Failed to add supplier", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError("Failed to add supplier", "Error");
             }
         }
 
@@ -90,7 +90,7 @@ namespace ElectricalPOS.ViewModels
         {
             if (SelectedSupplier == null || string.IsNullOrWhiteSpace(Name))
             {
-                MessageBox.Show("Please fill all required fields", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please fill all required fields", "Validation Error");
                 return;
             }
 
@@ -100,13 +100,13 @@ namespace ElectricalPOS.ViewModels
             var success = await _supplierService.UpdateSupplierAsync(SelectedSupplier);
             if (success)
             {
-                MessageBox.Show("Supplier updated successfully", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                NotificationService.ShowSuccess("Supplier updated successfully", "Success");
                 ClearForm();
                 await LoadSuppliersAsync();
             }
             else
             {
-                MessageBox.Show("Failed to update supplier", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError("Failed to update supplier", "Error");
             }
         }
 
@@ -115,25 +115,24 @@ namespace ElectricalPOS.ViewModels
         {
             if (SelectedSupplier == null)
             {
-                MessageBox.Show("Please select a supplier to delete", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please select a supplier to delete", "Validation Error");
                 return;
             }
 
-            var result = MessageBox.Show($"Are you sure you want to delete '{SelectedSupplier.Name}'?",
-                "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            var result = Views.ModernConfirmDialog.Show($"Are you sure you want to delete '{SelectedSupplier.Name}'?", "Confirm Delete", "حذف", "إلغاء", Views.ConfirmDialogKind.Danger);
 
-            if (result == MessageBoxResult.Yes)
+            if (result)
             {
                 var success = await _supplierService.DeleteSupplierAsync(SelectedSupplier.Id);
                 if (success)
                 {
-                    MessageBox.Show("Supplier deleted successfully", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                    NotificationService.ShowSuccess("Supplier deleted successfully", "Success");
                     ClearForm();
                     await LoadSuppliersAsync();
                 }
                 else
                 {
-                    MessageBox.Show("Failed to delete supplier", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    NotificationService.ShowError("Failed to delete supplier", "Error");
                 }
             }
         }

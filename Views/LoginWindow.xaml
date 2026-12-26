@@ -6,151 +6,286 @@
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
         Title="تسجيل الدخول - مركز الحاج حساني"
-        Height="650" Width="500" MinHeight="500" MinWidth="420"
+        Height="610" Width="960"
         WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
         ResizeMode="NoResize"
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource ArabicFont}"
-        Background="{StaticResource BackgroundBrush}">
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        MouseLeftButtonDown="Window_MouseLeftButtonDown">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto"
-                  HorizontalScrollBarVisibility="Disabled">
-    <Grid>
-        <!-- Modern Gradient Background -->
-        <Grid.Background>
-            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#1A1A2E" Offset="0"/>
-                <GradientStop Color="#16213E" Offset="0.5"/>
-                <GradientStop Color="#0F3460" Offset="1"/>
-            </LinearGradientBrush>
-        </Grid.Background>
-        
-        <!-- Decorative circles -->
-        <Ellipse Width="300" Height="300" Fill="#6C63FF10" 
-                 HorizontalAlignment="Left" VerticalAlignment="Top" 
-                 Margin="-100,-100,0,0"/>
-        <Ellipse Width="200" Height="200" Fill="#00D9C010" 
-                 HorizontalAlignment="Right" VerticalAlignment="Bottom" 
-                 Margin="0,0,-50,-50"/>
-        
-        <!-- Login Card -->
-        <materialDesign:Card Style="{StaticResource LoginCardStyle}" 
-                             MaxWidth="450"
-                             VerticalAlignment="Center">
-            <materialDesign:Card.Effect>
-                <DropShadowEffect Color="#1A1A2E" BlurRadius="40" ShadowDepth="10" Opacity="0.2" Direction="270"/>
-            </materialDesign:Card.Effect>
-            <StackPanel>
-                <!-- Company Branding with modern icon -->
-                <StackPanel Margin="0,15,0,35">
-                    <!-- Company Icon with glow -->
-                    <Border Width="80" Height="80" 
-                            CornerRadius="22" 
-                            HorizontalAlignment="Center"
-                            Background="#6C63FF"
-                            Margin="0,0,0,20">
-                        <Border.Effect>
-                            <DropShadowEffect Color="#6C63FF" BlurRadius="25" ShadowDepth="0" Opacity="0.4"/>
-                        </Border.Effect>
-                        <materialDesign:PackIcon Kind="Storefront"
-                                                 Width="40" Height="40"
-                                                 HorizontalAlignment="Center"
-                                                 VerticalAlignment="Center"
-                                                 Foreground="White"/>
-                    </Border>
-                    
-                    <!-- Company Name -->
-                    <TextBlock Text="{StaticResource CompanyName}"
-                               Style="{StaticResource CompanyNameStyle}"
-                               FontSize="18"
-                               Margin="0,0,0,10"/>
-                    
-                    <!-- Subtitle -->
-                    <TextBlock Text="{StaticResource CompanySubtitle}"
-                               Style="{StaticResource CompanySubtitleStyle}"
-                               FontSize="14"/>
-                </StackPanel>
+    <!-- Outer Shadow Wrapper -->
+    <Border Margin="18" CornerRadius="22" Background="{DynamicResource CardBackgroundBrush}"
+            Effect="{StaticResource ElevatedCardShadow}">
+        <Border CornerRadius="22" ClipToBounds="True">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <!-- Brand Showcase Panel (Right in RTL) -->
+                    <ColumnDefinition Width="430"/>
+                    <!-- Clean Login Form Panel (Left in RTL) -->
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
 
-                <!-- Divider -->
-                <Separator Background="{StaticResource DividerBrush}" 
-                           Margin="0,0,0,25"/>
+                <!-- ==================== Brand Showcase Side ==================== -->
+                <Grid Grid.Column="0" ClipToBounds="True">
+                    <Grid.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#0B1120" Offset="0"/>
+                            <GradientStop Color="#131D36" Offset="0.5"/>
+                            <GradientStop Color="#1E1B4B" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Grid.Background>
 
-                <!-- Login Subtitle -->
-                <TextBlock Text="تسجيل الدخول إلى حسابك"
-                           Style="{StaticResource ArabicTextStyle}"
-                           HorizontalAlignment="Center"
-                           Foreground="{StaticResource TextSecondaryBrush}"
-                           FontSize="14"
-                           Margin="0,0,0,25"/>
+                    <!-- Subtle Animated Ambient Glowing Orbs (strict WPF #AARRGGBB) -->
+                    <Ellipse x:Name="OrbOne" Width="280" Height="280"
+                             Fill="#264F46E5"
+                             HorizontalAlignment="Left" VerticalAlignment="Top"
+                             Margin="-90,-90,0,0">
+                        <Ellipse.Effect>
+                            <BlurEffect Radius="45"/>
+                        </Ellipse.Effect>
+                    </Ellipse>
 
-                <!-- Username Field -->
-                <TextBox materialDesign:HintAssist.Hint="اسم المستخدم"
-                         materialDesign:HintAssist.IsFloating="True"
-                         materialDesign:TextFieldAssist.HasLeadingIcon="True"
-                         materialDesign:TextFieldAssist.LeadingIcon="Account"
-                         Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                         FontFamily="{StaticResource ArabicFont}"
-                         FontSize="14"
-                         Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"
-                         ToolTip="أدخل اسم المستخدم الخاص بك"
-                         Margin="0,0,0,15"/>
+                    <Ellipse x:Name="OrbTwo" Width="220" Height="220"
+                             Fill="#1F0EA5E9"
+                             HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                             Margin="0,0,-70,-70">
+                        <Ellipse.Effect>
+                            <BlurEffect Radius="40"/>
+                        </Ellipse.Effect>
+                    </Ellipse>
 
-                <!-- Password Field -->
-                <PasswordBox materialDesign:HintAssist.Hint="كلمة المرور"
-                             materialDesign:HintAssist.IsFloating="True"
-                             materialDesign:TextFieldAssist.HasLeadingIcon="True"
-                             materialDesign:TextFieldAssist.LeadingIcon="Lock"
-                             Style="{StaticResource MaterialDesignOutlinedPasswordBox}"
-                             FontFamily="{StaticResource ArabicFont}"
-                             FontSize="14"
-                             PasswordChanged="PasswordBox_PasswordChanged"
-                             ToolTip="أدخل كلمة المرور الخاصة بك"
-                             Margin="0,0,0,10"/>
+                    <DockPanel Margin="36,36,36,28">
+                        <!-- Top Version Badge -->
+                        <Border DockPanel.Dock="Top" HorizontalAlignment="Left"
+                                Background="#1AFFFFFF" BorderBrush="#28FFFFFF" BorderThickness="1"
+                                CornerRadius="20" Padding="12,5">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="7" Height="7" Fill="#10B981" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="الإصدار الاحترافي 2026" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="#E2E8F0"/>
+                            </StackPanel>
+                        </Border>
 
-                <!-- Error Message -->
-                <TextBlock Text="{Binding ErrorMessage}"
-                           Foreground="#D32F2F"
-                           FontFamily="{StaticResource ArabicFont}"
-                           FontSize="13"
-                           HorizontalAlignment="Center"
-                           TextWrapping="Wrap"
-                           Margin="0,5,0,10"
-                           Visibility="{Binding ErrorMessage, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
+                        <!-- Bottom Footer -->
+                        <TextBlock DockPanel.Dock="Bottom"
+                                   Text="© 2026 نظام نقاط البيع الكهربائية — جميع الحقوق محفوظة"
+                                   FontSize="10.5" Foreground="#64748B" HorizontalAlignment="Center"/>
 
-                <!-- Login Button -->
-                <Button Content="تسجيل الدخول"
-                        Style="{StaticResource ArabicButtonStyle}"
-                        Command="{Binding LoginCommand}"
-                        HorizontalAlignment="Stretch"
-                        Height="50"
-                        FontSize="16"
-                        Margin="0,15,0,20"
-                        materialDesign:ButtonAssist.CornerRadius="12"
-                        Background="#6C63FF"
-                        Foreground="White"
-                        ToolTip="اضغط لتسجيل الدخول">
-                    <Button.Effect>
-                        <DropShadowEffect Color="#6C63FF" BlurRadius="20" ShadowDepth="0" Opacity="0.35"/>
-                    </Button.Effect>
-                </Button>
+                        <!-- Center Brand Identity & Feature Highlights -->
+                        <StackPanel VerticalAlignment="Center" Margin="0,12">
+                            <!-- Glowing Logo Tile -->
+                            <Grid HorizontalAlignment="Left" Margin="0,0,0,22">
+                                <Border Width="70" Height="70" CornerRadius="20" Background="#4F46E5" Opacity="0.55">
+                                    <Border.Effect>
+                                        <BlurEffect Radius="20"/>
+                                    </Border.Effect>
+                                </Border>
+                                <Border Width="68" Height="68" CornerRadius="20"
+                                        Background="{StaticResource BrandGradientBrush}"
+                                        BorderBrush="#45FFFFFF" BorderThickness="0,1,0,0">
+                                    <materialDesign:PackIcon Kind="Flash" Width="36" Height="36"
+                                                             Foreground="White"
+                                                             HorizontalAlignment="Center"
+                                                             VerticalAlignment="Center"/>
+                                </Border>
+                            </Grid>
 
-                <!-- Forgot Password Link -->
-                <Button Content="هل نسيت كلمة المرور؟"
-                        Style="{StaticResource ArabicFlatButtonStyle}"
-                        HorizontalAlignment="Center"
-                        Foreground="{DynamicResource PrimaryHueMidBrush}"
-                        FontSize="13"
-                        ToolTip="استعادة كلمة المرور"/>
+                            <TextBlock Text="{StaticResource CompanyName}"
+                                       FontSize="20" FontWeight="Bold"
+                                       Foreground="#F8FAFC"
+                                       TextWrapping="Wrap"
+                                       LineHeight="30"
+                                       Margin="0,0,0,6"/>
 
-                <!-- Footer -->
-                <TextBlock Text="© ٢٠٢٦ نظام نقاط البيع الكهربائية"
-                           Style="{StaticResource ArabicTextStyle}"
-                           HorizontalAlignment="Center"
-                           Foreground="#9E9E9E"
-                           FontSize="11"
-                           Margin="0,20,0,0"/>
-            </StackPanel>
-        </materialDesign:Card>
-    </Grid>
-    </ScrollViewer>
+                            <TextBlock Text="{StaticResource CompanySubtitle}"
+                                       FontSize="13.5" FontWeight="Medium"
+                                       Foreground="#94A3B8"
+                                       Margin="0,0,0,28"/>
+
+                            <!-- Crisp Feature Pills -->
+                            <StackPanel>
+                                <Border Background="#12FFFFFF" BorderBrush="#1AFFFFFF" BorderThickness="1"
+                                        CornerRadius="12" Padding="12,10" Margin="0,0,0,10">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Width="30" Height="30" CornerRadius="8" Background="#2E4F46E5" Margin="0,0,12,0">
+                                            <materialDesign:PackIcon Kind="LightningBolt" Width="17" Height="17" Foreground="#A5B4FC"
+                                                                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="نقطة بيع فائقة السرعة" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9"/>
+                                            <TextBlock Text="اختصارات لوحة مفاتيح وإصدار فوري للفواتير" FontSize="11" Foreground="#94A3B8"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Background="#12FFFFFF" BorderBrush="#1AFFFFFF" BorderThickness="1"
+                                        CornerRadius="12" Padding="12,10" Margin="0,0,0,10">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Width="30" Height="30" CornerRadius="8" Background="#2E059669" Margin="0,0,12,0">
+                                            <materialDesign:PackIcon Kind="CurrencyUsd" Width="17" Height="17" Foreground="#6EE7B7"
+                                                                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="نظام مالي مزدوج العملة" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9"/>
+                                            <TextBlock Text="تحويل تلقائي دقيق بين الدولار والليرة السورية" FontSize="11" Foreground="#94A3B8"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Background="#12FFFFFF" BorderBrush="#1AFFFFFF" BorderThickness="1"
+                                        CornerRadius="12" Padding="12,10">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Width="30" Height="30" CornerRadius="8" Background="#2E0284C7" Margin="0,0,12,0">
+                                            <materialDesign:PackIcon Kind="ChartAreaspline" Width="17" Height="17" Foreground="#7DD3FC"
+                                                                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="تحليلات ونسخ احتياطي آمن" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9"/>
+                                            <TextBlock Text="رؤية لحظية للأرباح والمخزون وحماية البيانات" FontSize="11" Foreground="#94A3B8"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+                    </DockPanel>
+                </Grid>
+
+                <!-- ==================== Clean Form Side ==================== -->
+                <Grid Grid.Column="1" Background="{DynamicResource CardBackgroundBrush}">
+                    <!-- Minimal Window Controls -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14,14">
+                        <Button Style="{StaticResource WindowCaptionButtonStyle}" Width="36" Height="32"
+                                Click="MinimizeButton_Click" ToolTip="تصغير">
+                            <materialDesign:PackIcon Kind="WindowMinimize" Width="15" Height="15"/>
+                        </Button>
+                        <Button Style="{StaticResource WindowCloseButtonStyle}" Width="36" Height="32"
+                                Click="CloseButton_Click" ToolTip="إغلاق">
+                            <materialDesign:PackIcon Kind="Close" Width="16" Height="16"/>
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel x:Name="LoginFormContainer"
+                                VerticalAlignment="Center"
+                                Width="350"
+                                Margin="30,40,30,30">
+                        <StackPanel.RenderTransform>
+                            <TranslateTransform Y="0"/>
+                        </StackPanel.RenderTransform>
+
+                        <TextBlock Text="مرحباً بعودتك"
+                                   FontSize="26" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   Margin="0,0,0,6"/>
+                        <TextBlock Text="سجّل دخولك للوصول إلى لوحة التحكم ونقطة البيع"
+                                   FontSize="13.5"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,0,0,28"/>
+
+                        <!-- Username Field -->
+                        <TextBox x:Name="UsernameBox"
+                                 materialDesign:HintAssist.Hint="اسم المستخدم"
+                                 materialDesign:HintAssist.IsFloating="True"
+                                 materialDesign:TextFieldAssist.HasLeadingIcon="True"
+                                 materialDesign:TextFieldAssist.LeadingIcon="AccountOutline"
+                                 Style="{StaticResource ArabicTextBoxStyle}"
+                                 Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"
+                                 Margin="0,0,0,16"/>
+
+                        <!-- Password Field with Reveal Toggle -->
+                        <Grid Margin="0,0,0,12">
+                            <PasswordBox x:Name="PasswordInput"
+                                         materialDesign:HintAssist.Hint="كلمة المرور"
+                                         materialDesign:HintAssist.IsFloating="True"
+                                         materialDesign:TextFieldAssist.HasLeadingIcon="True"
+                                         materialDesign:TextFieldAssist.LeadingIcon="LockOutline"
+                                         Style="{StaticResource MaterialDesignOutlinedPasswordBox}"
+                                         materialDesign:TextFieldAssist.TextFieldCornerRadius="10"
+                                         FontFamily="{StaticResource ArabicFont}"
+                                         FontSize="13.5"
+                                         Padding="12,9,40,9"
+                                         PasswordChanged="PasswordBox_PasswordChanged"/>
+
+                            <TextBox x:Name="PasswordPlainBox"
+                                     Visibility="Collapsed"
+                                     materialDesign:HintAssist.Hint="كلمة المرور"
+                                     materialDesign:HintAssist.IsFloating="True"
+                                     materialDesign:TextFieldAssist.HasLeadingIcon="True"
+                                     materialDesign:TextFieldAssist.LeadingIcon="LockOutline"
+                                     Style="{StaticResource ArabicTextBoxStyle}"
+                                     Padding="12,9,40,9"
+                                     Margin="0"
+                                     TextChanged="PasswordPlainBox_TextChanged"/>
+
+                            <Button Width="34" Height="34"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Margin="0,4,8,0"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Cursor="Hand"
+                                    Click="TogglePasswordVisibility_Click"
+                                    ToolTip="إظهار / إخفاء كلمة المرور">
+                                <materialDesign:PackIcon x:Name="EyeIcon" Kind="EyeOutline" Width="18" Height="18"
+                                                         Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            </Button>
+                        </Grid>
+
+                        <!-- Fixed Error Banner (uses StringToVisibilityConverter instead of broken BooleanToVisibilityConverter!) -->
+                        <Border Background="{DynamicResource ErrorSoftBrush}"
+                                BorderBrush="#40DC2626"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="12,9"
+                                Margin="0,4,0,14"
+                                Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibilityConverter}}">
+                            <StackPanel Orientation="Horizontal">
+                                <materialDesign:PackIcon Kind="AlertCircleOutline" Width="17" Height="17"
+                                                         Foreground="#DC2626" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Text="{Binding ErrorMessage}"
+                                           Foreground="#DC2626"
+                                           FontSize="12.5"
+                                           FontWeight="SemiBold"
+                                           TextWrapping="Wrap"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Primary Submit Button (Enter key default + inline spinner!) -->
+                        <Button Style="{StaticResource ArabicButtonStyle}"
+                                Command="{Binding LoginCommand}"
+                                IsDefault="True"
+                                IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBooleanConverter}}"
+                                Height="48"
+                                FontSize="15"
+                                Margin="0,8,0,16">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <ProgressBar Style="{StaticResource MaterialDesignCircularProgressBar}"
+                                             IsIndeterminate="True"
+                                             Width="18" Height="18"
+                                             Foreground="White"
+                                             Margin="0,0,8,0"
+                                             Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                <TextBlock Text="{Binding IsBusy, Converter={StaticResource BooleanToStringConverter}, ConverterParameter='جارٍ التحقق...|تسجيل الدخول'}"
+                                           VerticalAlignment="Center"/>
+                                <materialDesign:PackIcon Kind="ArrowLeft" Width="18" Height="18"
+                                                         Margin="8,0,0,0" VerticalAlignment="Center"
+                                                         Visibility="{Binding IsBusy, Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
+                            </StackPanel>
+                        </Button>
+
+                        <TextBlock Text="اضغط Enter للدخول السريع • محمي بنظام صلاحيات متقدم"
+                                   FontSize="11.5"
+                                   HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   Margin="0,6,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Border>
+    </Border>
 </Window>

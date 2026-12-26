@@ -10,33 +10,21 @@
              FontFamily="{StaticResource ArabicFont}">
 
     <UserControl.Resources>
-        <!-- Custom Styles -->
-        <Style x:Key="StatCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="CornerRadius" Value="15"/>
-            <Setter Property="Padding" Value="20"/>
-            <Setter Property="Margin" Value="10"/>
-            <Setter Property="Effect">
-                <Setter.Value>
-                    <DropShadowEffect Color="#00000015" BlurRadius="15" ShadowDepth="3" Opacity="0.1"/>
-                </Setter.Value>
-            </Setter>
+        <!-- Aligned with Executive FinTech Design System -->
+        <Style x:Key="StatCardStyle" TargetType="Border" BasedOn="{StaticResource KPICardStyle}">
+            <Setter Property="Margin" Value="8"/>
         </Style>
 
-        <Style x:Key="ActionButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialDesignRaisedButton}">
-            <Setter Property="Height" Value="45"/>
+        <Style x:Key="ActionButtonStyle" TargetType="Button" BasedOn="{StaticResource ArabicButtonStyle}">
+            <Setter Property="Height" Value="42"/>
             <Setter Property="FontSize" Value="13"/>
-            <Setter Property="FontFamily" Value="{StaticResource ArabicFont}"/>
-            <Setter Property="Padding" Value="20,0"/>
-            <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="18,0"/>
         </Style>
 
-        <Style x:Key="SecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialDesignOutlinedButton}">
-            <Setter Property="Height" Value="45"/>
+        <Style x:Key="SecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource ArabicOutlinedButtonStyle}">
+            <Setter Property="Height" Value="42"/>
             <Setter Property="FontSize" Value="13"/>
-            <Setter Property="FontFamily" Value="{StaticResource ArabicFont}"/>
-            <Setter Property="Padding" Value="20,0"/>
-            <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="18,0"/>
         </Style>
     </UserControl.Resources>
 
@@ -49,10 +37,7 @@
         </Grid.RowDefinitions>
 
         <!-- Header Section -->
-        <Border Grid.Row="0" Background="White" CornerRadius="15" Padding="25" Margin="10,10,10,5">
-            <Border.Effect>
-                <DropShadowEffect Color="#00000010" BlurRadius="15" ShadowDepth="3" Opacity="0.1"/>
-            </Border.Effect>
+        <Border Grid.Row="0" Style="{StaticResource ModernCardStyle}" Padding="22,18" Margin="8,6,8,4">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -61,25 +46,23 @@
 
                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                     <TextBlock Text="النسخ الاحتياطي واستعادة البيانات"
-                               FontSize="24"
+                               FontSize="22"
                                FontWeight="Bold"
-                               Foreground="#2D3748"/>
-                    <TextBlock Text="إدارة النسخ الاحتياطية وحماية بياناتك"
+                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <TextBlock Text="إدارة النسخ الاحتياطية وحماية بياناتك بأمان"
                                FontSize="13"
-                               Foreground="#718096"
-                               Margin="0,5,0,0"/>
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="0,4,0,0"/>
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left">
                     <!-- Backup Button -->
                     <Button Style="{StaticResource ActionButtonStyle}"
                             Command="{Binding CreateBackupCommand}"
-                            Background="#6C63FF"
-                            Foreground="White"
                             Margin="0,0,10,0"
                             IsEnabled="{Binding IsBackupInProgress, Converter={StaticResource InverseBooleanConverter}}">
                         <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="DatabaseArrowUp" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <materialDesign:PackIcon Kind="DatabaseArrowUp" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <TextBlock Text="إنشاء نسخة احتياطية" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
@@ -87,11 +70,11 @@
                     <!-- Restore Button -->
                     <Button Style="{StaticResource SecondaryButtonStyle}"
                             Command="{Binding RestoreFromFileCommand}"
-                            BorderBrush="#FF6B6B"
-                            Foreground="#FF6B6B"
+                            BorderBrush="#DC2626"
+                            Foreground="#DC2626"
                             IsEnabled="{Binding IsRestoreInProgress, Converter={StaticResource InverseBooleanConverter}}">
                         <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="DatabaseArrowDown" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <materialDesign:PackIcon Kind="DatabaseArrowDown" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <TextBlock Text="استعادة من ملف" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
@@ -100,7 +83,7 @@
         </Border>
 
         <!-- Statistics Cards -->
-        <Grid Grid.Row="1" Margin="10,5">
+        <Grid x:Name="StatsCardsGrid" Grid.Row="1" Margin="10,5">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
@@ -111,13 +94,13 @@
             <Border Grid.Column="0" Style="{StaticResource StatCardStyle}">
                 <StackPanel>
                     <Grid>
-                        <Border Width="45" Height="45" CornerRadius="12" Background="#E8E6FF" HorizontalAlignment="Left">
+                        <Border Width="45" Height="45" CornerRadius="12" Background="{DynamicResource PrimarySoftBrush}" HorizontalAlignment="Left">
                             <materialDesign:PackIcon Kind="Database" Width="24" Height="24" 
-                                                     Foreground="#6C63FF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                     Foreground="#6366F1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                     </Grid>
-                    <TextBlock Text="{Binding TotalBackups}" FontSize="32" FontWeight="Bold" Foreground="#2D3748" Margin="0,15,0,5"/>
-                    <TextBlock Text="إجمالي النسخ الاحتياطية" FontSize="13" Foreground="#718096"/>
+                    <TextBlock Text="{Binding TotalBackups}" FontSize="32" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,15,0,5"/>
+                    <TextBlock Text="إجمالي النسخ الاحتياطية" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"/>
                 </StackPanel>
             </Border>
 
@@ -125,13 +108,13 @@
             <Border Grid.Column="1" Style="{StaticResource StatCardStyle}">
                 <StackPanel>
                     <Grid>
-                        <Border Width="45" Height="45" CornerRadius="12" Background="#E6FFF0" HorizontalAlignment="Left">
+                        <Border Width="45" Height="45" CornerRadius="12" Background="{DynamicResource SuccessSoftBrush}" HorizontalAlignment="Left">
                             <materialDesign:PackIcon Kind="Harddisk" Width="24" Height="24" 
                                                      Foreground="#10B981" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                     </Grid>
-                    <TextBlock Text="{Binding TotalSize}" FontSize="32" FontWeight="Bold" Foreground="#2D3748" Margin="0,15,0,5"/>
-                    <TextBlock Text="الحجم الإجمالي" FontSize="13" Foreground="#718096"/>
+                    <TextBlock Text="{Binding TotalSize}" FontSize="32" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,15,0,5"/>
+                    <TextBlock Text="الحجم الإجمالي" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"/>
                 </StackPanel>
             </Border>
 
@@ -139,13 +122,13 @@
             <Border Grid.Column="2" Style="{StaticResource StatCardStyle}">
                 <StackPanel>
                     <Grid>
-                        <Border Width="45" Height="45" CornerRadius="12" Background="#FFF5E6" HorizontalAlignment="Left">
+                        <Border Width="45" Height="45" CornerRadius="12" Background="{DynamicResource WarningSoftBrush}" HorizontalAlignment="Left">
                             <materialDesign:PackIcon Kind="ClockOutline" Width="24" Height="24" 
                                                      Foreground="#F59E0B" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                     </Grid>
-                    <TextBlock Text="{Binding LastBackupDate}" FontSize="20" FontWeight="Bold" Foreground="#2D3748" Margin="0,15,0,5"/>
-                    <TextBlock Text="آخر نسخة احتياطية" FontSize="13" Foreground="#718096"/>
+                    <TextBlock Text="{Binding LastBackupDate}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,15,0,5"/>
+                    <TextBlock Text="آخر نسخة احتياطية" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"/>
                 </StackPanel>
             </Border>
         </Grid>
@@ -164,11 +147,11 @@
                     <TextBlock Text="إعدادات النسخ الاحتياطي"
                                FontSize="18"
                                FontWeight="SemiBold"
-                               Foreground="#2D3748"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
                                Margin="0,0,0,20"/>
 
                     <!-- Backup Folder -->
-                    <TextBlock Text="مجلد النسخ الاحتياطي" FontSize="13" Foreground="#718096" Margin="0,0,0,8"/>
+                    <TextBlock Text="مجلد النسخ الاحتياطي" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8"/>
                     <Grid Margin="0,0,0,20">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -185,7 +168,7 @@
                                 Style="{StaticResource MaterialDesignIconButton}"
                                 ToolTip="تصفح"
                                 Margin="5,0,0,0">
-                            <materialDesign:PackIcon Kind="FolderOpen" Foreground="#6C63FF"/>
+                            <materialDesign:PackIcon Kind="FolderOpen" Foreground="#6366F1"/>
                         </Button>
                     </Grid>
 
@@ -207,11 +190,11 @@
                               IsChecked="{Binding CompressBackup}"
                               FontFamily="{StaticResource ArabicFont}"
                               FontSize="14"
-                              Foreground="#2D3748"
+                              Foreground="{DynamicResource TextPrimaryBrush}"
                               Margin="0,0,0,20"/>
 
                     <!-- Cleanup Settings -->
-                    <TextBlock Text="تنظيف النسخ الاحتياطية القديمة" FontSize="13" Foreground="#718096" Margin="0,0,0,8"/>
+                    <TextBlock Text="تنظيف النسخ الاحتياطية القديمة" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8"/>
                     <Grid Margin="0,0,0,10">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -222,7 +205,7 @@
                                  materialDesign:HintAssist.Hint="عدد الأيام"
                                  Style="{StaticResource MaterialDesignOutlinedTextBox}"
                                  FontFamily="{StaticResource ArabicFont}"/>
-                        <TextBlock Grid.Column="1" Text="يوم" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="#718096"/>
+                        <TextBlock Grid.Column="1" Text="يوم" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     </Grid>
 
                     <Button Style="{StaticResource SecondaryButtonStyle}"
@@ -256,13 +239,13 @@
                         <TextBlock Text="سجل النسخ الاحتياطية"
                                    FontSize="18"
                                    FontWeight="SemiBold"
-                                   Foreground="#2D3748"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
                                    VerticalAlignment="Center"/>
                         <Button Grid.Column="1"
                                 Command="{Binding RefreshCommand}"
                                 Style="{StaticResource MaterialDesignIconButton}"
                                 ToolTip="تحديث">
-                            <materialDesign:PackIcon Kind="Refresh" Foreground="#6C63FF"/>
+                            <materialDesign:PackIcon Kind="Refresh" Foreground="#6366F1"/>
                         </Button>
                     </Grid>
 
@@ -295,9 +278,9 @@
         </Grid>
 
         <!-- Action Bar -->
-        <Border Grid.Row="3" Background="White" CornerRadius="15" Padding="20" Margin="10,5,10,10">
+        <Border Grid.Row="3" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="14" Padding="20" Margin="10,5,10,10">
             <Border.Effect>
-                <DropShadowEffect Color="#00000010" BlurRadius="15" ShadowDepth="3" Opacity="0.1"/>
+                <DropShadowEffect Color="#0F172A" BlurRadius="14" ShadowDepth="2" Opacity="0.06" Direction="270"/>
             </Border.Effect>
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -307,8 +290,8 @@
 
                 <!-- Status Message -->
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                    <materialDesign:PackIcon Kind="Information" Foreground="#6C63FF" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBlock Text="{Binding StatusMessage}" FontSize="13" Foreground="#718096" VerticalAlignment="Center"/>
+                    <materialDesign:PackIcon Kind="Information" Foreground="#6366F1" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock Text="{Binding StatusMessage}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                 </StackPanel>
 
                 <!-- Progress and Actions -->
@@ -319,13 +302,13 @@
                                  Height="8"
                                  Margin="0,0,15,0"
                                  Visibility="{Binding IsBackupInProgress, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                 Foreground="#6C63FF"/>
+                                 Foreground="#6366F1"/>
 
                     <!-- Delete Button -->
                     <Button Style="{StaticResource SecondaryButtonStyle}"
                             Command="{Binding DeleteBackupCommand}"
-                            BorderBrush="#FF6B6B"
-                            Foreground="#FF6B6B"
+                            BorderBrush="#EF4444"
+                            Foreground="#EF4444"
                             Margin="0,0,10,0">
                         <StackPanel Orientation="Horizontal">
                             <materialDesign:PackIcon Kind="Delete" VerticalAlignment="Center" Margin="0,0,8,0"/>
@@ -362,8 +345,8 @@
 
         <!-- Loading Overlay -->
         <Border Grid.RowSpan="4"
-                Background="#80000000"
-                CornerRadius="15"
+                Background="#90090E1A"
+                CornerRadius="14"
                 Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                 <ProgressBar Style="{StaticResource MaterialDesignCircularProgressBar}"

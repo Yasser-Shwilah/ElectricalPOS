@@ -4,11 +4,9 @@ using CommunityToolkit.Mvvm.Messaging;
 using ElectricalPOS.Models;
 using ElectricalPOS.Services;
 using System.Collections.ObjectModel;
-using System.Windows;
 using System;
 using System.ComponentModel;
 using System.Linq;
-using System.Windows;
 using System.Windows.Data;
 using System.Windows.Threading;
 
@@ -224,15 +222,13 @@ namespace ElectricalPOS.ViewModels
 
             if (SelectedProduct == null || Quantity <= 0)
             {
-                MessageBox.Show("الرجاء اختيار منتج وإدخال الكمية", "خطأ في التحقق", 
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("الرجاء اختيار منتج وإدخال كمية صحيحة", "خطأ في التحقق");
                 return;
             }
 
             if (Quantity > SelectedProduct.Quantity)
             {
-                MessageBox.Show($"الكمية المتوفرة غير كافية. المتوفر: {SelectedProduct.Quantity}", "خطأ في المخزون", 
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning($"الكمية المتوفرة غير كافية. المتوفر: {SelectedProduct.Quantity}", "تنبيه المخزون");
                 return;
             }
 
@@ -243,8 +239,7 @@ namespace ElectricalPOS.ViewModels
                 int newQuantity = existingItem.Quantity + Quantity;
                 if (newQuantity > SelectedProduct.Quantity)
                 {
-                    MessageBox.Show($"الكمية الإجمالية تتجاوز المخزون المتوفر. المتوفر: {SelectedProduct.Quantity}", "خطأ في المخزون", 
-                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    NotificationService.ShowWarning($"الكمية الإجمالية تتجاوز المخزون المتوفر. المتوفر: {SelectedProduct.Quantity}", "تنبيه المخزون");
                     return;
                 }
                 existingItem.Quantity = newQuantity;
@@ -282,13 +277,13 @@ namespace ElectricalPOS.ViewModels
         {
             if (CartItems.Count == 0)
             {
-                MessageBox.Show("السلة فارغة", "خطأ في التحقق", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("السلة فارغة — أضف منتجاً واحداً على الأقل", "خطأ في التحقق");
                 return;
             }
 
             if (FinalAmount < 0)
             {
-                MessageBox.Show("قيمة الخصم تتجاوز المجموع الكلي", "خطأ في الخصم", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("قيمة الخصم تتجاوز المجموع الكلي", "خطأ في الخصم");
                 return;
             }
 
@@ -298,17 +293,17 @@ namespace ElectricalPOS.ViewModels
                 var product = Products.FirstOrDefault(p => p.Id == item.ProductId);
                 if (product == null)
                 {
-                    MessageBox.Show($"المنتج {item.ProductName} لم يعد متوفراً", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+                    NotificationService.ShowError($"المنتج {item.ProductName} لم يعد متوفراً", "خطأ");
                     return;
                 }
                 if (item.Quantity > product.Quantity)
                 {
-                    MessageBox.Show($"كمية {item.ProductName} تتجاوز المخزون المتوفر ({product.Quantity})", "خطأ في المخزون", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    NotificationService.ShowWarning($"كمية {item.ProductName} تتجاوز المخزون المتوفر ({product.Quantity})", "تنبيه المخزون");
                     return;
                 }
                 if (item.UnitPrice <= 0)
                 {
-                    MessageBox.Show($"سعر {item.ProductName} يجب أن يكون أكبر من صفر", "خطأ في السعر", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    NotificationService.ShowWarning($"سعر {item.ProductName} يجب أن يكون أكبر من صفر", "خطأ في السعر");
                     return;
                 }
             }
@@ -340,11 +335,8 @@ namespace ElectricalPOS.ViewModels
                 if (result.Success)
                 {
                     LastCompletedSale = result.Sale;
-                    var message = $"تم إتمام البيع بنجاح!\n" +
-                                  $"رقم الفاتورة: {result.Sale?.InvoiceNumber}\n" +
-                                  $"المجموع: {result.Sale?.TotalAmount:N2}";
-                    
-                    MessageBox.Show(message, "نجاح", MessageBoxButton.OK, MessageBoxImage.Information);
+                    var message = $"فاتورة رقم {result.Sale?.InvoiceNumber} — المجموع: {result.Sale?.TotalAmount:N2} {CurrencyLabel}";
+                    NotificationService.ShowSuccess(message, "تم إتمام البيع بنجاح", 4500);
                     
                     ClearCart();
                     await LoadProductsAsync();
@@ -358,7 +350,7 @@ namespace ElectricalPOS.ViewModels
                 }
                 else
                 {
-                    MessageBox.Show(result.Message, "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+                    NotificationService.ShowError(result.Message, "تعذر إتمام البيع");
                 }
             }
             finally
@@ -395,8 +387,7 @@ namespace ElectricalPOS.ViewModels
             if (product != null && item.Quantity > product.Quantity)
             {
                 item.Quantity = product.Quantity;
-                MessageBox.Show($"الكمية تتجاوز المخزون المتوفر ({product.Quantity})", "تحذير", 
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning($"الكمية تتجاوز المخزون المتوفر ({product.Quantity})", "تنبيه المخزون");
             }
             
             CalculateTotals();

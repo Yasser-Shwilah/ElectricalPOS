@@ -38,30 +38,30 @@ function rtlText(value) {
 // ECharts Arabic font configuration
 const arabicFont = "'Cairo', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
 
-// Color palette for charts (Material Design colors) - matching KPI card colors
+// Color palette for charts (Executive FinTech palette) - matching KPI card colors
 const chartColors = {
-    primary: '#1976D2',      // Blue - Sales
-    secondary: '#10B981',   // Green - Profit
-    accent: '#F59E0B',       // Orange - Invoices
-    danger: '#EF4444',       // Red - Low Stock
-    info: '#6366F1',         // Indigo
-    purple: '#8B5CF6',       // Purple - Average
-    teal: '#06B6D4',         // Teal - Products
+    primary: '#4F46E5',      // Executive Indigo - Sales
+    secondary: '#059669',    // Emerald - Profit
+    accent: '#D97706',       // Amber - Invoices
+    danger: '#DC2626',       // Crimson - Low Stock
+    info: '#0284C7',         // Sky
+    purple: '#7C3AED',       // Violet - Average
+    teal: '#0891B2',         // Cyan - Products
     pink: '#EC4899',
     cyan: '#06B6D4',
     amber: '#F59E0B',
-    gray: '#6B7280'
+    gray: '#64748B'
 };
 
 const colorArray = [
-    '#1976D2',  // Blue
-    '#10B981',  // Green
-    '#F59E0B',  // Orange
-    '#EF4444',  // Red
-    '#8B5CF6',  // Purple
-    '#06B6D4',  // Teal
+    '#4F46E5',  // Indigo
+    '#10B981',  // Emerald
+    '#F59E0B',  // Amber
+    '#EF4444',  // Crimson
+    '#8B5CF6',  // Violet
+    '#0EA5E9',  // Sky
     '#EC4899',  // Pink
-    '#6366F1',  // Indigo
+    '#6366F1',  // Soft Indigo
     '#14B8A6',  // Teal
     '#F97316'   // Orange
 ];
@@ -566,8 +566,8 @@ function initializeCharts() {
                     type: 'linear',
                     x: 0, y: 0, x2: 0, y2: 1,
                     colorStops: [
-                        { offset: 0, color: '#1976D2' },
-                        { offset: 1, color: '#1565C0' }
+                        { offset: 0, color: '#6366F1' },
+                        { offset: 1, color: '#4F46E5' }
                     ]
                 },
                 borderRadius: [4, 4, 0, 0]

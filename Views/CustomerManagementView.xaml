@@ -28,7 +28,7 @@
                        FontSize="24"/>
             <TextBlock Text="إضافة وتعديل وحذف العملاء وعرض حساباتهم"
                        Style="{StaticResource ArabicTextStyle}"
-                       Foreground="#757575"/>
+                       Foreground="{DynamicResource TextSecondaryBrush}"/>
         </StackPanel>
 
         <!-- Form Section -->
@@ -134,7 +134,7 @@
                                     <Style TargetType="TextBlock">
                                         <Setter Property="FlowDirection" Value="LeftToRight"/>
                                         <Setter Property="HorizontalAlignment" Value="Left"/>
-                                        <Setter Property="Foreground" Value="#D32F2F"/>
+                                        <Setter Property="Foreground" Value="#EF4444"/>
                                         <Setter Property="FontWeight" Value="SemiBold"/>
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
@@ -153,13 +153,13 @@
                                                     Command="{Binding DataContext.ViewCustomerAccountCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                     ToolTip="عرض حساب العميل"
                                                     Padding="4" Margin="2,0">
-                                                <materialDesign:PackIcon Kind="Eye" Foreground="#4CAF50"/>
+                                                <materialDesign:PackIcon Kind="Eye" Foreground="#10B981"/>
                                             </Button>
                                             <Button Style="{StaticResource MaterialDesignFlatButton}"
                                                     Command="{Binding DataContext.DeleteCustomerCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                     ToolTip="حذف العميل"
                                                     Padding="4" Margin="2,0">
-                                                <materialDesign:PackIcon Kind="Delete" Foreground="#D32F2F"/>
+                                                <materialDesign:PackIcon Kind="Delete" Foreground="#EF4444"/>
                                             </Button>
                                         </StackPanel>
                                     </DataTemplate>
@@ -179,12 +179,12 @@
                         <TextBlock Text="حساب العميل"
                                    Style="{StaticResource ArabicSubHeaderStyle}"/>
 
-                        <Border Background="#E3F2FD" CornerRadius="8" Padding="12,8" Margin="0,5,0,10">
+                        <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="8" Padding="12,8" Margin="0,5,0,10">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="إجمالي الدين:" Style="{StaticResource ArabicLabelStyle}" FontSize="16"/>
                                 <TextBlock Text="{Binding TotalDebt, StringFormat=N2}"
                                            FontSize="18" FontWeight="Bold"
-                                           Foreground="#D32F2F"
+                                           Foreground="#EF4444"
                                            FlowDirection="LeftToRight"
                                            VerticalAlignment="Center"
                                            Margin="10,0,0,0"/>
@@ -193,7 +193,7 @@
 
                         <TextBlock Text="فواتير البيع"
                                    FontSize="14" FontWeight="SemiBold"
-                                   Foreground="#757575"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                    FontFamily="{StaticResource ArabicFont}"/>
                     </StackPanel>
 

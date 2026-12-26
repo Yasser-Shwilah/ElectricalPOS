@@ -1,3 +1,4 @@
+using ElectricalPOS.Utilities;
 using ElectricalPOS.ViewModels;
 using System.Windows.Controls;
 
@@ -9,6 +10,7 @@ namespace ElectricalPOS.Views
         {
             InitializeComponent();
             DataContext = new BackupViewModel();
+            Loaded += (_, _) => MotionHelper.AnimateStaggeredChildren(StatsCardsGrid, 60, 280);
         }
     }
 }

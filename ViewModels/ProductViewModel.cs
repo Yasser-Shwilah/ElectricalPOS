@@ -79,8 +79,7 @@ namespace ElectricalPOS.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"تعذّر تحميل بيانات المنتجات: {ex.Message}", "خطأ في تحميل المنتجات",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError($"تعذّر تحميل بيانات المنتجات: {ex.Message}", "خطأ في تحميل المنتجات");
             }
         }
 
@@ -127,7 +126,7 @@ namespace ElectricalPOS.ViewModels
         {
             if (string.IsNullOrWhiteSpace(Name) || SelectedCategory == null)
             {
-                MessageBox.Show("Please fill all required fields", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please fill all required fields", "Validation Error");
                 return;
             }
 
@@ -144,13 +143,13 @@ namespace ElectricalPOS.ViewModels
             var success = await _productService.AddProductAsync(product);
             if (success)
             {
-                MessageBox.Show("Product added successfully", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                NotificationService.ShowSuccess("Product added successfully", "Success");
                 ClearForm();
                 await LoadProductsAsync();
             }
             else
             {
-                MessageBox.Show("Failed to add product", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError("Failed to add product", "Error");
             }
         }
 
@@ -159,7 +158,7 @@ namespace ElectricalPOS.ViewModels
         {
             if (SelectedProduct == null || string.IsNullOrWhiteSpace(Name) || SelectedCategory == null)
             {
-                MessageBox.Show("Please fill all required fields", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please fill all required fields", "Validation Error");
                 return;
             }
 
@@ -173,13 +172,13 @@ namespace ElectricalPOS.ViewModels
             var success = await _productService.UpdateProductAsync(SelectedProduct);
             if (success)
             {
-                MessageBox.Show("Product updated successfully", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                NotificationService.ShowSuccess("Product updated successfully", "Success");
                 ClearForm();
                 await LoadProductsAsync();
             }
             else
             {
-                MessageBox.Show("Failed to update product", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError("Failed to update product", "Error");
             }
         }
 
@@ -188,25 +187,24 @@ namespace ElectricalPOS.ViewModels
         {
             if (SelectedProduct == null)
             {
-                MessageBox.Show("Please select a product to delete", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please select a product to delete", "Validation Error");
                 return;
             }
 
-            var result = MessageBox.Show($"Are you sure you want to delete '{SelectedProduct.Name}'?", 
-                "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            var result = Views.ModernConfirmDialog.Show($"Are you sure you want to delete '{SelectedProduct.Name}'?", "Confirm Delete", "حذف", "إلغاء", Views.ConfirmDialogKind.Danger);
 
-            if (result == MessageBoxResult.Yes)
+            if (result)
             {
                 var success = await _productService.DeleteProductAsync(SelectedProduct.Id);
                 if (success)
                 {
-                    MessageBox.Show("Product deleted successfully", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                    NotificationService.ShowSuccess("Product deleted successfully", "Success");
                     ClearForm();
                     await LoadProductsAsync();
                 }
                 else
                 {
-                    MessageBox.Show("Failed to delete product", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    NotificationService.ShowError("Failed to delete product", "Error");
                 }
             }
         }

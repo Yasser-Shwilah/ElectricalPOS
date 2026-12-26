@@ -1,8 +1,10 @@
 using ElectricalPOS.Models;
 using ElectricalPOS.Services;
 using ElectricalPOS.ViewModels;
+using System;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -17,22 +19,40 @@ namespace ElectricalPOS.Views
         {
             InitializeComponent();
             DataContext = new SalesViewModel(currentUser);
+            Loaded += (_, _) => ProductSearchBox.Focus();
         }
 
-        /// <summary>
-        /// Validates that only numeric input is entered
-        /// </summary>
+        private void UserControl_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (DataContext is not SalesViewModel viewModel) return;
+
+            if (e.Key == Key.F2)
+            {
+                ProductSearchBox.Focus();
+                ProductSearchBox.SelectAll();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.F9)
+            {
+                if (viewModel.CompleteSaleCommand.CanExecute(null))
+                    viewModel.CompleteSaleCommand.Execute(null);
+                e.Handled = true;
+            }
+            else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.P)
+            {
+                PrintInvoiceButton_Click(sender, e);
+                e.Handled = true;
+            }
+        }
+
         private void NumericTextBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
         {
-            // Allow only digits
             e.Handled = !IsTextAllowed(e.Text);
         }
 
         private static bool IsTextAllowed(string text)
         {
-            // Use regex to check if text contains only digits and decimal point
-            Regex regex = new Regex(@"^[0-9.]+$");
-            return regex.IsMatch(text);
+            return Regex.IsMatch(text, @"^[0-9.]+$");
         }
 
         private void ProductSearchBox_KeyDown(object sender, KeyEventArgs e)
@@ -47,6 +67,8 @@ namespace ElectricalPOS.Views
                     viewModel.SelectedProduct = product;
                     viewModel.IsProductDropDownOpen = false;
                     viewModel.AddToCartCommand.Execute(null);
+                    ProductSearchBox.Clear();
+                    ProductSearchBox.Focus();
                     e.Handled = true;
                 }
             }
@@ -66,13 +88,11 @@ namespace ElectricalPOS.Views
                 viewModel.SelectedProduct = product;
                 viewModel.IsProductDropDownOpen = false;
                 viewModel.AddToCartCommand.Execute(null);
+                ProductSearchBox.Clear();
                 ProductSearchBox.Focus();
             }
         }
 
-        /// <summary>
-        /// Handles the print invoice button click
-        /// </summary>
         private async void PrintInvoiceButton_Click(object sender, RoutedEventArgs e)
         {
             if (DataContext is SalesViewModel vm)
@@ -82,25 +102,20 @@ namespace ElectricalPOS.Views
                     try
                     {
                         await _printService.PrintInvoiceAsync(vm.LastCompletedSale);
+                        NotificationService.ShowInfo("تم إرسال الفاتورة إلى الطباعة", "الطباعة");
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show($"خطأ في الطباعة: {ex.Message}", "خطأ", 
-                            MessageBoxButton.OK, MessageBoxImage.Error);
+                        NotificationService.ShowError($"خطأ في الطباعة: {ex.Message}", "فشل الطباعة");
                     }
                 }
                 else
                 {
-                    // If no completed sale yet, show sales list for selection
-                    MessageBox.Show("الرجاء إتمام عملية البيع أولاً لطباعة الفاتورة", 
-                        "طباعة الفاتورة", MessageBoxButton.OK, MessageBoxImage.Information);
+                    NotificationService.ShowWarning("الرجاء إتمام عملية البيع أولاً لطباعة الفاتورة", "طباعة الفاتورة");
                 }
             }
         }
 
-        /// <summary>
-        /// Prints a specific sale invoice (can be called from sales history)
-        /// </summary>
         public async Task PrintSaleInvoiceAsync(Sale sale)
         {
             try
@@ -109,14 +124,10 @@ namespace ElectricalPOS.Views
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"خطأ في الطباعة: {ex.Message}", "خطأ", 
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError($"خطأ في الطباعة: {ex.Message}", "فشل الطباعة");
             }
         }
 
-        /// <summary>
-        /// Shows invoice preview
-        /// </summary>
         public async Task ShowInvoicePreviewAsync(Sale sale)
         {
             try
@@ -125,8 +136,7 @@ namespace ElectricalPOS.Views
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"خطأ في عرض الفاتورة: {ex.Message}", "خطأ", 
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError($"خطأ في عرض الفاتورة: {ex.Message}", "فشل العرض");
             }
         }
     }

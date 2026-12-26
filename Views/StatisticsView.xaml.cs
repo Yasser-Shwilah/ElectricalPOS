@@ -1,3 +1,4 @@
+using ElectricalPOS.Services;
 using ElectricalPOS.ViewModels;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
@@ -23,17 +24,50 @@ namespace ElectricalPOS.Views
             _viewModel = new StatisticsViewModel();
             DataContext = _viewModel;
             
-            // Subscribe to data changes
+            // Subscribe to data and live theme changes
             _viewModel.PropertyChanged += ViewModel_PropertyChanged;
+            ThemeService.ThemeChanged += OnThemeChanged;
+            Unloaded += (_, _) => ThemeService.ThemeChanged -= OnThemeChanged;
+            Loaded += (_, _) =>
+            {
+                ThemeService.ThemeChanged -= OnThemeChanged;
+                ThemeService.ThemeChanged += OnThemeChanged;
+                ApplyWebTheme(ThemeService.IsDarkMode);
+            };
             
             // Initialize WebView2
             InitializeWebViewAsync();
+        }
+
+        private void OnThemeChanged(bool isDark) => ApplyWebTheme(isDark);
+
+        private async void ApplyWebTheme(bool isDark)
+        {
+            try
+            {
+                StatisticsWebView.DefaultBackgroundColor = isDark
+                    ? System.Drawing.Color.FromArgb(9, 14, 26)
+                    : System.Drawing.Color.FromArgb(244, 246, 250);
+
+                if (StatisticsWebView.CoreWebView2 != null)
+                {
+                    var js = isDark
+                        ? "document.documentElement.classList.add('theme-dark'); document.body && document.body.classList.add('theme-dark');"
+                        : "document.documentElement.classList.remove('theme-dark'); document.body && document.body.classList.remove('theme-dark');";
+                    await StatisticsWebView.CoreWebView2.ExecuteScriptAsync(js);
+                }
+            }
+            catch { }
         }
 
         private async void InitializeWebViewAsync()
         {
             try
             {
+                StatisticsWebView.DefaultBackgroundColor = ThemeService.IsDarkMode
+                    ? System.Drawing.Color.FromArgb(9, 14, 26)
+                    : System.Drawing.Color.FromArgb(244, 246, 250);
+
                 // Check if WebView2 is already initialized
                 if (StatisticsWebView.CoreWebView2 != null)
                 {
@@ -67,8 +101,9 @@ namespace ElectricalPOS.Views
                 StatisticsWebView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
                 StatisticsWebView.CoreWebView2.Settings.AreDevToolsEnabled = false;
 
-                // Handle messages from JavaScript
+                // Handle messages from JavaScript and apply theme on navigation finish
                 StatisticsWebView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
+                StatisticsWebView.CoreWebView2.NavigationCompleted += (_, _) => ApplyWebTheme(ThemeService.IsDarkMode);
 
                 // Get the HTML file path
                 var htmlFilePath = GetHtmlFilePath();

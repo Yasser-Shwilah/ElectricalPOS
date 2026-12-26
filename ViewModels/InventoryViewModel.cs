@@ -67,8 +67,7 @@ namespace ElectricalPOS.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"تعذّر تحميل بيانات المخزون: {ex.Message}", "خطأ في تحميل المخزون",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError($"تعذّر تحميل بيانات المخزون: {ex.Message}", "خطأ في تحميل المخزون");
             }
         }
 
@@ -151,7 +150,7 @@ namespace ElectricalPOS.ViewModels
         {
             if (SelectedProduct == null)
             {
-                MessageBox.Show("Please select a product", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please select a product", "Validation Error");
                 return;
             }
             IsAdjustmentMode = true;
@@ -162,13 +161,13 @@ namespace ElectricalPOS.ViewModels
         {
             if (SelectedProduct == null)
             {
-                MessageBox.Show("Please select a product", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please select a product", "Validation Error");
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(AdjustmentReason))
             {
-                MessageBox.Show("Please enter a reason for the adjustment", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please enter a reason for the adjustment", "Validation Error");
                 return;
             }
 
@@ -179,8 +178,7 @@ namespace ElectricalPOS.ViewModels
 
             if (success)
             {
-                MessageBox.Show($"Stock adjusted successfully!\nProduct: {SelectedProduct.Name}\nAdjustment: {AdjustmentQuantity}\nNew Quantity: {SelectedProduct.Quantity + AdjustmentQuantity}", 
-                    "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                NotificationService.ShowSuccess($"Stock adjusted successfully!\nProduct: {SelectedProduct.Name}\nAdjustment: {AdjustmentQuantity}\nNew Quantity: {SelectedProduct.Quantity + AdjustmentQuantity}", "Success");
                 ClearAdjustmentForm();
                 await LoadProductsAsync();
                 await LoadStockMovementsAsync();
@@ -188,20 +186,18 @@ namespace ElectricalPOS.ViewModels
             }
             else
             {
-                MessageBox.Show("Failed to adjust stock", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError("Failed to adjust stock", "Error");
             }
         }
 
         [RelayCommand]
         private async Task PerformStockTakeAsync()
         {
-            var result = MessageBox.Show("This will open a stock take dialog where you can enter actual quantities.\nContinue?", 
-                "Stock Take", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            var result = Views.ModernConfirmDialog.Show("This will open a stock take dialog where you can enter actual quantities.\nContinue?", "Stock Take", "تأكيد", "إلغاء", Views.ConfirmDialogKind.Warning);
 
-            if (result == MessageBoxResult.Yes)
+            if (result)
             {
-                MessageBox.Show("Stock take feature - Please update quantities directly in the products list", 
-                    "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                NotificationService.ShowInfo("Stock take feature - Please update quantities directly in the products list", "Info");
             }
         }
 

@@ -20,7 +20,7 @@
         <StackPanel Grid.Row="0" Margin="0,0,0,15">
             <TextBlock Text="لائحة الأسعار" Style="{StaticResource ArabicHeaderStyle}" FontSize="26"/>
             <TextBlock Text="ابحث عن المنتجات واطّلع على سعر البيع والكمية المتبقية"
-                       Style="{StaticResource ArabicTextStyle}" Foreground="#757575"/>
+                       Style="{StaticResource ArabicTextStyle}" Foreground="{DynamicResource TextSecondaryBrush}"/>
         </StackPanel>
 
         <materialDesign:Card Grid.Row="1" Style="{StaticResource ArabicCardStyle}" Margin="0,0,0,12">
@@ -54,7 +54,7 @@
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0"
                        Text="{Binding StatusMessage}"
-                       Foreground="#C62828"
+                       Foreground="#EF4444"
                        TextWrapping="Wrap"
                        VerticalAlignment="Center"
                        Margin="4,0"/>

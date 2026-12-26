@@ -28,7 +28,7 @@
                        FontSize="24"/>
             <TextBlock Text="مراقبة المخزون وحركات المنتجات وتعديل الكميات"
                        Style="{StaticResource ArabicTextStyle}"
-                       Foreground="#757575"/>
+                       Foreground="{DynamicResource TextSecondaryBrush}"/>
         </StackPanel>
 
         <!-- Summary Cards -->
@@ -58,10 +58,10 @@
                 <StackPanel HorizontalAlignment="Center">
                     <materialDesign:PackIcon Kind="Package" Width="32" Height="32"
                                              HorizontalAlignment="Center"
-                                             Foreground="#4CAF50"/>
+                                             Foreground="#10B981"/>
                     <TextBlock Text="{Binding TotalProductsQuantity}"
                                Style="{StaticResource SummaryValueStyle}"
-                               Foreground="#4CAF50"/>
+                               Foreground="#10B981"/>
                     <TextBlock Text="إجمالي عدد المنتجات"
                                Style="{StaticResource SummaryLabelStyle}"/>
                 </StackPanel>
@@ -72,10 +72,10 @@
                 <StackPanel HorizontalAlignment="Center">
                     <materialDesign:PackIcon Kind="AlertCircle" Width="32" Height="32"
                                              HorizontalAlignment="Center"
-                                             Foreground="#FF9800"/>
+                                             Foreground="#F59E0B"/>
                     <TextBlock Text="{Binding LowStockProducts.Count}"
                                Style="{StaticResource SummaryValueStyle}"
-                               Foreground="#FF9800"/>
+                               Foreground="#F59E0B"/>
                     <TextBlock Text="منتجات منخفضة المخزون"
                                Style="{StaticResource SummaryLabelStyle}"/>
                 </StackPanel>
@@ -220,7 +220,7 @@
                                    Style="{StaticResource ArabicSubHeaderStyle}"/>
 
                         <TextBlock Text="{Binding SelectedProduct.Name, StringFormat='المنتج المحدد: {0}', FallbackValue='لم يتم تحديد منتج'}"
-                                   FontSize="13" Foreground="#757575" Margin="0,0,0,10"
+                                   FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,10"
                                    FontFamily="{StaticResource ArabicFont}"/>
 
                         <Button Style="{StaticResource ArabicOutlinedButtonStyle}"
@@ -302,10 +302,10 @@
                                      Style="{StaticResource ArabicCardStyle}">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
-                            <materialDesign:PackIcon Kind="AlertCircle" Foreground="#FF9800" Width="24" Height="24" VerticalAlignment="Center"/>
+                            <materialDesign:PackIcon Kind="AlertCircle" Foreground="#F59E0B" Width="24" Height="24" VerticalAlignment="Center"/>
                             <TextBlock Text="منتجات منخفضة المخزون"
                                        Style="{StaticResource ArabicSubHeaderStyle}"
-                                       Foreground="#FF9800"
+                                       Foreground="#F59E0B"
                                        Margin="8,0,0,0"/>
                         </StackPanel>
 
@@ -320,7 +320,7 @@
                                         <Style TargetType="TextBlock">
                                             <Setter Property="HorizontalAlignment" Value="Center"/>
                                             <Setter Property="FontWeight" Value="Bold"/>
-                                            <Setter Property="Foreground" Value="#D32F2F"/>
+                                            <Setter Property="Foreground" Value="#EF4444"/>
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>

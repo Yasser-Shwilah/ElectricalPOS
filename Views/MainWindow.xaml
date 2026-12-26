@@ -5,332 +5,707 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
-        Title="نظام نقاط البيع الكهربائية - لوحة التحكم"
-        Height="800" Width="1400"
-        MinHeight="600" MinWidth="900"
+        Title="مركز الحاج حساني - نظام نقاط البيع الكهربائية"
+        Height="820" Width="1420"
+        MinHeight="640" MinWidth="980"
         WindowStartupLocation="CenterScreen"
         WindowState="Maximized"
+        WindowStyle="None"
+        ResizeMode="CanResize"
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource ArabicFont}"
-        TextElement.Foreground="{DynamicResource MaterialDesignBody}"
-        Background="{DynamicResource MaterialDesignPaper}"
+        Background="{DynamicResource BackgroundBrush}"
+        TextElement.Foreground="{DynamicResource TextPrimaryBrush}"
         TextElement.FontWeight="Regular"
-        TextElement.FontSize="14"
-        TextOptions.TextFormattingMode="Ideal" 
-        TextOptions.TextRenderingMode="Auto">
+        TextElement.FontSize="13.5"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        PreviewKeyDown="Window_PreviewKeyDown">
 
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <!-- Sidebar Navigation -->
-            <ColumnDefinition x:Name="SidebarColumn" Width="280"/>
-            <!-- Main Content -->
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="58"
+                      CornerRadius="0"
+                      GlassFrameThickness="0"
+                      ResizeBorderThickness="6"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
 
-        <!-- ==================== Sidebar Navigation ==================== -->
-        <Border Grid.Column="0"
-                CornerRadius="0,20,20,0"
-                Background="{StaticResource SidebarGradientBrush}">
-            <DockPanel>
-                <!-- App Header with Company Branding -->
-                <StackPanel DockPanel.Dock="Top" Margin="15,35,15,15">
-                    <!-- Company Logo/Icon with modern glow effect -->
-                    <Border Width="70" Height="70" 
-                            CornerRadius="20" 
-                            HorizontalAlignment="Center"
-                            Background="#6C63FF"
-                            Margin="0,0,0,18">
-                        <Border.Effect>
-                            <DropShadowEffect Color="#6C63FF" BlurRadius="20" ShadowDepth="0" Opacity="0.4"/>
-                        </Border.Effect>
-                        <materialDesign:PackIcon Kind="Storefront"
-                                                 Width="36" Height="36"
-                                                 HorizontalAlignment="Center"
-                                                 VerticalAlignment="Center"
-                                                 Foreground="White"/>
-                    </Border>
-                    
-                    <!-- Company Name -->
-                    <TextBlock Text="{StaticResource CompanyName}"
-                               Style="{StaticResource HeaderCompanyNameStyle}"
-                               TextAlignment="Center"
-                               FontSize="15"
-                               Margin="0,0,0,6"/>
-                    
-                    <!-- Subtitle -->
-                    <TextBlock Text="{StaticResource CompanySubtitle}"
-                               Style="{StaticResource HeaderCompanySubtitleStyle}"
-                               TextAlignment="Center"
-                               FontSize="11"
-                               Margin="0,0,0,20"/>
+    <Border x:Name="RootFrame"
+            BorderBrush="{DynamicResource WindowBorderBrush}"
+            BorderThickness="0"
+            Background="{DynamicResource BackgroundBrush}">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <!-- Collapsible Executive Sidebar (Right edge in RTL) -->
+                <ColumnDefinition x:Name="SidebarColumn" Width="268"/>
+                <!-- Main Workspace -->
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
 
-                    <!-- Welcome Message with modern pill style -->
-                    <Border Background="#FFFFFF12"
-                            CornerRadius="12"
-                            Padding="14,10"
-                            Margin="0,0,0,15"
-                            BorderBrush="#FFFFFF15"
-                            BorderThickness="1">
-                        <TextBlock Text="{Binding WelcomeMessage}"
-                                   FontSize="12"
-                                   Foreground="#B8C5D6"
-                                   HorizontalAlignment="Center"
-                                   TextWrapping="Wrap"
-                                   FontFamily="{StaticResource ArabicFont}"/>
-                    </Border>
+            <!-- ==================== Collapsible Dark Executive Sidebar ==================== -->
+            <Border Grid.Column="0"
+                    Background="{DynamicResource SidebarGradientBrush}">
+                <Grid>
+                    <!-- Subtle glowing accent line separating sidebar from workspace -->
+                    <Border Width="1" HorizontalAlignment="Right" Background="#14FFFFFF"/>
 
-                    <Separator Background="#FFFFFF20" Margin="0,5,0,10"/>
-                </StackPanel>
+                    <DockPanel>
+                        <!-- Brand Header -->
+                        <StackPanel DockPanel.Dock="Top" Margin="14,18,14,12">
+                            <Grid HorizontalAlignment="Center" Margin="0,4,0,12">
+                                <!-- Soft ambient indigo glow behind logo (never blurs icon!) -->
+                                <Border Width="52" Height="52" CornerRadius="16" Background="#4F46E5" Opacity="0.45">
+                                    <Border.Effect>
+                                        <BlurEffect Radius="18"/>
+                                    </Border.Effect>
+                                </Border>
+                                <Border x:Name="SidebarLogo"
+                                        Width="48" Height="48"
+                                        CornerRadius="14"
+                                        Background="{StaticResource BrandGradientBrush}"
+                                        BorderBrush="#40FFFFFF"
+                                        BorderThickness="0,1,0,0">
+                                    <materialDesign:PackIcon Kind="Flash"
+                                                             Width="26" Height="26"
+                                                             HorizontalAlignment="Center"
+                                                             VerticalAlignment="Center"
+                                                             Foreground="White"/>
+                                </Border>
+                            </Grid>
 
-                <!-- Logout Button at Bottom -->
-                <Button DockPanel.Dock="Bottom"
-                        Content="تسجيل الخروج"
-                        Command="{Binding LogoutCommand}"
-                        Margin="15,10,15,25"
-                        Height="48"
-                        FontFamily="{StaticResource ArabicFont}"
-                        FontSize="14"
-                        FontWeight="SemiBold"
-                        Foreground="White"
-                        Background="#FF6B6B"
-                        ToolTip="تسجيل الخروج من النظام">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="border" 
-                                    Background="{TemplateBinding Background}"
-                                    CornerRadius="12"
-                                    Padding="{TemplateBinding Padding}">
-                                <Border.Effect>
-                                    <DropShadowEffect Color="#FF6B6B" BlurRadius="15" ShadowDepth="0" Opacity="0.3"/>
-                                </Border.Effect>
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <StackPanel x:Name="SidebarBrandText">
+                                <TextBlock Text="{StaticResource CompanyName}"
+                                           Style="{StaticResource HeaderCompanyNameStyle}"
+                                           FontSize="13.5"
+                                           LineHeight="20"
+                                           Margin="4,0,4,4"/>
+                                <TextBlock Text="{StaticResource CompanySubtitle}"
+                                           Style="{StaticResource HeaderCompanySubtitleStyle}"
+                                           FontSize="11"
+                                           Margin="0,0,0,12"/>
+                            </StackPanel>
+
+                            <Border Height="1" Background="#16FFFFFF" Margin="4,0,4,4"/>
+                        </StackPanel>
+
+                        <!-- Logout Footer -->
+                        <StackPanel DockPanel.Dock="Bottom" Margin="12,8,12,16">
+                            <Border Height="1" Background="#16FFFFFF" Margin="2,0,2,12"/>
+                            <Button Command="{Binding LogoutCommand}"
+                                    Height="42"
+                                    Cursor="Hand"
+                                    ToolTip="تسجيل الخروج من النظام">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="bg"
+                                                Background="#1CEF4444"
+                                                BorderBrush="#35EF4444"
+                                                BorderThickness="1"
+                                                CornerRadius="10"
+                                                Padding="12,0"
+                                                RenderTransformOrigin="0.5,0.5">
+                                            <Border.RenderTransform>
+                                                <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1"/>
+                                            </Border.RenderTransform>
+                                            <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <materialDesign:PackIcon Grid.Column="0" Kind="LogoutVariant" Width="19" Height="19"
+                                                                         Foreground="#FCA5A5" VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="LogoutText" Grid.Column="1" Text="تسجيل الخروج"
+                                                           Margin="10,0,0,0"
+                                                           FontFamily="{StaticResource ArabicFont}"
+                                                           FontSize="13" FontWeight="SemiBold"
+                                                           Foreground="#FECACA" VerticalAlignment="Center"
+                                                           Tag="SidebarLabel"/>
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="bg" Property="Background" Value="#DC2626"/>
+                                                <Setter TargetName="bg" Property="BorderBrush" Value="#EF4444"/>
+                                            </Trigger>
+                                            <Trigger Property="IsPressed" Value="True">
+                                                <Trigger.EnterActions>
+                                                    <BeginStoryboard>
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.07"/>
+                                                            <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="0.96" Duration="0:0:0.07"/>
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </Trigger.EnterActions>
+                                                <Trigger.ExitActions>
+                                                    <BeginStoryboard>
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.12"/>
+                                                            <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.12"/>
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </Trigger.ExitActions>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </StackPanel>
+
+                        <!-- Grouped Navigation Menu (RTL Leading Icons on Right!) -->
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,2">
+                            <StackPanel x:Name="NavMenuStack">
+
+                                <!-- Section: Daily Operations -->
+                                <TextBlock Text="العمليات اليومية" Style="{StaticResource SidebarSectionLabelStyle}" Tag="SidebarLabel"/>
+
+                                <RadioButton Style="{StaticResource SidebarRadioButtonStyle}"
+                                             Command="{Binding ShowSalesCommand}"
+                                             IsChecked="{Binding ActivePageKey, Converter={StaticResource StringEqualsToBooleanConverter}, ConverterParameter=Sales, Mode=OneWay}"
+                                             Visibility="{Binding CanShowSales, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                             ToolTip="المبيعات ونقطة البيع (Alt+1)">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <materialDesign:PackIcon Grid.Column="0" Kind="CashRegister" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="المبيعات" Margin="10,0,0,0" VerticalAlignment="Center" Tag="SidebarLabel"/>
+                                    </Grid>
+                                </RadioButton>
+
+                                <RadioButton Style="{StaticResource SidebarRadioButtonStyle}"
+                                             Command="{Binding ShowPriceListCommand}"
+                                             IsChecked="{Binding ActivePageKey, Converter={StaticResource StringEqualsToBooleanConverter}, ConverterParameter=PriceList, Mode=OneWay}"
+                                             Visibility="{Binding CanShowPriceList, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                             ToolTip="لائحة الأسعار (Alt+2)">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <materialDesign:PackIcon Grid.Column="0" Kind="TagOutline" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="لائحة الأسعار" Margin="10,0,0,0" VerticalAlignment="Center" Tag="SidebarLabel"/>
+                                    </Grid>
+                                </RadioButton>
+
+                                <!-- Section: Inventory & Commerce -->
+                                <TextBlock Text="المخزون والتجارة" Style="{StaticResource SidebarSectionLabelStyle}" Tag="SidebarLabel"
+                                           Visibility="{Binding ShowInventorySection, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
+                                <RadioButton Style="{StaticResource SidebarRadioButtonStyle}"
+                                             Command="{Binding ShowPurchasesCommand}"
+                                             IsChecked="{Binding ActivePageKey, Converter={StaticResource StringEqualsToBooleanConverter}, ConverterParameter=Purchases, Mode=OneWay}"
+                                             Visibility="{Binding CanShowPurchases, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                             ToolTip="إدارة المشتريات">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <materialDesign:PackIcon Grid.Column="0" Kind="CartOutline" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="المشتريات" Margin="10,0,0,0" VerticalAlignment="Center" Tag="SidebarLabel"/>
+                                    </Grid>
+                                </RadioButton>
+
+                                <RadioButton Style="{StaticResource SidebarRadioButtonStyle}"
+                                             Command="{Binding ShowProductsCommand}"
+                                             IsChecked="{Binding ActivePageKey, Converter={StaticResource StringEqualsToBooleanConverter}, ConverterParameter=Products, Mode=OneWay}"
+                                             Visibility="{Binding CanShowProducts, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                             ToolTip="إدارة المنتجات والأصناف">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <materialDesign:PackIcon Grid.Column="0" Kind="PackageVariant" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="المنتجات" Margin="10,0,0,0" VerticalAlignment="Center" Tag="SidebarLabel"/>
+                                    </Grid>
+                                </RadioButton>
+
+                                <RadioButton Style="{StaticResource SidebarRadioButtonStyle}"
+                                             Command="{Binding ShowInventoryCommand}"
+                                             IsChecked="{Binding ActivePageKey, Converter={StaticResource StringEqualsToBooleanConverter}, ConverterParameter=Inventory, Mode=OneWay}"
+                                             Visibility="{Binding CanShowInventory, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                             ToolTip="المخزون وحركاته">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <materialDesign:PackIcon Grid.Column="0" Kind="Warehouse" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="المخزون" Margin="10,0,0,0" VerticalAlignment="Center" Tag="SidebarLabel"/>
+                                    </Grid>
+                                </RadioButton>
+
+                                <RadioButton Style="{StaticResource SidebarRadioButtonStyle}"
+                                             Command="{Binding ShowStockAuditCommand}"
+                                             IsChecked="{Binding ActivePageKey, Converter={StaticResource StringEqualsToBooleanConverter}, ConverterParameter=StockAudit, Mode=OneWay}"
+                                             Visibility="{Binding CanShowStockAudit, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                             ToolTip="الجرد الشامل للمخزون والصندوق">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <materialDesign:PackIcon Grid.Column="0" Kind="ClipboardCheckOutline" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="الجرد" Margin="10,0,0,0" VerticalAlignment="Center" Tag="SidebarLabel"/>
+                                    </Grid>
+                                </RadioButton>
+
+                                <RadioButton Style="{StaticResource SidebarRadioButtonStyle}"
+                                             Command="{Binding ShowSuppliersCommand}"
+                                             IsChecked="{Binding ActivePageKey, Converter={StaticResource StringEqualsToBooleanConverter}, ConverterParameter=Suppliers, Mode=OneWay}"
+                                             Visibility="{Binding CanShowSuppliers, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                             ToolTip="إدارة الموردين">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <materialDesign:PackIcon Grid.Column="0" Kind="TruckDeliveryOutline" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="الموردون" Margin="10,0,0,0" VerticalAlignment="Center" Tag="SidebarLabel"/>
+                                    </Grid>
+                                </RadioButton>
+
+                                <RadioButton Style="{StaticResource SidebarRadioButtonStyle}"
+                                             Command="{Binding ShowCustomersCommand}"
+                                             IsChecked="{Binding ActivePageKey, Converter={StaticResource StringEqualsToBooleanConverter}, ConverterParameter=Customers, Mode=OneWay}"
+                                             Visibility="{Binding CanShowCustomers, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                             ToolTip="إدارة العملاء">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <materialDesign:PackIcon Grid.Column="0" Kind="AccountGroupOutline" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="العملاء" Margin="10,0,0,0" VerticalAlignment="Center" Tag="SidebarLabel"/>
+                                    </Grid>
+                                </RadioButton>
+
+                                <!-- Section: Finance & Analytics -->
+                                <TextBlock Text="المالية والتقارير" Style="{StaticResource SidebarSectionLabelStyle}" Tag="SidebarLabel"
+                                           Visibility="{Binding ShowFinanceSection, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
+                                <RadioButton Style="{StaticResource SidebarRadioButtonStyle}"
+                                             Command="{Binding ShowCashCommand}"
+                                             IsChecked="{Binding ActivePageKey, Converter={StaticResource StringEqualsToBooleanConverter}, ConverterParameter=Cash, Mode=OneWay}"
+                                             Visibility="{Binding CanShowCash, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                             ToolTip="إدارة الصندوق والإيرادات">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <materialDesign:PackIcon Grid.Column="0" Kind="CashMultiple" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="الصندوق" Margin="10,0,0,0" VerticalAlignment="Center" Tag="SidebarLabel"/>
+                                    </Grid>
+                                </RadioButton>
+
+                                <RadioButton Style="{StaticResource SidebarRadioButtonStyle}"
+                                             Command="{Binding ShowInvoicesCommand}"
+                                             IsChecked="{Binding ActivePageKey, Converter={StaticResource StringEqualsToBooleanConverter}, ConverterParameter=Invoices, Mode=OneWay}"
+                                             Visibility="{Binding CanShowInvoices, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                             ToolTip="استعراض الفواتير">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <materialDesign:PackIcon Grid.Column="0" Kind="FileDocumentOutline" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="الفواتير" Margin="10,0,0,0" VerticalAlignment="Center" Tag="SidebarLabel"/>
+                                    </Grid>
+                                </RadioButton>
+
+                                <RadioButton Style="{StaticResource SidebarRadioButtonStyle}"
+                                             Command="{Binding ShowExchangeRatesCommand}"
+                                             IsChecked="{Binding ActivePageKey, Converter={StaticResource StringEqualsToBooleanConverter}, ConverterParameter=ExchangeRates, Mode=OneWay}"
+                                             Visibility="{Binding CanShowExchangeRates, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                             ToolTip="أسعار صرف الدولار والليرة">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <materialDesign:PackIcon Grid.Column="0" Kind="CurrencyUsd" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="أسعار الصرف" Margin="10,0,0,0" VerticalAlignment="Center" Tag="SidebarLabel"/>
+                                    </Grid>
+                                </RadioButton>
+
+                                <RadioButton Style="{StaticResource SidebarRadioButtonStyle}"
+                                             Command="{Binding ShowStatisticsCommand}"
+                                             IsChecked="{Binding ActivePageKey, Converter={StaticResource StringEqualsToBooleanConverter}, ConverterParameter=Statistics, Mode=OneWay}"
+                                             Visibility="{Binding CanShowStatistics, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                             ToolTip="لوحة الإحصائيات والمراقبة">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <materialDesign:PackIcon Grid.Column="0" Kind="ChartAreaspline" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="الإحصائيات" Margin="10,0,0,0" VerticalAlignment="Center" Tag="SidebarLabel"/>
+                                    </Grid>
+                                </RadioButton>
+
+                                <!-- Section: Administration -->
+                                <TextBlock Text="الإدارة والنظام" Style="{StaticResource SidebarSectionLabelStyle}" Tag="SidebarLabel"
+                                           Visibility="{Binding ShowAdminSection, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
+                                <RadioButton Style="{StaticResource SidebarRadioButtonStyle}"
+                                             Command="{Binding ShowCategoriesCommand}"
+                                             IsChecked="{Binding ActivePageKey, Converter={StaticResource StringEqualsToBooleanConverter}, ConverterParameter=Categories, Mode=OneWay}"
+                                             Visibility="{Binding IsAdmin, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                             ToolTip="إدارة التصنيفات">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <materialDesign:PackIcon Grid.Column="0" Kind="TagMultipleOutline" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="التصنيفات" Margin="10,0,0,0" VerticalAlignment="Center" Tag="SidebarLabel"/>
+                                    </Grid>
+                                </RadioButton>
+
+                                <RadioButton Style="{StaticResource SidebarRadioButtonStyle}"
+                                             Command="{Binding ShowUsersCommand}"
+                                             IsChecked="{Binding ActivePageKey, Converter={StaticResource StringEqualsToBooleanConverter}, ConverterParameter=Users, Mode=OneWay}"
+                                             Visibility="{Binding IsAdmin, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                             ToolTip="إدارة المستخدمين والصلاحيات">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <materialDesign:PackIcon Grid.Column="0" Kind="AccountCogOutline" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="المستخدمون" Margin="10,0,0,0" VerticalAlignment="Center" Tag="SidebarLabel"/>
+                                    </Grid>
+                                </RadioButton>
+
+                                <RadioButton Style="{StaticResource SidebarRadioButtonStyle}"
+                                             Command="{Binding ShowBackupCommand}"
+                                             IsChecked="{Binding ActivePageKey, Converter={StaticResource StringEqualsToBooleanConverter}, ConverterParameter=Backup, Mode=OneWay}"
+                                             Visibility="{Binding IsAdmin, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                             ToolTip="النسخ الاحتياطي واستعادة البيانات">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <materialDesign:PackIcon Grid.Column="0" Kind="CloudUploadOutline" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="النسخ الاحتياطي" Margin="10,0,0,0" VerticalAlignment="Center" Tag="SidebarLabel"/>
+                                    </Grid>
+                                </RadioButton>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Grid>
+            </Border>
+
+            <!-- ==================== Main Content Shell (Top Bar + Workspace) ==================== -->
+            <Grid Grid.Column="1" Background="{DynamicResource WorkspaceGradientBrush}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="60"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Executive Top Bar (integrated with WindowChrome) -->
+                <Border Grid.Row="0"
+                        Background="{DynamicResource TopBarBackgroundBrush}"
+                        BorderBrush="{DynamicResource DividerBrush}"
+                        BorderThickness="0,0,0,1"
+                        Padding="14,0,10,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Sidebar Toggle + Active Page Title -->
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource TopBarIconButtonStyle}"
+                                    Click="ToggleSidebar_Click"
+                                    ToolTip="طيّ / توسيع القائمة الجانبية (Ctrl+B)"
+                                    Margin="0,0,10,0">
+                                <materialDesign:PackIcon x:Name="SidebarToggleIcon" Kind="MenuOpen" Width="22" Height="22"/>
+                            </Button>
+
+                            <Border Width="36" Height="36" CornerRadius="10"
+                                    Background="{DynamicResource PrimarySoftBrush}"
+                                    Margin="0,0,10,0" VerticalAlignment="Center">
+                                <materialDesign:PackIcon Kind="{Binding CurrentPageIcon}"
+                                                         Width="19" Height="19"
+                                                         Foreground="{StaticResource PrimaryLightBrush}"
+                                                         HorizontalAlignment="Center"
+                                                         VerticalAlignment="Center"/>
                             </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="border" Property="Background" Value="#FF8A8A"/>
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Button.Template>
-                </Button>
 
-                <!-- Navigation Menu -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="10,0">
-                    <StackPanel>
-                        <!-- المبيعات -->
-                        <Button Command="{Binding ShowSalesCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
-                                ToolTip="إدارة المبيعات والفواتير"
-                                Visibility="{Binding CanShowSales, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                Style="{StaticResource ModernNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="المبيعات" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="CashRegister" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding CurrentPageTitle}"
+                                           FontSize="15.5" FontWeight="Bold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                <TextBlock Text="{Binding CurrentPageSubtitle}"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
                             </StackPanel>
-                        </Button>
+                        </StackPanel>
 
-                        <!-- لائحة الأسعار -->
-                        <Button Command="{Binding ShowPriceListCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
-                                ToolTip="البحث عن سعر المنتج والكمية المتبقية"
-                                Visibility="{Binding CanShowPriceList, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                Style="{StaticResource ModernNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="لائحة الأسعار" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="Tag" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
+                        <!-- Right Utility Cluster: Command Palette, Exchange Rate, Clock, Theme, User, Caption Controls -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
 
-                        <!-- المشتريات -->
-                        <Button Command="{Binding ShowPurchasesCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
-                                ToolTip="إدارة المشتريات وفواتير الشراء"
-                                Visibility="{Binding CanShowPurchases, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                Style="{StaticResource ModernNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="المشتريات" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="Cart" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
+                            <!-- Quick Command Palette Button (Ctrl+K) -->
+                            <Button Cursor="Hand"
+                                    Click="OpenPalette_Click"
+                                    WindowChrome.IsHitTestVisibleInChrome="True"
+                                    ToolTip="الانتقال السريع بين الصفحات (Ctrl+K)"
+                                    Margin="0,0,8,0">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="pill"
+                                                Background="{DynamicResource ElevatedSurfaceBrush}"
+                                                BorderBrush="{DynamicResource CardBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="10"
+                                                Height="36"
+                                                Padding="10,0">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <materialDesign:PackIcon Kind="Magnify" Width="17" Height="17"
+                                                                         Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                         VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                <TextBlock Text="انتقال سريع..." FontSize="12.5"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                <Border Style="{StaticResource ShortcutBadgeStyle}">
+                                                    <TextBlock Text="Ctrl+K" FontSize="10.5" FontWeight="SemiBold"
+                                                               FlowDirection="LeftToRight"
+                                                               Foreground="{DynamicResource ShortcutBadgeFgBrush}"/>
+                                                </Border>
+                                            </StackPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="pill" Property="BorderBrush" Value="{StaticResource PrimaryLightBrush}"/>
+                                                <Setter TargetName="pill" Property="Background" Value="{DynamicResource PrimarySoftBrush}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
 
-                        <!-- المنتجات -->
-                        <Button Command="{Binding ShowProductsCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
-                                ToolTip="إدارة المنتجات والأصناف"
-                                Visibility="{Binding CanShowProducts, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                Style="{StaticResource ModernNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="المنتجات" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="Package" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
+                            <!-- Live USD/SYP Exchange Rate Pill (Clickable!) -->
+                            <Button Cursor="Hand"
+                                    Command="{Binding ShowExchangeRatesCommand}"
+                                    WindowChrome.IsHitTestVisibleInChrome="True"
+                                    ToolTip="سعر الصرف الفعّال — اضغط للإدارة"
+                                    Margin="0,0,8,0">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="pill"
+                                                Background="{DynamicResource WarningSoftBrush}"
+                                                BorderBrush="#40D97706"
+                                                BorderThickness="1"
+                                                CornerRadius="10"
+                                                Height="36"
+                                                Padding="10,0">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <materialDesign:PackIcon Kind="CurrencyUsd" Width="16" Height="16"
+                                                                         Foreground="#D97706" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                <TextBlock Text="{Binding LiveExchangeRateText}"
+                                                           FontSize="12" FontWeight="Bold"
+                                                           FlowDirection="LeftToRight"
+                                                           Foreground="#B45309" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="pill" Property="BorderBrush" Value="#D97706"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
 
-                        <!-- المخزون -->
-                        <Button Command="{Binding ShowInventoryCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
-                                ToolTip="إدارة المخزون وحركات المخزون"
-                                Visibility="{Binding CanShowInventory, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                Style="{StaticResource ModernNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="المخزون" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="Warehouse" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
+                            <!-- Live Clock -->
+                            <Border Background="{DynamicResource ElevatedSurfaceBrush}"
+                                    BorderBrush="{DynamicResource CardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Height="36"
+                                    Padding="10,0"
+                                    Margin="0,0,8,0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <materialDesign:PackIcon Kind="ClockOutline" Width="15" Height="15"
+                                                             Foreground="{DynamicResource TextSecondaryBrush}"
+                                                             VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                    <TextBlock x:Name="LiveClockText" Text="--:--"
+                                               FontSize="12.5" FontWeight="SemiBold"
+                                               FlowDirection="LeftToRight"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"
+                                               VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
 
-                        <!-- الجرد -->
-                        <Button Command="{Binding ShowStockAuditCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
-                                ToolTip="الجرد الشامل للمخزون والصندوق"
-                                Visibility="{Binding CanShowStockAudit, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                Style="{StaticResource ModernNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="الجرد" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="ClipboardCheck" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
+                            <!-- Light / Dark Theme Toggle -->
+                            <Button Style="{StaticResource TopBarIconButtonStyle}"
+                                    Click="ToggleTheme_Click"
+                                    ToolTip="تبديل الوضع الفاتح / الداكن"
+                                    Margin="0,0,8,0">
+                                <materialDesign:PackIcon x:Name="ThemeIcon" Kind="WeatherNight" Width="20" Height="20"
+                                                         RenderTransformOrigin="0.5,0.5">
+                                    <materialDesign:PackIcon.RenderTransform>
+                                        <RotateTransform x:Name="ThemeIconRotate" Angle="0"/>
+                                    </materialDesign:PackIcon.RenderTransform>
+                                </materialDesign:PackIcon>
+                            </Button>
 
-                        <!-- الموردون (Admin Only) -->
-                        <Button Command="{Binding ShowSuppliersCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
-                                ToolTip="إدارة الموردين وحساباتهم"
-                                Visibility="{Binding CanShowSuppliers, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                Style="{StaticResource ModernNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="الموردون" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="TruckDelivery" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
+                            <!-- User Avatar Pill -->
+                            <Border Background="{DynamicResource ElevatedSurfaceBrush}"
+                                    BorderBrush="{DynamicResource CardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="12"
+                                    Height="38"
+                                    Padding="5,0,10,0"
+                                    Margin="0,0,8,0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="28" Height="28" CornerRadius="9"
+                                            Background="{StaticResource BrandGradientBrush}"
+                                            Margin="0,0,8,0">
+                                        <TextBlock Text="{Binding UserInitial}"
+                                                   FontSize="12.5" FontWeight="Bold"
+                                                   Foreground="White"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding UserDisplayName}"
+                                                   FontSize="12" FontWeight="Bold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="{Binding RoleDisplayName}"
+                                                   FontSize="10"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
 
-                        <!-- العملاء (Admin Only) -->
-                        <Button Command="{Binding ShowCustomersCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
-                                ToolTip="إدارة العملاء وحساباتهم"
-                                Visibility="{Binding CanShowCustomers, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                Style="{StaticResource ModernNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="العملاء" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="AccountGroup" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
+                            <!-- Divider before Window Controls -->
+                            <Border Width="1" Height="22" Background="{DynamicResource DividerBrush}" Margin="2,0,6,0"/>
 
-                        <!-- الصندوق -->
-                        <Button Command="{Binding ShowCashCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
-                                ToolTip="إدارة الصندوق والإيرادات"
-                                Visibility="{Binding CanShowCash, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                Style="{StaticResource ModernNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="الصندوق" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="CashMultiple" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
+                            <!-- Custom Window Controls -->
+                            <Button Style="{StaticResource WindowCaptionButtonStyle}" Click="MinimizeWindow_Click" ToolTip="تصغير">
+                                <materialDesign:PackIcon Kind="WindowMinimize" Width="16" Height="16"/>
+                            </Button>
+                            <Button Style="{StaticResource WindowCaptionButtonStyle}" Click="MaximizeRestore_Click" ToolTip="تكبير / استعادة">
+                                <materialDesign:PackIcon x:Name="MaxRestoreIcon" Kind="WindowRestore" Width="15" Height="15"/>
+                            </Button>
+                            <Button Style="{StaticResource WindowCloseButtonStyle}" Click="CloseWindow_Click" ToolTip="إغلاق">
+                                <materialDesign:PackIcon Kind="Close" Width="17" Height="17"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
 
-                        <!-- الفواتير -->
-                        <Button Command="{Binding ShowInvoicesCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
-                                ToolTip="استعراض الفواتير"
-                                Visibility="{Binding CanShowInvoices, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                Style="{StaticResource ModernNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="الفواتير" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="FileDocument" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
+                <!-- Dynamic Animated Workspace Area -->
+                <Grid Grid.Row="1" ClipToBounds="True">
+                    <ContentControl x:Name="PageHost"
+                                    Content="{Binding CurrentView}"
+                                    Margin="12,10,12,12"
+                                    RenderTransformOrigin="0.5,0.5">
+                        <ContentControl.RenderTransform>
+                            <TranslateTransform Y="0"/>
+                        </ContentControl.RenderTransform>
+                    </ContentControl>
 
-                        <!-- إدارة أسعار الصرف -->
-                        <Button Command="{Binding ShowExchangeRatesCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
-                                ToolTip="عرض وإدارة أسعار صرف الدولار والليرة"
-                                Visibility="{Binding CanShowExchangeRates, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                Style="{StaticResource ModernNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="إدارة أسعار الصرف" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="CurrencyUsd" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
+                    <!-- Floating Animated Toast Stack (Bottom-Left in RTL, never blocks sidebar!) -->
+                    <StackPanel x:Name="ToastHost"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Bottom"
+                                Width="360"
+                                Margin="22,0,22,22"
+                                Panel.ZIndex="900"/>
 
-                        <!-- الإحصائيات -->
-                        <Button Command="{Binding ShowStatisticsCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
-                                ToolTip="لوحة الإحصائيات والمراقبة"
-                                Visibility="{Binding CanShowStatistics, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                Style="{StaticResource ModernNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="الإحصائيات" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="ChartBar" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
+                    <!-- Quick Command Palette Overlay (Ctrl+K) -->
+                    <Grid x:Name="CommandPaletteOverlay"
+                          Visibility="{Binding IsCommandPaletteOpen, Converter={StaticResource BooleanToVisibilityConverter}}"
+                          Panel.ZIndex="1000"
+                          Background="#70090E1A"
+                          MouseDown="PaletteBackdrop_MouseDown">
+                        <Border x:Name="CommandPaletteCard"
+                                Width="540"
+                                MaxHeight="480"
+                                VerticalAlignment="Top"
+                                Margin="0,70,0,0"
+                                Background="{DynamicResource CardBackgroundBrush}"
+                                BorderBrush="{DynamicResource CardBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="16"
+                                Effect="{StaticResource ElevatedCardShadow}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="1"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
 
+                                <!-- Search Input -->
+                                <Grid Grid.Row="0" Margin="16,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <materialDesign:PackIcon Grid.Column="0" Kind="Magnify" Width="22" Height="22"
+                                                             Foreground="{StaticResource PrimaryLightBrush}"
+                                                             VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <TextBox x:Name="PaletteSearchBox"
+                                             Grid.Column="1"
+                                             BorderThickness="0"
+                                             Background="Transparent"
+                                             FontSize="15"
+                                             FontFamily="{StaticResource ArabicFont}"
+                                             Foreground="{DynamicResource TextPrimaryBrush}"
+                                             materialDesign:HintAssist.Hint="ابحث عن صفحة أو وظيفة للانتقال الفوري..."
+                                             Text="{Binding CommandSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                             KeyDown="PaletteSearchBox_KeyDown"
+                                             VerticalAlignment="Center"/>
+                                    <Border Grid.Column="2" Style="{StaticResource ShortcutBadgeStyle}">
+                                        <TextBlock Text="Esc" FontSize="10.5" Foreground="{DynamicResource ShortcutBadgeFgBrush}"/>
+                                    </Border>
+                                </Grid>
 
-                        <!-- التصنيفات (Admin Only) -->
-                        <Button Command="{Binding ShowCategoriesCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
-                                ToolTip="إدارة التصنيفات"
-                                Visibility="{Binding IsAdmin, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                Style="{StaticResource ModernNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="التصنيفات" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="TagMultiple" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
+                                <Border Grid.Row="1" Background="{DynamicResource DividerBrush}"/>
 
-                        <!-- المستخدمون (Admin Only) -->
-                        <Button Command="{Binding ShowUsersCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
-                                ToolTip="إدارة المستخدمين والصلاحيات"
-                                Visibility="{Binding IsAdmin, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                Style="{StaticResource ModernNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="المستخدمون" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="AccountCog" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
+                                <!-- Results List -->
+                                <ListBox x:Name="PaletteListBox"
+                                         Grid.Row="2"
+                                         ItemsSource="{Binding FilteredQuickNavItems}"
+                                         BorderThickness="0"
+                                         Background="Transparent"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         Padding="8"
+                                         PreviewMouseLeftButtonUp="PaletteListBox_MouseUp"
+                                         KeyDown="PaletteListBox_KeyDown">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="Padding" Value="0"/>
+                                            <Setter Property="Margin" Value="0,2"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                            <Setter Property="Cursor" Value="Hand"/>
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="ListBoxItem">
+                                                        <Border x:Name="itemBg" CornerRadius="10" Padding="12,10" Background="Transparent">
+                                                            <ContentPresenter/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="itemBg" Property="Background" Value="{DynamicResource DataGridHoverRowBrush}"/>
+                                                            </Trigger>
+                                                            <Trigger Property="IsSelected" Value="True">
+                                                                <Setter TargetName="itemBg" Property="Background" Value="{DynamicResource DataGridSelectedRowBrush}"/>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Width="36" Height="36" CornerRadius="10"
+                                                        Background="{DynamicResource PrimarySoftBrush}" Margin="0,0,12,0">
+                                                    <materialDesign:PackIcon Kind="{Binding Icon}" Width="18" Height="18"
+                                                                             Foreground="{StaticResource PrimaryLightBrush}"
+                                                                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="Bold"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                    <TextBlock Text="{Binding Subtitle}" FontSize="11.5"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" Text="{Binding Category}"
+                                                           FontSize="11" Foreground="{DynamicResource TextMutedBrush}"
+                                                           VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
 
-                        <!-- النسخ الاحتياطي (Admin Only) -->
-                        <Button Command="{Binding ShowBackupCommand}"
-                                Margin="0,2" Height="48"
-                                HorizontalContentAlignment="Right"
-                                ToolTip="النسخ الاحتياطي واستعادة البيانات"
-                                Visibility="{Binding IsAdmin, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                Style="{StaticResource ModernNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="النسخ الاحتياطي" Foreground="White" FontFamily="{StaticResource ArabicFont}" FontSize="14" VerticalAlignment="Center"/>
-                                <materialDesign:PackIcon Kind="CloudUpload" Foreground="White" Margin="10,0,0,0" FontSize="18" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-                </ScrollViewer>
-            </DockPanel>
-        </Border>
-
-        <!-- ==================== Main Content Area ==================== -->
-        <Grid Grid.Column="1" Background="{StaticResource BackgroundBrush}">
-            <!-- Background Pattern -->
-            <Grid>
-                <Grid.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#F5F7FA" Offset="0"/>
-                        <GradientStop Color="#E8ECF1" Offset="1"/>
-                    </LinearGradientBrush>
-                </Grid.Background>
+                                <!-- Footer hints -->
+                                <Border Grid.Row="3" Background="{DynamicResource ElevatedSurfaceBrush}"
+                                        BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0"
+                                        CornerRadius="0,0,16,16" Padding="14,8">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <TextBlock Text="↑↓ للتنقل   •   Enter للفتح   •   Esc للإغلاق"
+                                                   FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Grid>
             </Grid>
-            
-            <!-- Dynamic Content -->
-            <ContentControl Content="{Binding CurrentView}" Margin="10"/>
         </Grid>
-    </Grid>
+    </Border>
 </Window>

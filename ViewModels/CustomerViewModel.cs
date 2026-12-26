@@ -61,7 +61,7 @@ namespace ElectricalPOS.ViewModels
         {
             if (string.IsNullOrWhiteSpace(Name))
             {
-                MessageBox.Show("Please enter customer name", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please enter customer name", "Validation Error");
                 return;
             }
 
@@ -75,13 +75,13 @@ namespace ElectricalPOS.ViewModels
             var success = await _customerService.AddCustomerAsync(customer);
             if (success)
             {
-                MessageBox.Show("Customer added successfully", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                NotificationService.ShowSuccess("Customer added successfully", "Success");
                 ClearForm();
                 await LoadCustomersAsync();
             }
             else
             {
-                MessageBox.Show("Failed to add customer", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError("Failed to add customer", "Error");
             }
         }
 
@@ -90,7 +90,7 @@ namespace ElectricalPOS.ViewModels
         {
             if (SelectedCustomer == null || string.IsNullOrWhiteSpace(Name))
             {
-                MessageBox.Show("Please fill all required fields", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please fill all required fields", "Validation Error");
                 return;
             }
 
@@ -100,13 +100,13 @@ namespace ElectricalPOS.ViewModels
             var success = await _customerService.UpdateCustomerAsync(SelectedCustomer);
             if (success)
             {
-                MessageBox.Show("Customer updated successfully", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                NotificationService.ShowSuccess("Customer updated successfully", "Success");
                 ClearForm();
                 await LoadCustomersAsync();
             }
             else
             {
-                MessageBox.Show("Failed to update customer", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError("Failed to update customer", "Error");
             }
         }
 
@@ -115,25 +115,24 @@ namespace ElectricalPOS.ViewModels
         {
             if (SelectedCustomer == null)
             {
-                MessageBox.Show("Please select a customer to delete", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please select a customer to delete", "Validation Error");
                 return;
             }
 
-            var result = MessageBox.Show($"Are you sure you want to delete '{SelectedCustomer.Name}'?",
-                "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            var result = Views.ModernConfirmDialog.Show($"Are you sure you want to delete '{SelectedCustomer.Name}'?", "Confirm Delete", "حذف", "إلغاء", Views.ConfirmDialogKind.Danger);
 
-            if (result == MessageBoxResult.Yes)
+            if (result)
             {
                 var success = await _customerService.DeleteCustomerAsync(SelectedCustomer.Id);
                 if (success)
                 {
-                    MessageBox.Show("Customer deleted successfully", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                    NotificationService.ShowSuccess("Customer deleted successfully", "Success");
                     ClearForm();
                     await LoadCustomersAsync();
                 }
                 else
                 {
-                    MessageBox.Show("Failed to delete customer", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    NotificationService.ShowError("Failed to delete customer", "Error");
                 }
             }
         }

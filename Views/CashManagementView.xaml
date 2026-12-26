@@ -29,7 +29,7 @@
                        FontSize="24"/>
             <TextBlock Text="إدارة الإيرادات والمصروفات ومتابعة الرصيد"
                        Style="{StaticResource ArabicTextStyle}"
-                       Foreground="#757575"/>
+                       Foreground="{DynamicResource TextSecondaryBrush}"/>
         </StackPanel>
 
         <!-- Summary Cards -->
@@ -64,10 +64,10 @@
                 <StackPanel HorizontalAlignment="Center">
                     <materialDesign:PackIcon Kind="CalendarToday" Width="28" Height="28"
                                              HorizontalAlignment="Center"
-                                             Foreground="#2196F3"/>
+                                             Foreground="#0EA5E9"/>
                     <TextBlock Text="{Binding TodayExpense, StringFormat=N2}"
                                Style="{StaticResource SummaryValueStyle}"
-                               Foreground="#2196F3"
+                               Foreground="#0EA5E9"
                                FlowDirection="LeftToRight"
                                FontSize="20"/>
                     <TextBlock Text="مصروفات اليوم"
@@ -80,10 +80,10 @@
                 <StackPanel HorizontalAlignment="Center">
                     <materialDesign:PackIcon Kind="DateRange" Width="28" Height="28"
                                              HorizontalAlignment="Center"
-                                             Foreground="#4CAF50"/>
+                                             Foreground="#10B981"/>
                     <TextBlock Text="{Binding TotalIncome, StringFormat=N2}"
                                Style="{StaticResource SummaryValueStyle}"
-                               Foreground="#4CAF50"
+                               Foreground="#10B981"
                                FlowDirection="LeftToRight"
                                FontSize="20"/>
                     <TextBlock Text="إيرادات السنة الحالية"
@@ -96,10 +96,10 @@
                 <StackPanel HorizontalAlignment="Center">
                     <materialDesign:PackIcon Kind="DateRange" Width="28" Height="28"
                                              HorizontalAlignment="Center"
-                                             Foreground="#D32F2F"/>
+                                             Foreground="#EF4444"/>
                     <TextBlock Text="{Binding TotalExpense, StringFormat=N2}"
                                Style="{StaticResource SummaryValueStyle}"
-                               Foreground="#D32F2F"
+                               Foreground="#EF4444"
                                FlowDirection="LeftToRight"
                                FontSize="20"/>
                     <TextBlock Text="مصروفات السنة الحالية"
@@ -112,10 +112,10 @@
                 <StackPanel HorizontalAlignment="Center">
                     <materialDesign:PackIcon Kind="CalendarToday" Width="28" Height="28"
                                              HorizontalAlignment="Center"
-                                             Foreground="#2196F3"/>
+                                             Foreground="#0EA5E9"/>
                     <TextBlock Text="{Binding TodayIncome, StringFormat=N2}"
                                Style="{StaticResource SummaryValueStyle}"
-                               Foreground="#2196F3"
+                               Foreground="#0EA5E9"
                                FlowDirection="LeftToRight"
                                FontSize="20"/>
                     <TextBlock Text="إيرادات اليوم"
@@ -128,10 +128,10 @@
                 <StackPanel HorizontalAlignment="Center">
                     <materialDesign:PackIcon Kind="CalendarMonth" Width="28" Height="28"
                                               HorizontalAlignment="Center"
-                                              Foreground="#9C27B0"/>
+                                              Foreground="#8B5CF6"/>
                     <TextBlock Text="{Binding MonthExpense, StringFormat=N2}"
                                Style="{StaticResource SummaryValueStyle}"
-                               Foreground="#9C27B0"
+                               Foreground="#8B5CF6"
                                FlowDirection="LeftToRight"
                                FontSize="20"/>
                     <TextBlock Text="مصروفات الشهر"
@@ -144,10 +144,10 @@
                 <StackPanel HorizontalAlignment="Center">
                     <materialDesign:PackIcon Kind="ChartLine" Width="28" Height="28"
                                               HorizontalAlignment="Center"
-                                              Foreground="#00897B"/>
+                                              Foreground="#10B981"/>
                     <TextBlock Text="{Binding YearlyProfit, StringFormat=N2}"
                                Style="{StaticResource SummaryValueStyle}"
-                               Foreground="#00897B"
+                               Foreground="#10B981"
                                FlowDirection="LeftToRight"
                                FontSize="20"/>
                     <TextBlock Text="أرباح السنة الحالية"
@@ -299,7 +299,7 @@
                                             Command="{Binding DataContext.DeleteTransactionCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                             ToolTip="حذف الحركة"
                                             Padding="4">
-                                        <materialDesign:PackIcon Kind="Delete" Foreground="#D32F2F"/>
+                                        <materialDesign:PackIcon Kind="Delete" Foreground="#EF4444"/>
                                     </Button>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>

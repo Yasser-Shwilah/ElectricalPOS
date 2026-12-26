@@ -52,8 +52,7 @@ namespace ElectricalPOS.ViewModels
         {
             if (string.IsNullOrWhiteSpace(Username) || string.IsNullOrWhiteSpace(Password))
             {
-                MessageBox.Show("Please fill all required fields", "Validation Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please fill all required fields", "Validation Error");
                 return;
             }
 
@@ -67,15 +66,13 @@ namespace ElectricalPOS.ViewModels
             var success = await _userService.AddUserAsync(user);
             if (success)
             {
-                MessageBox.Show("User added successfully", "Success", 
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                NotificationService.ShowSuccess("User added successfully", "Success");
                 ClearForm();
                 await LoadUsersAsync();
             }
             else
             {
-                MessageBox.Show("Failed to add user", "Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError("Failed to add user", "Error");
             }
         }
 
@@ -84,35 +81,30 @@ namespace ElectricalPOS.ViewModels
         {
             if (SelectedUser == null)
             {
-                MessageBox.Show("Please select a user to delete", "Validation Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please select a user to delete", "Validation Error");
                 return;
             }
 
             if (SelectedUser.Id == 1)
             {
-                MessageBox.Show("Cannot delete default admin user", "Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError("Cannot delete default admin user", "Error");
                 return;
             }
 
-            var result = MessageBox.Show($"Are you sure you want to delete user '{SelectedUser.Username}'?", 
-                "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            var result = Views.ModernConfirmDialog.Show($"Are you sure you want to delete user '{SelectedUser.Username}'?", "Confirm Delete", "حذف", "إلغاء", Views.ConfirmDialogKind.Danger);
 
-            if (result == MessageBoxResult.Yes)
+            if (result)
             {
                 var success = await _userService.DeleteUserAsync(SelectedUser.Id);
                 if (success)
                 {
-                    MessageBox.Show("User deleted successfully", "Success", 
-                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    NotificationService.ShowSuccess("User deleted successfully", "Success");
                     ClearForm();
                     await LoadUsersAsync();
                 }
                 else
                 {
-                    MessageBox.Show("Failed to delete user", "Error", 
-                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    NotificationService.ShowError("Failed to delete user", "Error");
                 }
             }
         }

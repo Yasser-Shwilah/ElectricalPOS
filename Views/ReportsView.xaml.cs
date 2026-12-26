@@ -1,3 +1,4 @@
+using ElectricalPOS.Utilities;
 using System.Windows.Controls;
 
 namespace ElectricalPOS.Views
@@ -7,6 +8,7 @@ namespace ElectricalPOS.Views
         public ReportsView()
         {
             InitializeComponent();
+            Loaded += (_, _) => MotionHelper.AnimateStaggeredChildren(KpiGrid, 50, 280);
         }
     }
 }

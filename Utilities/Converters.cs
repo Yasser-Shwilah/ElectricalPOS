@@ -209,4 +209,56 @@ namespace ElectricalPOS.Utilities
             throw new NotImplementedException();
         }
     }
+
+    // Shows empty-state placeholder when collection count is zero
+    public class InverseCountToVisibilityConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (value is int intValue)
+            {
+                return intValue == 0 ? Visibility.Visible : Visibility.Collapsed;
+            }
+            return Visibility.Visible;
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            throw new NotImplementedException();
+        }
+    }
+
+    // Matches ActivePageKey string to highlight sidebar RadioButtons without code-behind
+    public class StringEqualsToBooleanConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            return string.Equals(value?.ToString(), parameter?.ToString(), StringComparison.OrdinalIgnoreCase);
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            return Binding.DoNothing;
+        }
+    }
+
+    // Converts stock count into semantic status pill brush
+    public class StockToStatusBrushConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (value is int qty)
+            {
+                if (qty <= 0) return new SolidColorBrush(Color.FromRgb(220, 38, 38));
+                if (qty <= 5) return new SolidColorBrush(Color.FromRgb(217, 119, 6));
+                return new SolidColorBrush(Color.FromRgb(5, 150, 105));
+            }
+            return new SolidColorBrush(Color.FromRgb(100, 116, 139));
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            throw new NotImplementedException();
+        }
+    }
 }

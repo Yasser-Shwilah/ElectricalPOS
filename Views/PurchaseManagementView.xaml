@@ -27,7 +27,7 @@
                        FontSize="24"/>
             <TextBlock Text="إنشاء فواتير الشراء وإدارة المدفوعات"
                        Style="{StaticResource ArabicTextStyle}"
-                       Foreground="#757575"/>
+                       Foreground="{DynamicResource TextSecondaryBrush}"/>
         </StackPanel>
 
         <Grid Grid.Row="1">
@@ -181,7 +181,7 @@
                                                     CommandParameter="{Binding}"
                                                     ToolTip="إزالة الصنف"
                                                     Padding="4">
-                                                <materialDesign:PackIcon Kind="Delete" Foreground="#D32F2F"/>
+                                                <materialDesign:PackIcon Kind="Delete" Foreground="#EF4444"/>
                                             </Button>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -226,10 +226,10 @@
                             </Grid>
 
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                <TextBlock Text="المتبقي (الدين):" Style="{StaticResource ArabicLabelStyle}" FontSize="16" Foreground="#D32F2F"/>
+                                <TextBlock Text="المتبقي (الدين):" Style="{StaticResource ArabicLabelStyle}" FontSize="16" Foreground="#EF4444"/>
                                 <TextBlock Text="{Binding Debt, StringFormat=N2}"
                                            FontSize="18" FontWeight="Bold"
-                                           Foreground="#D32F2F"
+                                           Foreground="#EF4444"
                                            VerticalAlignment="Center"
                                            FlowDirection="LeftToRight"
                                            Margin="10,0,0,0"/>
@@ -302,7 +302,7 @@
                                         <Style TargetType="TextBlock">
                                             <Setter Property="FlowDirection" Value="LeftToRight"/>
                                             <Setter Property="HorizontalAlignment" Value="Left"/>
-                                            <Setter Property="Foreground" Value="#D32F2F"/>
+                                            <Setter Property="Foreground" Value="#EF4444"/>
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>

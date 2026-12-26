@@ -129,19 +129,19 @@ namespace ElectricalPOS.ViewModels
                 if (success)
                 {
                     StatusMessage = message;
-                    MessageBox.Show(message, "نجاح", MessageBoxButton.OK, MessageBoxImage.Information);
+                    NotificationService.ShowSuccess(message, "نجاح");
                     await LoadBackupsAsync();
                 }
                 else
                 {
                     StatusMessage = message;
-                    MessageBox.Show(message, "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+                    NotificationService.ShowError(message, "خطأ");
                 }
             }
             catch (Exception ex)
             {
                 StatusMessage = $"خطأ: {ex.Message}";
-                MessageBox.Show($"فشل إنشاء النسخ الاحتياطي: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError($"فشل إنشاء النسخ الاحتياطي: {ex.Message}", "خطأ");
             }
             finally
             {
@@ -156,17 +156,13 @@ namespace ElectricalPOS.ViewModels
         {
             if (SelectedBackup == null)
             {
-                MessageBox.Show("الرجاء اختيار نسخة احتياطية للاستعادة!", "تنبيه", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("الرجاء اختيار نسخة احتياطية للاستعادة!", "تنبيه");
                 return;
             }
 
-            var result = MessageBox.Show(
-                $"هل أنت متأكد من استعادة قاعدة البيانات من النسخة الاحتياطية؟\n\nملاحظة: سيتم استبدال جميع البيانات الحالية!",
-                "تأكيد الاستعادة",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning);
+            var result = Views.ModernConfirmDialog.Show($"هل أنت متأكد من استعادة قاعدة البيانات من النسخة الاحتياطية؟\n\nملاحظة: سيتم استبدال جميع البيانات الحالية!", "تأكيد الاستعادة", "استعادة", "إلغاء", Views.ConfirmDialogKind.Danger);
 
-            if (result != MessageBoxResult.Yes)
+            if (!result)
                 return;
 
             try
@@ -180,18 +176,18 @@ namespace ElectricalPOS.ViewModels
                 if (success)
                 {
                     StatusMessage = message;
-                    MessageBox.Show(message, "نجاح", MessageBoxButton.OK, MessageBoxImage.Information);
+                    NotificationService.ShowSuccess(message, "نجاح");
                 }
                 else
                 {
                     StatusMessage = message;
-                    MessageBox.Show(message, "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+                    NotificationService.ShowError(message, "خطأ");
                 }
             }
             catch (Exception ex)
             {
                 StatusMessage = $"خطأ: {ex.Message}";
-                MessageBox.Show($"فشل استعادة قاعدة البيانات: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError($"فشل استعادة قاعدة البيانات: {ex.Message}", "خطأ");
             }
             finally
             {
@@ -212,13 +208,9 @@ namespace ElectricalPOS.ViewModels
 
             if (openFileDialog.ShowDialog() == true)
             {
-                var result = MessageBox.Show(
-                    $"هل أنت متأكد من استعادة قاعدة البيانات من:\n{openFileDialog.FileName}\n\nملاحظة: سيتم استبدال جميع البيانات الحالية!",
-                    "تأكيد الاستعادة",
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Warning);
+                var result = Views.ModernConfirmDialog.Show($"هل أنت متأكد من استعادة قاعدة البيانات من:\n{openFileDialog.FileName}\n\nملاحظة: سيتم استبدال جميع البيانات الحالية!", "تأكيد الاستعادة", "استعادة", "إلغاء", Views.ConfirmDialogKind.Danger);
 
-                if (result != MessageBoxResult.Yes)
+                if (!result)
                     return;
 
                 try
@@ -232,18 +224,18 @@ namespace ElectricalPOS.ViewModels
                     if (success)
                     {
                         StatusMessage = message;
-                        MessageBox.Show(message, "نجاح", MessageBoxButton.OK, MessageBoxImage.Information);
+                        NotificationService.ShowSuccess(message, "نجاح");
                     }
                     else
                     {
                         StatusMessage = message;
-                        MessageBox.Show(message, "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+                        NotificationService.ShowError(message, "خطأ");
                     }
                 }
                 catch (Exception ex)
                 {
                     StatusMessage = $"خطأ: {ex.Message}";
-                    MessageBox.Show($"فشل استعادة قاعدة البيانات: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+                    NotificationService.ShowError($"فشل استعادة قاعدة البيانات: {ex.Message}", "خطأ");
                 }
                 finally
                 {
@@ -258,17 +250,13 @@ namespace ElectricalPOS.ViewModels
         {
             if (SelectedBackup == null)
             {
-                MessageBox.Show("الرجاء اختيار نسخة احتياطية للحذف!", "تنبيه", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("الرجاء اختيار نسخة احتياطية للحذف!", "تنبيه");
                 return;
             }
 
-            var result = MessageBox.Show(
-                $"هل أنت متأكد من حذف النسخة الاحتياطية:\n{SelectedBackup.FileName}\n\nسيتم حذف الملف أيضاً!",
-                "تأكيد الحذف",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning);
+            var result = Views.ModernConfirmDialog.Show($"هل أنت متأكد من حذف النسخة الاحتياطية:\n{SelectedBackup.FileName}\n\nسيتم حذف الملف أيضاً!", "تأكيد الحذف", "حذف", "إلغاء", Views.ConfirmDialogKind.Danger);
 
-            if (result != MessageBoxResult.Yes)
+            if (!result)
                 return;
 
             try
@@ -279,19 +267,19 @@ namespace ElectricalPOS.ViewModels
                 if (success)
                 {
                     StatusMessage = message;
-                    MessageBox.Show(message, "نجاح", MessageBoxButton.OK, MessageBoxImage.Information);
+                    NotificationService.ShowSuccess(message, "نجاح");
                     await LoadBackupsAsync();
                 }
                 else
                 {
                     StatusMessage = message;
-                    MessageBox.Show(message, "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+                    NotificationService.ShowError(message, "خطأ");
                 }
             }
             catch (Exception ex)
             {
                 StatusMessage = $"خطأ: {ex.Message}";
-                MessageBox.Show($"فشل حذف النسخة الاحتياطية: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError($"فشل حذف النسخة الاحتياطية: {ex.Message}", "خطأ");
             }
             finally
             {
@@ -302,13 +290,9 @@ namespace ElectricalPOS.ViewModels
         [RelayCommand]
         private async Task CleanupOldBackupsAsync()
         {
-            var result = MessageBox.Show(
-                $"هل أنت متأكد من حذف النسخ الاحتياطية الأقدم من {RetentionDays} يوم؟",
-                "تأكيد التنظيف",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question);
+            var result = Views.ModernConfirmDialog.Show($"هل أنت متأكد من حذف النسخ الاحتياطية الأقدم من {RetentionDays} يوم؟", "تأكيد التنظيف", "حذف", "إلغاء", Views.ConfirmDialogKind.Danger);
 
-            if (result != MessageBoxResult.Yes)
+            if (!result)
                 return;
 
             try
@@ -316,13 +300,13 @@ namespace ElectricalPOS.ViewModels
                 IsLoading = true;
                 var (deletedCount, message) = await _backupService.CleanupOldBackupsAsync(RetentionDays);
                 StatusMessage = message;
-                MessageBox.Show(message, "نجاح", MessageBoxButton.OK, MessageBoxImage.Information);
+                NotificationService.ShowSuccess(message, "نجاح");
                 await LoadBackupsAsync();
             }
             catch (Exception ex)
             {
                 StatusMessage = $"خطأ: {ex.Message}";
-                MessageBox.Show($"فشل تنظيف النسخ الاحتياطية: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError($"فشل تنظيف النسخ الاحتياطية: {ex.Message}", "خطأ");
             }
             finally
             {
@@ -335,7 +319,7 @@ namespace ElectricalPOS.ViewModels
         {
             if (SelectedBackup == null)
             {
-                MessageBox.Show("الرجاء اختيار نسخة احتياطية للتحقق!", "تنبيه", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("الرجاء اختيار نسخة احتياطية للتحقق!", "تنبيه");
                 return;
             }
 
@@ -347,13 +331,15 @@ namespace ElectricalPOS.ViewModels
                 var (isValid, message) = await _backupService.VerifyBackupAsync(SelectedBackup.FilePath);
 
                 StatusMessage = message;
-                MessageBox.Show(message, isValid ? "نجاح" : "خطأ", MessageBoxButton.OK, 
-                    isValid ? MessageBoxImage.Information : MessageBoxImage.Error);
+                if (isValid)
+                    NotificationService.ShowSuccess(message, "نجاح");
+                else
+                    NotificationService.ShowError(message, "خطأ");
             }
             catch (Exception ex)
             {
                 StatusMessage = $"خطأ: {ex.Message}";
-                MessageBox.Show($"فشل التحقق: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError($"فشل التحقق: {ex.Message}", "خطأ");
             }
             finally
             {
@@ -384,7 +370,7 @@ namespace ElectricalPOS.ViewModels
             }
             else
             {
-                MessageBox.Show("المجلد غير موجود!", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError("المجلد غير موجود!", "خطأ");
             }
         }
 

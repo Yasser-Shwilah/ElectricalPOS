@@ -66,13 +66,15 @@ namespace ElectricalPOS.ViewModels
         {
             if (!CanManageRate)
             {
-                MessageBox.Show("صلاحية تعديل سعر الصرف مخصصة لمدير النظام فقط.", "صلاحيات غير كافية", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("صلاحية تعديل سعر الصرف مخصصة لمدير النظام فقط.", "صلاحيات غير كافية");
                 return;
             }
 
             var result = await _exchangeRateService.SetActiveRateAsync(_currentUser, NewRate, DateTime.Now);
-            MessageBox.Show(result.Message, result.Success ? "نجاح" : "خطأ",
-                MessageBoxButton.OK, result.Success ? MessageBoxImage.Information : MessageBoxImage.Error);
+            if (result.Success)
+                NotificationService.ShowSuccess(result.Message, "تم تحديث سعر الصرف");
+            else
+                NotificationService.ShowError(result.Message, "خطأ");
             if (result.Success)
                 await LoadAsync();
         }

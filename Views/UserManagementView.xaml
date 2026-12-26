@@ -28,7 +28,7 @@
                        FontSize="24"/>
             <TextBlock Text="إضافة وحذف المستخدمين وتحديد الصلاحيات"
                        Style="{StaticResource ArabicTextStyle}"
-                       Foreground="#757575"/>
+                       Foreground="{DynamicResource TextSecondaryBrush}"/>
         </StackPanel>
 
         <!-- Form Section -->
@@ -143,7 +143,7 @@
                                             Command="{Binding DataContext.DeleteUserCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                             ToolTip="حذف المستخدم"
                                             Padding="4">
-                                        <materialDesign:PackIcon Kind="Delete" Foreground="#D32F2F"/>
+                                        <materialDesign:PackIcon Kind="Delete" Foreground="#EF4444"/>
                                     </Button>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>

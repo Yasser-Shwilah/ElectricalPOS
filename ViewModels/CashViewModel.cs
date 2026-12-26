@@ -102,13 +102,13 @@ namespace ElectricalPOS.ViewModels
         {
             if (Amount <= 0)
             {
-                MessageBox.Show("Amount must be greater than 0", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Amount must be greater than 0", "Validation Error");
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(Description))
             {
-                MessageBox.Show("Please enter a description", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please enter a description", "Validation Error");
                 return;
             }
 
@@ -123,7 +123,7 @@ namespace ElectricalPOS.ViewModels
             var success = await _cashTransactionService.AddCashTransactionAsync(transaction);
             if (success)
             {
-                MessageBox.Show("Transaction added successfully", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                NotificationService.ShowSuccess("Transaction added successfully", "Success");
                 ClearForm();
                 await LoadTransactionsAsync();
                 await LoadSummaryAsync();
@@ -132,7 +132,7 @@ namespace ElectricalPOS.ViewModels
             }
             else
             {
-                MessageBox.Show("Failed to add transaction", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError("Failed to add transaction", "Error");
             }
         }
 
@@ -141,19 +141,18 @@ namespace ElectricalPOS.ViewModels
         {
             if (SelectedTransaction == null)
             {
-                MessageBox.Show("Please select a transaction to delete", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please select a transaction to delete", "Validation Error");
                 return;
             }
 
-            var result = MessageBox.Show($"Are you sure you want to delete this transaction?",
-                "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            var result = Views.ModernConfirmDialog.Show($"Are you sure you want to delete this transaction?", "Confirm Delete", "حذف", "إلغاء", Views.ConfirmDialogKind.Danger);
 
-            if (result == MessageBoxResult.Yes)
+            if (result)
             {
                 var success = await _cashTransactionService.DeleteCashTransactionAsync(SelectedTransaction.Id);
                 if (success)
                 {
-                    MessageBox.Show("Transaction deleted successfully", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                    NotificationService.ShowSuccess("Transaction deleted successfully", "Success");
                     await LoadTransactionsAsync();
                     await LoadSummaryAsync();
                     // Notify statistics view to reload after deletion
@@ -161,7 +160,7 @@ namespace ElectricalPOS.ViewModels
                 }
                 else
                 {
-                    MessageBox.Show("Failed to delete transaction", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    NotificationService.ShowError("Failed to delete transaction", "Error");
                 }
             }
         }

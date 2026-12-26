@@ -78,8 +78,7 @@ namespace ElectricalPOS.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"تعذّر تحميل الفواتير: {ex.Message}", "خطأ في تحميل الفواتير",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError($"تعذّر تحميل الفواتير: {ex.Message}", "خطأ في تحميل الفواتير");
             }
             finally
             {
@@ -107,8 +106,7 @@ namespace ElectricalPOS.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"تعذّر تحميل صفحة الفواتير: {ex.Message}", "خطأ في تحميل الفواتير",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError($"تعذّر تحميل صفحة الفواتير: {ex.Message}", "خطأ في تحميل الفواتير");
             }
             finally
             {
@@ -139,8 +137,7 @@ namespace ElectricalPOS.ViewModels
                 }
                 else
                 {
-                    MessageBox.Show("لم يتم العثور على فاتورة بهذا الرقم", "بحث الفواتير", 
-                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    NotificationService.ShowSuccess("لم يتم العثور على فاتورة بهذا الرقم", "بحث الفواتير");
                     PaginatedSales.Clear();
                     TotalInvoices = 0;
                     TotalPages = 1;
@@ -164,19 +161,19 @@ namespace ElectricalPOS.ViewModels
         {
             if (SelectedInvoice == null)
             {
-                MessageBox.Show("يرجى اختيار فاتورة أولاً.", "تسجيل دفعة", MessageBoxButton.OK, MessageBoxImage.Information);
+                NotificationService.ShowInfo("يرجى اختيار فاتورة أولاً.", "تسجيل دفعة");
                 return;
             }
             if (_currentUser == null)
             {
-                MessageBox.Show("تعذر تحديد المستخدم المحاسب.", "تسجيل دفعة", MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError("تعذر تحديد المستخدم المحاسب.", "تسجيل دفعة");
                 return;
             }
 
             var parsed = Enum.TryParse<CurrencyCode>(PaymentCurrency, true, out var currency);
             if (!parsed)
             {
-                MessageBox.Show("عملة الدفع غير صالحة.", "خطأ", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("عملة الدفع غير صالحة.", "خطأ");
                 return;
             }
 
@@ -187,8 +184,10 @@ namespace ElectricalPOS.ViewModels
                 currency,
                 PaymentMethod);
 
-            MessageBox.Show(result.Message, result.Success ? "نجاح" : "خطأ",
-                MessageBoxButton.OK, result.Success ? MessageBoxImage.Information : MessageBoxImage.Error);
+            if (result.Success)
+                NotificationService.ShowSuccess(result.Message, "تم تسجيل الدفعة");
+            else
+                NotificationService.ShowError(result.Message, "خطأ");
 
             if (result.Success)
             {
@@ -264,7 +263,7 @@ namespace ElectricalPOS.ViewModels
                 var fullSale = await _invoiceService.GetSaleByIdAsync(sale.Id);
                 if (fullSale == null)
                 {
-                    MessageBox.Show("تعذّر تحميل بيانات الفاتورة.", "طباعة", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    NotificationService.ShowInfo("تعذّر تحميل بيانات الفاتورة.", "طباعة");
                     return;
                 }
 
@@ -273,8 +272,7 @@ namespace ElectricalPOS.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"خطأ في الطباعة: {ex.Message}", "طباعة الفاتورة",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError($"خطأ في الطباعة: {ex.Message}", "طباعة الفاتورة");
             }
             finally
             {
@@ -312,32 +310,32 @@ namespace ElectricalPOS.ViewModels
             var target = sale ?? SelectedInvoice;
             if (target == null)
             {
-                MessageBox.Show("يرجى اختيار فاتورة من القائمة أولاً.", "استرجاع فاتورة",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                NotificationService.ShowInfo("يرجى اختيار فاتورة من القائمة أولاً.", "استرجاع فاتورة");
                 return;
             }
 
-            var confirm = MessageBox.Show(
+            var confirm = Views.ModernConfirmDialog.Show(
                 $"سيتم التراجع الكامل عن عملية البيع للفاتورة رقم {target.InvoiceNumber} بمبلغ {target.TotalAmount:N2}.\n\n" +
                 "• إرجاع كميات المنتجات إلى المخزون وتسجيل حركة مخزون\n" +
                 "• حذف قيد الإيراد المرتبط من الصندوق (نفس مبلغ الفاتورة)\n" +
                 "• حذف سجل الفاتورة من المبيعات بحيث تُحدَّث الإحصائيات (المبيعات والربح ورصيد النقد وقيمة المخزون)\n\n" +
                 "لا يمكن التراجع عن هذا الإجراء. هل تريد المتابعة؟",
                 "تأكيد استرجاع الفاتورة",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning,
-                MessageBoxResult.No,
-                MessageBoxOptions.RightAlign | MessageBoxOptions.RtlReading);
+                "تأكيد الاسترجاع",
+                "إلغاء",
+                Views.ConfirmDialogKind.Danger);
 
-            if (confirm != MessageBoxResult.Yes)
+            if (!confirm)
                 return;
 
             IsLoading = true;
             try
             {
                 var (success, message) = await _invoiceService.ReverseSaleAsync(target.Id);
-                MessageBox.Show(message, success ? "تم الاسترجاع" : "تعذر الاسترجاع",
-                    MessageBoxButton.OK, success ? MessageBoxImage.Information : MessageBoxImage.Warning);
+                if (success)
+                    NotificationService.ShowSuccess(message, "تم الاسترجاع");
+                else
+                    NotificationService.ShowWarning(message, "تعذر الاسترجاع");
 
                 if (success)
                 {

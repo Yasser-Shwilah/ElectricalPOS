@@ -11,20 +11,28 @@
 
     <Grid>
         <!-- Loading Overlay -->
-        <Grid Panel.ZIndex="100" 
+        <Grid Panel.ZIndex="100"
               Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}"
-              Background="#80FFFFFF">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                <ProgressBar Style="{StaticResource MaterialDesignCircularProgressBar}"
-                             Value="0"
-                             IsIndeterminate="True"
-                             Width="50" Height="50"/>
-                <TextBlock Text="جاري تحميل الإحصائيات..."
-                           Margin="0,15,0,0"
-                           HorizontalAlignment="Center"
-                           FontSize="14"
-                           Foreground="{DynamicResource MaterialDesignBody}"/>
-            </StackPanel>
+              Background="#90090E1A">
+            <Border Background="{DynamicResource CardBackgroundBrush}"
+                    CornerRadius="16"
+                    Padding="28,24"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Effect="{StaticResource ElevatedCardShadow}">
+                <StackPanel HorizontalAlignment="Center">
+                    <ProgressBar Style="{StaticResource MaterialDesignCircularProgressBar}"
+                                 Value="0"
+                                 IsIndeterminate="True"
+                                 Width="44" Height="44"/>
+                    <TextBlock Text="جارٍ تحميل الإحصائيات..."
+                               Margin="0,14,0,0"
+                               HorizontalAlignment="Center"
+                               FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                </StackPanel>
+            </Border>
         </Grid>
 
         <!-- WebView2 for Apache ECharts -->

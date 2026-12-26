@@ -44,8 +44,7 @@ namespace ElectricalPOS.ViewModels
         {
             if (string.IsNullOrWhiteSpace(Name))
             {
-                MessageBox.Show("Please enter category name", "Validation Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please enter category name", "Validation Error");
                 return;
             }
 
@@ -54,15 +53,13 @@ namespace ElectricalPOS.ViewModels
             var success = await _categoryService.AddCategoryAsync(category);
             if (success)
             {
-                MessageBox.Show("Category added successfully", "Success", 
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                NotificationService.ShowSuccess("Category added successfully", "Success");
                 ClearForm();
                 await LoadCategoriesAsync();
             }
             else
             {
-                MessageBox.Show("Failed to add category", "Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError("Failed to add category", "Error");
             }
         }
 
@@ -71,8 +68,7 @@ namespace ElectricalPOS.ViewModels
         {
             if (SelectedCategory == null || string.IsNullOrWhiteSpace(Name))
             {
-                MessageBox.Show("Please fill all required fields", "Validation Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please fill all required fields", "Validation Error");
                 return;
             }
 
@@ -81,15 +77,13 @@ namespace ElectricalPOS.ViewModels
             var success = await _categoryService.UpdateCategoryAsync(SelectedCategory);
             if (success)
             {
-                MessageBox.Show("Category updated successfully", "Success", 
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                NotificationService.ShowSuccess("Category updated successfully", "Success");
                 ClearForm();
                 await LoadCategoriesAsync();
             }
             else
             {
-                MessageBox.Show("Failed to update category", "Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError("Failed to update category", "Error");
             }
         }
 
@@ -98,28 +92,24 @@ namespace ElectricalPOS.ViewModels
         {
             if (SelectedCategory == null)
             {
-                MessageBox.Show("Please select a category to delete", "Validation Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotificationService.ShowWarning("Please select a category to delete", "Validation Error");
                 return;
             }
 
-            var result = MessageBox.Show($"Are you sure you want to delete category '{SelectedCategory.Name}'?", 
-                "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            var result = Views.ModernConfirmDialog.Show($"Are you sure you want to delete category '{SelectedCategory.Name}'?", "Confirm Delete", "حذف", "إلغاء", Views.ConfirmDialogKind.Danger);
 
-            if (result == MessageBoxResult.Yes)
+            if (result)
             {
                 var success = await _categoryService.DeleteCategoryAsync(SelectedCategory.Id);
                 if (success)
                 {
-                    MessageBox.Show("Category deleted successfully", "Success", 
-                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    NotificationService.ShowSuccess("Category deleted successfully", "Success");
                     ClearForm();
                     await LoadCategoriesAsync();
                 }
                 else
                 {
-                    MessageBox.Show("Failed to delete category. It may be in use by products.", "Error", 
-                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    NotificationService.ShowError("Failed to delete category. It may be in use by products.", "Error");
                 }
             }
         }

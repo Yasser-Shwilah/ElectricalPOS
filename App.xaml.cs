@@ -1,4 +1,4 @@
-﻿using ElectricalPOS.Utilities;
+using ElectricalPOS.Utilities;
 using ElectricalPOS.ViewModels;
 using System.Windows;
 using System.Windows.Controls;
@@ -18,6 +18,10 @@ namespace ElectricalPOS
 
             // Register converters for XAML
             RegisterConverters();
+
+            // Load saved UI preferences and apply Executive FinTech theme tokens
+            var prefs = Services.UserPreferencesService.Load();
+            Services.ThemeService.ApplyTheme(prefs.IsDarkMode);
 
             // Set default culture for currency formatting
             System.Globalization.CultureInfo.DefaultThreadCurrentCulture = new System.Globalization.CultureInfo("ar-SY");

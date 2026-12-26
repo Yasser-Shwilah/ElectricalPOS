@@ -14,7 +14,7 @@
 
             <StackPanel Grid.Row="0" Margin="0,0,0,15">
                 <TextBlock Text="إدارة أسعار الصرف" Style="{StaticResource ArabicHeaderStyle}" FontSize="26"/>
-                <TextBlock Text="سعر الدولار مقابل الليرة السورية وحركة التغييرات" Style="{StaticResource ArabicTextStyle}" Foreground="#757575"/>
+                <TextBlock Text="سعر الدولار مقابل الليرة السورية وحركة التغييرات" Style="{StaticResource ArabicTextStyle}" Foreground="{DynamicResource TextSecondaryBrush}"/>
             </StackPanel>
 
             <Grid Grid.Row="1">
@@ -28,13 +28,13 @@
                     <StackPanel>
                         <TextBlock Text="السعر النشط" Style="{StaticResource ArabicSubHeaderStyle}"/>
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <TextBlock Text="1 USD" FontSize="16" FontWeight="SemiBold" Foreground="#1976D2"/>
+                            <TextBlock Text="1 USD" FontSize="16" FontWeight="SemiBold" Foreground="#4F46E5"/>
                             <TextBlock Text=" = " FontSize="16" Margin="8,0"/>
-                            <TextBlock Text="{Binding ActiveRate.USDToSYP, StringFormat=N2}" FontSize="24" FontWeight="Bold" Foreground="#388E3C"/>
+                            <TextBlock Text="{Binding ActiveRate.USDToSYP, StringFormat=N2}" FontSize="24" FontWeight="Bold" Foreground="#059669"/>
                             <TextBlock Text=" ل.س" FontSize="16" Margin="8,8,0,0"/>
                         </StackPanel>
-                        <TextBlock Text="{Binding ActiveRate.EffectiveAt, StringFormat='آخر تحديث: {0:yyyy/MM/dd HH:mm}'}" Margin="0,10,0,0" Foreground="#757575"/>
-                        <TextBlock Text="{Binding ActiveRate.CreatedBy.Username, StringFormat='بواسطة: {0}'}" Foreground="#757575"/>
+                        <TextBlock Text="{Binding ActiveRate.EffectiveAt, StringFormat='آخر تحديث: {0:yyyy/MM/dd HH:mm}'}" Margin="0,10,0,0" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <TextBlock Text="{Binding ActiveRate.CreatedBy.Username, StringFormat='بواسطة: {0}'}" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     </StackPanel>
                 </materialDesign:Card>
 

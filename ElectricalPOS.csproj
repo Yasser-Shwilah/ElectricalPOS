@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -30,6 +30,7 @@
     <None Include="Web\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <Resource Include="Fonts\*.ttf" />
     <!-- Exclude legacy/partial migration artifacts that break build -->
     <Compile Remove="Data\Migrations\**\*.cs" />
   </ItemGroup>

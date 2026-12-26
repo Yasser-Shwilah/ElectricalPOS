@@ -150,7 +150,7 @@ namespace ElectricalPOS.ViewModels
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Error loading statistics: {ex.Message}");
-                MessageBox.Show($"حدث خطأ في تحميل الإحصائيات: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+                NotificationService.ShowError($"حدث خطأ في تحميل الإحصائيات: {ex.Message}", "خطأ");
             }
             finally
             {
