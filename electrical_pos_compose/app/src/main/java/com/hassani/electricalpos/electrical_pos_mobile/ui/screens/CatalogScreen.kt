@@ -1,0 +1,386 @@
+package com.hassani.electricalpos.electrical_pos_mobile.ui.screens
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.hassani.electricalpos.electrical_pos_mobile.core.PosFormatters
+import com.hassani.electricalpos.electrical_pos_mobile.data.PosAppState
+import com.hassani.electricalpos.electrical_pos_mobile.data.ProductModel
+import com.hassani.electricalpos.electrical_pos_mobile.theme.LocalPosSemanticColors
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassCategoryChip
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassIconBadge
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassStatusPill
+import io.github.neoruaa.glasmio.core.GlasmioTheme
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.icons.SfIcon
+import io.github.neoruaa.glasmio.scaffold.GlasmioContentUnavailableConfiguration
+import io.github.neoruaa.glasmio.scaffold.GlasmioContentUnavailableView
+import io.github.neoruaa.glasmio.scaffold.GlasmioPinnedListPage
+import io.github.neoruaa.glasmio.ui.GlasmioBottomSheet
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
+import io.github.neoruaa.glasmio.ui.GlasmioIconButton
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
+import io.github.neoruaa.glasmio.ui.GlasmioSearchBar
+import io.github.neoruaa.glasmio.ui.GlasmioSheetTopToolbar
+import io.github.neoruaa.glasmio.ui.GlasmioStepper
+import kotlinx.coroutines.launch
+
+@Composable
+fun CatalogScreen(
+    state: PosAppState,
+    listState: LazyListState,
+    bottomPadding: Dp,
+    initialSearchActive: Boolean = false,
+    onSearchConsumed: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    val colors = GlasmioTheme.colors
+    val semantic = LocalPosSemanticColors.current
+
+    var query by remember { mutableStateOf(TextFieldValue()) }
+    var searchActive by remember { mutableStateOf(false) }
+    var selectedCategoryId by remember { mutableIntStateOf(0) }
+    var stockFilter by remember { mutableIntStateOf(0) } // 0=All, 1=Low, 2=Out
+    var auditProduct by remember { mutableStateOf<ProductModel?>(null) }
+
+    if (initialSearchActive && !searchActive) {
+        searchActive = true
+        onSearchConsumed()
+    }
+
+    val filtered = remember(state.products.toList(), query.text, selectedCategoryId, stockFilter) {
+        val q = query.text.trim().lowercase()
+        state.products.filter { p ->
+            val catOk = selectedCategoryId == 0 || p.categoryId == selectedCategoryId
+            val stockOk = when (stockFilter) {
+                1 -> p.isLowStock
+                2 -> p.isOutOfStock
+                else -> true
+            }
+            val queryOk = q.isEmpty() ||
+                p.name.lowercase().contains(q) ||
+                (p.modelNumber?.lowercase()?.contains(q) == true) ||
+                p.categoryName.lowercase().contains(q)
+            catOk && stockOk && queryOk
+        }
+    }
+
+    GlasmioPinnedListPage(
+        title = "المنتجات والمخزون",
+        subtitle = "${filtered.size} صنف • ${state.lowStockProductsCount} تنبيه مخزون",
+        listState = listState,
+        bottomPadding = bottomPadding,
+        backgroundColor = Color.Transparent,
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = modifier.fillMaxSize(),
+    ) {
+        item {
+            GlasmioSearchBar(
+                query = query,
+                onQueryChange = { query = it },
+                active = searchActive,
+                onActiveChange = { searchActive = it },
+                onClose = {
+                    query = TextFieldValue()
+                    searchActive = false
+                },
+                placeholder = "ابحث بالاسم أو رقم الموديل...",
+                closeContentDescription = "إغلاق البحث",
+            )
+        }
+
+        // Category pills
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                GlassCategoryChip(
+                    label = "الكل",
+                    selected = selectedCategoryId == 0,
+                    onClick = { selectedCategoryId = 0 },
+                )
+                state.categories.forEach { cat ->
+                    GlassCategoryChip(
+                        label = cat.name,
+                        selected = selectedCategoryId == cat.id,
+                        onClick = { selectedCategoryId = cat.id },
+                    )
+                }
+            }
+        }
+
+        // Stock status quick filter pills
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GlassCategoryChip(
+                    label = "كل الحالات",
+                    selected = stockFilter == 0,
+                    onClick = { stockFilter = 0 },
+                )
+                GlassCategoryChip(
+                    label = "مخزون منخفض",
+                    selected = stockFilter == 1,
+                    onClick = { stockFilter = 1 },
+                )
+                GlassCategoryChip(
+                    label = "نافد",
+                    selected = stockFilter == 2,
+                    onClick = { stockFilter = 2 },
+                )
+            }
+        }
+
+        if (filtered.isEmpty()) {
+            item {
+                GlasmioContentUnavailableView(
+                    GlasmioContentUnavailableConfiguration.search(
+                        text = "لا توجد منتجات مطابقة",
+                        secondaryText = "جرّب تغيير البحث أو التصنيف المختار.",
+                    ),
+                    modifier = Modifier.padding(vertical = 48.dp),
+                )
+            }
+        } else {
+            item {
+                GlasmioGroupedList {
+                    filtered.forEachIndexed { idx, product ->
+                        val statusTint = when {
+                            product.isOutOfStock -> semantic.danger
+                            product.isLowStock -> semantic.warning
+                            else -> semantic.success
+                        }
+                        val statusBg = when {
+                            product.isOutOfStock -> semantic.dangerSoft
+                            product.isLowStock -> semantic.warningSoft
+                            else -> semantic.successSoft
+                        }
+                        GlasmioListRow(
+                            titleContent = {
+                                Column {
+                                    Text(
+                                        text = product.name,
+                                        style = GlasmioTheme.typography.titleSmall.copy(
+                                            color = colors.content,
+                                            fontWeight = FontWeight.SemiBold,
+                                        ),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Spacer(Modifier.height(3.dp))
+                                    Text(
+                                        text = listOfNotNull(product.categoryName, product.modelNumber).joinToString(" • "),
+                                        style = GlasmioTheme.typography.bodySmall.copy(color = colors.secondaryContent),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Spacer(Modifier.height(5.dp))
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = PosFormatters.usd(product.salePrice),
+                                            style = semantic.tabularStyle.copy(
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = semantic.accent,
+                                            ),
+                                        )
+                                        Text(
+                                            text = PosFormatters.syp(product.salePrice * state.exchangeRate),
+                                            style = semantic.tabularStyle.copy(
+                                                fontSize = 11.sp,
+                                                color = colors.tertiaryContent,
+                                            ),
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
+                            },
+                            leading = {
+                                GlassIconBadge(
+                                    systemName = PosFormatters.categorySymbol(product.categoryName),
+                                    tint = statusTint,
+                                    background = statusBg,
+                                    sizeDp = 40,
+                                )
+                            },
+                            trailing = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    GlassStatusPill(
+                                        text = if (product.isOutOfStock) "نافد" else "${product.quantity}",
+                                        tint = statusTint,
+                                        background = statusBg,
+                                    )
+                                    if (product.quantity > 0) {
+                                        GlasmioIconButton(
+                                            onClick = { state.addToCart(product) },
+                                            size = 34.dp,
+                                        ) {
+                                            SfIcon(
+                                                systemName = "plus",
+                                                contentDescription = "إضافة للسلة",
+                                                tint = semantic.accent,
+                                                size = 16.dp,
+                                            )
+                                        }
+                                    }
+                                }
+                            },
+                            showTopSeparator = idx > 0,
+                            showDisclosure = false,
+                            onClick = { auditProduct = product },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    StockAuditSheet(
+        product = auditProduct,
+        state = state,
+        onDismiss = { auditProduct = null },
+    )
+}
+
+@Composable
+private fun StockAuditSheet(
+    product: ProductModel?,
+    state: PosAppState,
+    onDismiss: () -> Unit,
+) {
+    val colors = GlasmioTheme.colors
+    val semantic = LocalPosSemanticColors.current
+    val scope = rememberCoroutineScope()
+    var qty by remember(product?.id) { mutableIntStateOf(product?.quantity ?: 0) }
+    var saving by remember { mutableStateOf(false) }
+
+    GlasmioBottomSheet(
+        visible = product != null,
+        onDismissRequest = onDismiss,
+        fitContent = true,
+        topBar = { GlasmioSheetTopToolbar(title = "جرد وتعديل الكمية") },
+    ) {
+        product?.let { p ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Column {
+                    Text(
+                        text = p.name,
+                        style = GlasmioTheme.typography.titleMedium.copy(
+                            color = colors.content,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "${p.categoryName}  •  سعر البيع: ${PosFormatters.usd(p.salePrice)} (${PosFormatters.syp(p.salePrice * state.exchangeRate)})",
+                        style = semantic.tabularStyle.copy(fontSize = 12.5.sp, color = colors.secondaryContent),
+                    )
+                }
+
+                GlasmioGroupedList {
+                    GlasmioListRow(
+                        title = "الكمية الفعلية في المستودع",
+                        subtitle = "$qty قطعة",
+                        showTopSeparator = false,
+                        adjustment = {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "المسجّلة حالياً: ${p.quantity}",
+                                    style = semantic.tabularStyle.copy(fontSize = 13.sp, color = colors.secondaryContent),
+                                )
+                                GlasmioStepper(
+                                    value = qty,
+                                    onValueChange = { qty = it },
+                                    range = 0..9999,
+                                    decreaseContentDescription = "إنقاص الكمية",
+                                    increaseContentDescription = "زيادة الكمية",
+                                )
+                            }
+                        },
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    GlasmioButton(
+                        onClick = {
+                            state.addToCart(p)
+                            onDismiss()
+                        },
+                        modifier = Modifier.weight(1f),
+                        size = GlasmioButtonSize.Medium,
+                        enabled = p.quantity > 0,
+                    ) {
+                        SfIcon("cart.badge.plus", null, tint = colors.content, size = 16.dp)
+                        Spacer(Modifier.width(6.dp))
+                        Text("إضافة للسلة")
+                    }
+                    GlasmioButton(
+                        onClick = {
+                            scope.launch {
+                                saving = true
+                                val ok = state.adjustProductStock(p.id, qty)
+                                saving = false
+                                if (ok) onDismiss()
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        size = GlasmioButtonSize.Medium,
+                        emphasis = GlassEmphasis.Prominent,
+                        enabled = !saving,
+                    ) {
+                        Text(if (saving) "جارٍ الحفظ..." else "حفظ الجرد")
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+    }
+}

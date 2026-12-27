@@ -1,0 +1,132 @@
+name: Build & Release Android Glasmio APK
+
+on:
+  push:
+    tags:
+      - 'glasmio-v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag name'
+        required: false
+        default: 'glasmio-v3.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-glasmio-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK 37.1
+        run: |
+          set -euo pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null
+
+      - name: Resolve version metadata from tag
+        id: ver
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          CLEAN="${TAG#glasmio-v}"
+          if [[ "$CLEAN" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            MAJOR="${BASH_REMATCH[1]}"
+            MINOR="${BASH_REMATCH[2]}"
+            PATCH="${BASH_REMATCH[3]}"
+            BUILD_NUMBER=$((MAJOR * 10000 + MINOR * 100 + PATCH))
+            VERSION_NAME="$CLEAN"
+          else
+            VERSION_NAME="3.0.0"
+            BUILD_NUMBER=$((30000 + GITHUB_RUN_NUMBER))
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "Resolved $TAG -> versionName=$VERSION_NAME, versionCode=$BUILD_NUMBER"
+
+      - name: Configure permanent release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Missing Android release signing secrets."
+            exit 1
+          fi
+          KEYSTORE_PATH="$GITHUB_WORKSPACE/electrical_pos_compose/release-keystore.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          cat > "$GITHUB_WORKSPACE/electrical_pos_compose/key.properties" <<EOF
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=$KEYSTORE_PATH
+          EOF
+          chmod 600 "$GITHUB_WORKSPACE/electrical_pos_compose/key.properties"
+
+      - name: Run tests & build signed Glasmio Release APK
+        working-directory: electrical_pos_compose
+        env:
+          REQUIRE_RELEASE_SIGNING: "true"
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease \
+            -PappVersionName="${{ steps.ver.outputs.version_name }}" \
+            -PappVersionCode="${{ steps.ver.outputs.build_number }}"
+
+      - name: Verify APK signature and prepare asset
+        id: meta
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.ver.outputs.tag }}"
+          OUT="ElectricalPOS-Glasmio-${TAG}.apk"
+          cp electrical_pos_compose/app/build/outputs/apk/release/app-release.apk "$OUT"
+
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          VERIFY_OUT="$("$APKSIGNER" verify --verbose --print-certs "$OUT")"
+          echo "$VERIFY_OUT"
+          if echo "$VERIFY_OUT" | grep -q "CN=Android Debug"; then
+            echo "::error::APK is still signed with Android Debug key! Aborting."
+            exit 1
+          fi
+          CERT_SHA256="$(echo "$VERIFY_OUT" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2; exit}')"
+          echo "asset=$OUT" >> "$GITHUB_OUTPUT"
+          echo "cert_sha256=$CERT_SHA256" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: ElectricalPOS Android ${{ steps.ver.outputs.tag }} (Official Glasmio 0.1.7)
+          body: |
+            النسخة الرسمية الأصلية من تطبيق الأندرويد **مركز الحاج حساني POS** مبنية بالكامل بـ **Kotlin + Jetpack Compose + مكتبات Glasmio `0.1.7` الرسمية**.
+
+            ### تفاصيل البناء والتوقيع
+            - **الإصدار:** `${{ steps.ver.outputs.version_name }}` (`versionCode: ${{ steps.ver.outputs.build_number }}`)
+            - **الحد الأدنى للنظام:** Android 12 (`API 31`) • انكسار `AGSL` الكامل على Android 13+ (`API 33+`)
+            - **توقيع رسمي ثابت (نفس شهادة `v2.1.0`):** SHA-256 `${{ steps.meta.outputs.cert_sha256 }}`
+            - **التحديث:** يُثبّت مباشرة فوق `v2.1.0` **كـ Update بدون حذف التطبيق**.
+
+            ### أبرز المزايا الجديدة
+            - **مكتبات Glasmio `0.1.7` الفعلية:** `GlasmioTheme`، `GlasmioBackdropHost`، `GlassSurface`، `GlasmioNavigationBarWithTrailingItem` (شريط عائم مع زر بحث منفصل بتقنية CASDF Morphing)، `GlasmioPinnedListPage`، `GlasmioBottomSheet`، `GlasmioAlertDialog`، `GlasmioSegmentedControl`، `GlasmioStepper`، `GlasmioSearchBar`، و`glasmio-preference`.
+            - **مظهر Dark Liquid Glass افتراضي** مع التبديل الفوري إلى الوضع الفاتح وتقليل الشفافية وشريط نعومة انتشار الزجاج.
+            - **اللوغو الرسمي لمركز الحاج حساني:** أيقونة التطبيق الرسمية + شعار شفاف مزدوج (أبيض جليدي للداكن وكحلي للفاتح) داخل شاشة الدخول ولوحة التحكم والحساب.
+            - **تكامل كامل مع `ElectricalPOS.Api`:** الدخول، المؤشرات والرسوم البيانية الـ 3، المنتجات والجرد، نقطة البيع (`USD/SYP`)، الفواتير، العملاء، الموردين، **الصندوق والحركات المالية**، بالإضافة لوضع التجربة (Demo).
+          files: ${{ steps.meta.outputs.asset }}
+          make_latest: true
+
+      - name: Clean up signing files
+        if: always()
+        run: rm -f electrical_pos_compose/release-keystore.jks electrical_pos_compose/key.properties
