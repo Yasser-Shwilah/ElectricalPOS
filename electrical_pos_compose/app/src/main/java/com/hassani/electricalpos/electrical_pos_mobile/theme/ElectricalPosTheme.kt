@@ -1,8 +1,6 @@
 package com.hassani.electricalpos.electrical_pos_mobile.theme
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -19,13 +17,18 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -79,9 +82,9 @@ fun posSemanticColors(isDark: Boolean): PosSemanticColors = if (isDark) {
         warningSoft = Color(0x24FBBF24),
         danger = Color(0xFFFF6B6B),
         dangerSoft = Color(0x26FF6B6B),
-        canvasTop = Color(0xFF0A0D12),
-        canvasMid = Color(0xFF0F141C),
-        canvasBottom = Color(0xFF090B0F),
+        canvasTop = Color(0xFF0A0D14),
+        canvasMid = Color(0xFF101521),
+        canvasBottom = Color(0xFF090C12),
         chartPalette = listOf(
             Color(0xFF4EA1FF),
             Color(0xFF34D399),
@@ -92,22 +95,23 @@ fun posSemanticColors(isDark: Boolean): PosSemanticColors = if (isDark) {
         tabularStyle = TextStyle(
             fontFamily = CairoFontFamily,
             fontFeatureSettings = "tnum",
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
         ),
     )
 } else {
     PosSemanticColors(
         isDark = false,
         accent = Color(0xFF0066D6),
-        accentSoft = Color(0x180066D6),
+        accentSoft = Color(0x1A0066D6),
         success = Color(0xFF059669),
-        successSoft = Color(0x18059669),
+        successSoft = Color(0x1A059669),
         warning = Color(0xFFD97706),
-        warningSoft = Color(0x1CD97706),
+        warningSoft = Color(0x1ED97706),
         danger = Color(0xFFDC2626),
-        dangerSoft = Color(0x18DC2626),
-        canvasTop = Color(0xFFF2F5FA),
-        canvasMid = Color(0xFFE9EEF5),
-        canvasBottom = Color(0xFFF4F6F9),
+        dangerSoft = Color(0x1ADC2626),
+        canvasTop = Color(0xFFEEF2F8),
+        canvasMid = Color(0xFFE3EAF4),
+        canvasBottom = Color(0xFFEDF1F7),
         chartPalette = listOf(
             Color(0xFF0066D6),
             Color(0xFF059669),
@@ -118,26 +122,41 @@ fun posSemanticColors(isDark: Boolean): PosSemanticColors = if (isDark) {
         tabularStyle = TextStyle(
             fontFamily = CairoFontFamily,
             fontFeatureSettings = "tnum",
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
         ),
     )
 }
 
+private val arabicLineHeightStyle = LineHeightStyle(
+    alignment = LineHeightStyle.Alignment.Center,
+    trim = LineHeightStyle.Trim.None,
+)
+
+private fun cairoStyle(weight: FontWeight, sizeSp: Int, lineSp: Int): TextStyle = TextStyle(
+    fontFamily = CairoFontFamily,
+    fontWeight = weight,
+    fontSize = sizeSp.sp,
+    lineHeight = lineSp.sp,
+    lineHeightStyle = arabicLineHeightStyle,
+    platformStyle = PlatformTextStyle(includeFontPadding = false),
+)
+
 fun electricalPosTypography(): Typography = Typography(
-    displayLarge = TextStyle(fontFamily = CairoFontFamily, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 42.sp),
-    displayMedium = TextStyle(fontFamily = CairoFontFamily, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 36.sp),
-    displaySmall = TextStyle(fontFamily = CairoFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 32.sp),
-    headlineLarge = TextStyle(fontFamily = CairoFontFamily, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 34.sp),
-    headlineMedium = TextStyle(fontFamily = CairoFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 29.sp),
-    headlineSmall = TextStyle(fontFamily = CairoFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, lineHeight = 26.sp),
-    titleLarge = TextStyle(fontFamily = CairoFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 25.sp),
-    titleMedium = TextStyle(fontFamily = CairoFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 23.sp),
-    titleSmall = TextStyle(fontFamily = CairoFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
-    bodyLarge = TextStyle(fontFamily = CairoFontFamily, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontFamily = CairoFontFamily, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 21.sp),
-    bodySmall = TextStyle(fontFamily = CairoFontFamily, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 18.sp),
-    labelLarge = TextStyle(fontFamily = CairoFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
-    labelMedium = TextStyle(fontFamily = CairoFontFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 17.sp),
-    labelSmall = TextStyle(fontFamily = CairoFontFamily, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 15.sp),
+    displayLarge = cairoStyle(FontWeight.Bold, 34, 44),
+    displayMedium = cairoStyle(FontWeight.Bold, 28, 38),
+    displaySmall = cairoStyle(FontWeight.SemiBold, 24, 34),
+    headlineLarge = cairoStyle(FontWeight.Bold, 26, 36),
+    headlineMedium = cairoStyle(FontWeight.SemiBold, 22, 31),
+    headlineSmall = cairoStyle(FontWeight.SemiBold, 19, 28),
+    titleLarge = cairoStyle(FontWeight.Bold, 18, 26),
+    titleMedium = cairoStyle(FontWeight.SemiBold, 16, 24),
+    titleSmall = cairoStyle(FontWeight.SemiBold, 14, 21),
+    bodyLarge = cairoStyle(FontWeight.Medium, 16, 24),
+    bodyMedium = cairoStyle(FontWeight.Normal, 14, 22),
+    bodySmall = cairoStyle(FontWeight.Normal, 12, 19),
+    labelLarge = cairoStyle(FontWeight.SemiBold, 14, 20),
+    labelMedium = cairoStyle(FontWeight.Medium, 12, 18),
+    labelSmall = cairoStyle(FontWeight.Medium, 11, 16),
 )
 
 @Composable
@@ -153,14 +172,14 @@ fun ElectricalPosGlasmioTheme(
         glasmioColorScheme(isDark).copy(
             primary = semantic.accent,
             secondary = semantic.accent,
-            background = if (isDark) semantic.canvasTop else semantic.canvasTop,
+            background = semantic.canvasTop,
             surface = if (isDark) Color(0xFF141820) else Color.White,
         )
     }
     val glassColors = remember(isDark, semantic.accent) {
         defaultGlassColors(isDark, semantic.accent).copy(
-            groupedBackground = if (isDark) Color(0xFF0A0D12) else Color(0xFFF1F4F8),
-            elevatedBackground = if (isDark) Color(0xFF171B22) else Color.White,
+            groupedBackground = if (isDark) Color(0xFF0A0D14) else Color(0xFFEEF2F8),
+            elevatedBackground = if (isDark) Color(0xFF171C26) else Color.White,
         )
     }
     val typography = remember { electricalPosTypography() }
@@ -188,8 +207,11 @@ fun ElectricalPosGlasmioTheme(
 }
 
 /**
- * Refined monochrome ambient backdrop inspired by Glasmio's Liquid Glass demos.
- * Uses drawWithCache so radial gradient brushes are allocated only once per viewport size.
+ * Sculpted satin-ribbon monochrome wallpaper inspired by Glasmio's official iOS 27 demo.
+ * Provides crisp luminous contours and soft cool-slate curves so real AGSL Liquid Glass
+ * surfaces (navigation bar, search button, top toolbar circles, hero card, menus, sheets)
+ * display authentic optical refraction and specular edge bends.
+ * Cached once per screen size via drawWithCache for locked 120fps performance.
  */
 @Composable
 fun LiquidGlassAmbientBackdrop(modifier: Modifier = Modifier) {
@@ -201,47 +223,112 @@ fun LiquidGlassAmbientBackdrop(modifier: Modifier = Modifier) {
             .drawWithCache {
                 val w = size.width
                 val h = size.height
-                val baseBrush = Brush.verticalGradient(
-                    colors = listOf(semantic.canvasTop, semantic.canvasMid, semantic.canvasBottom),
-                )
-                val topCenter = Offset(w * 0.85f, h * 0.10f)
-                val topRadius = w * 0.95f
-                val topBrush = Brush.radialGradient(
+
+                val baseBrush = Brush.linearGradient(
                     colors = if (isDark) {
-                        listOf(Color(0x382864A8), Color(0x14183A63), Color.Transparent)
+                        listOf(Color(0xFF070A10), Color(0xFF101829), Color(0xFF0A101B))
                     } else {
-                        listOf(Color(0x3360A5FA), Color(0x1493C5FD), Color.Transparent)
+                        listOf(Color(0xFFF3F6FB), Color(0xFFDDE7F5), Color(0xFFEAF0F8))
                     },
-                    center = topCenter,
-                    radius = topRadius,
+                    start = Offset(0f, 0f),
+                    end = Offset(w, h),
                 )
-                val midCenter = Offset(w * 0.12f, h * 0.44f)
-                val midRadius = w * 0.85f
-                val midBrush = Brush.radialGradient(
+
+                val glow1Center = Offset(w * 0.88f, h * 0.14f)
+                val glow1Radius = w * 0.85f
+                val glow1 = Brush.radialGradient(
                     colors = if (isDark) {
-                        listOf(Color(0x28455266), Color(0x0E242D3A), Color.Transparent)
+                        listOf(Color(0x663B82F6), Color(0x281D4ED8), Color.Transparent)
                     } else {
-                        listOf(Color(0x55FFFFFF), Color(0x1ECBD5E1), Color.Transparent)
+                        listOf(Color(0x7060A5FA), Color(0x2693C5FD), Color.Transparent)
                     },
-                    center = midCenter,
-                    radius = midRadius,
+                    center = glow1Center,
+                    radius = glow1Radius,
                 )
-                val bottomCenter = Offset(w * 0.50f, h * 0.93f)
-                val bottomRadius = w * 0.78f
-                val bottomBrush = Brush.radialGradient(
+
+                val glow2Center = Offset(w * 0.14f, h * 0.56f)
+                val glow2Radius = w * 0.78f
+                val glow2 = Brush.radialGradient(
                     colors = if (isDark) {
-                        listOf(Color(0x2A1F4B7A), Color(0x0A10243C), Color.Transparent)
+                        listOf(Color(0x5264748B), Color(0x22334155), Color.Transparent)
                     } else {
-                        listOf(Color(0x280066D6), Color(0x0D60A5FA), Color.Transparent)
+                        listOf(Color(0x90FFFFFF), Color(0x30BFDBFE), Color.Transparent)
                     },
-                    center = bottomCenter,
-                    radius = bottomRadius,
+                    center = glow2Center,
+                    radius = glow2Radius,
                 )
+
+                val glow3Center = Offset(w * 0.62f, h * 0.90f)
+                val glow3Radius = w * 0.72f
+                val glow3 = Brush.radialGradient(
+                    colors = if (isDark) {
+                        listOf(Color(0x552563EB), Color(0x1C1E3A5F), Color.Transparent)
+                    } else {
+                        listOf(Color(0x503B82F6), Color(0x1A60A5FA), Color.Transparent)
+                    },
+                    center = glow3Center,
+                    radius = glow3Radius,
+                )
+
+                // Sculpted curved satin ribbons (refract dramatically along Liquid Glass edges!)
+                val ribbon1 = Path().apply {
+                    moveTo(-w * 0.15f, h * 0.24f)
+                    cubicTo(w * 0.25f, h * 0.08f, w * 0.72f, h * 0.36f, w * 1.18f, h * 0.16f)
+                    lineTo(w * 1.18f, h * 0.36f)
+                    cubicTo(w * 0.70f, h * 0.54f, w * 0.22f, h * 0.24f, -w * 0.15f, h * 0.44f)
+                    close()
+                }
+                val ribbon1Brush = Brush.linearGradient(
+                    colors = if (isDark) {
+                        listOf(Color(0x0AFFFFFF), Color(0x3893C5FD), Color(0x14E2E8F0), Color(0x04FFFFFF))
+                    } else {
+                        listOf(Color(0x15FFFFFF), Color(0x88FFFFFF), Color(0x4593C5FD), Color(0x10FFFFFF))
+                    },
+                    start = Offset(0f, h * 0.12f),
+                    end = Offset(w, h * 0.48f),
+                )
+                val ribbon1Edge = Path().apply {
+                    moveTo(-w * 0.15f, h * 0.24f)
+                    cubicTo(w * 0.25f, h * 0.08f, w * 0.72f, h * 0.36f, w * 1.18f, h * 0.16f)
+                }
+
+                val ribbon2 = Path().apply {
+                    moveTo(-w * 0.18f, h * 0.68f)
+                    cubicTo(w * 0.28f, h * 0.48f, w * 0.70f, h * 0.80f, w * 1.20f, h * 0.58f)
+                    lineTo(w * 1.20f, h * 0.78f)
+                    cubicTo(w * 0.72f, h * 0.96f, w * 0.26f, h * 0.64f, -w * 0.18f, h * 0.86f)
+                    close()
+                }
+                val ribbon2Brush = Brush.linearGradient(
+                    colors = if (isDark) {
+                        listOf(Color(0x08FFFFFF), Color(0x2ECBD5E1), Color(0x2C60A5FA), Color(0x06FFFFFF))
+                    } else {
+                        listOf(Color(0x10FFFFFF), Color(0x78FFFFFF), Color(0x4060A5FA), Color(0x10FFFFFF))
+                    },
+                    start = Offset(0f, h * 0.55f),
+                    end = Offset(w, h * 0.90f),
+                )
+                val ribbon2Edge = Path().apply {
+                    moveTo(-w * 0.18f, h * 0.68f)
+                    cubicTo(w * 0.28f, h * 0.48f, w * 0.70f, h * 0.80f, w * 1.20f, h * 0.58f)
+                }
+
+                val edgeColor = if (isDark) Color(0x48DBEAFE) else Color(0xB8FFFFFF)
+                val edgeStroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
+                val softEdgeColor = if (isDark) Color(0x2493C5FD) else Color(0x663B82F6)
+                val softEdgeStroke = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
+
                 onDrawBehind {
                     drawRect(baseBrush)
-                    drawCircle(topBrush, radius = topRadius, center = topCenter)
-                    drawCircle(midBrush, radius = midRadius, center = midCenter)
-                    drawCircle(bottomBrush, radius = bottomRadius, center = bottomCenter)
+                    drawCircle(glow1, radius = glow1Radius, center = glow1Center)
+                    drawCircle(glow2, radius = glow2Radius, center = glow2Center)
+                    drawCircle(glow3, radius = glow3Radius, center = glow3Center)
+                    drawPath(ribbon1, ribbon1Brush)
+                    drawPath(ribbon1Edge, softEdgeColor, style = softEdgeStroke)
+                    drawPath(ribbon1Edge, edgeColor, style = edgeStroke)
+                    drawPath(ribbon2, ribbon2Brush)
+                    drawPath(ribbon2Edge, softEdgeColor, style = softEdgeStroke)
+                    drawPath(ribbon2Edge, edgeColor, style = edgeStroke)
                 }
             },
     )

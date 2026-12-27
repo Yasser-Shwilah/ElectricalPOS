@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -37,6 +41,7 @@ import com.kyant.capsule.ContinuousRoundedRectangle
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlassEmphasis
 import io.github.neoruaa.glasmio.glass.GlassSurface
+import io.github.neoruaa.glasmio.glass.GlasmioToolbarActionStyle
 import io.github.neoruaa.glasmio.icons.SfIcon
 import io.github.neoruaa.glasmio.scaffold.GlasmioContentUnavailableConfiguration
 import io.github.neoruaa.glasmio.scaffold.GlasmioContentUnavailableView
@@ -46,6 +51,9 @@ import io.github.neoruaa.glasmio.ui.GlasmioCardTitle
 import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
 import io.github.neoruaa.glasmio.ui.GlasmioIconButton
 import io.github.neoruaa.glasmio.ui.GlasmioListRow
+import io.github.neoruaa.glasmio.ui.GlasmioMenu
+import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
+import io.github.neoruaa.glasmio.ui.GlasmioMenuSeparator
 
 @Composable
 fun DashboardScreen(
@@ -59,6 +67,7 @@ fun DashboardScreen(
     val colors = GlasmioTheme.colors
     val semantic = LocalPosSemanticColors.current
     val dash = state.dashboard
+    var menuExpanded by remember { mutableStateOf(false) }
 
     GlasmioPullToRefreshBox(
         isRefreshing = state.isRefreshing,
@@ -72,16 +81,63 @@ fun DashboardScreen(
             listState = listState,
             bottomPadding = bottomPadding,
             backgroundColor = Color.Transparent,
+            actionsStyle = GlasmioToolbarActionStyle.Separated,
             verticalArrangement = Arrangement.spacedBy(16.dp),
             actions = {
-                GlasmioIconButton(onClick = { state.refreshAllAsync() }) {
-                    SfIcon(
+                GlasmioMenu(
+                    expanded = menuExpanded,
+                    onExpandedChange = { menuExpanded = it },
+                    itemCount = 5,
+                    separatorCount = 1,
+                    reserveCheckmarkSpace = true,
+                    anchor = { open ->
+                        GlasmioIconButton(onClick = open) {
+                            SfIcon(
+                                systemName = "ellipsis",
+                                contentDescription = "خيارات لوحة التحكم",
+                                tint = colors.content,
+                                size = 18.dp,
+                            )
+                        }
+                    },
+                ) { backdrop, close ->
+                    GlasmioMenuItem(
+                        title = "الوضع الداكن",
+                        onClick = {
+                            state.updateSettings { it.copy(isDark = !it.isDark) }
+                            close()
+                        },
+                        checked = state.settings.isDark,
+                        systemName = "moon.stars",
+                        backdrop = backdrop,
+                    )
+                    GlasmioMenuSeparator()
+                    GlasmioMenuItem(
+                        title = "تحديث البيانات",
+                        onClick = { state.refreshAllAsync(); close() },
                         systemName = "arrow.clockwise",
-                        contentDescription = "تحديث",
-                        tint = colors.content,
-                        size = 17.dp,
+                        backdrop = backdrop,
+                    )
+                    GlasmioMenuItem(
+                        title = "تعديل سعر الصرف",
+                        onClick = { onOpenExchangeSheet(); close() },
+                        systemName = "arrow.left.arrow.right",
+                        backdrop = backdrop,
+                    )
+                    GlasmioMenuItem(
+                        title = "سجل الفواتير",
+                        onClick = { onOpenInvoicesSheet(); close() },
+                        systemName = "doc.text",
+                        backdrop = backdrop,
+                    )
+                    GlasmioMenuItem(
+                        title = "فاتورة بيع جديدة",
+                        onClick = { state.activeTab = AppTab.Pos; close() },
+                        systemName = "cart.badge.plus",
+                        backdrop = backdrop,
                     )
                 }
+                Spacer(Modifier.width(8.dp))
                 GlasmioIconButton(
                     onClick = { state.updateSettings { it.copy(isDark = !it.isDark) } },
                 ) {
@@ -89,7 +145,7 @@ fun DashboardScreen(
                         systemName = if (semantic.isDark) "sun.max.fill" else "moon.fill",
                         contentDescription = "تبديل المظهر",
                         tint = colors.content,
-                        size = 17.dp,
+                        size = 18.dp,
                     )
                 }
             },
@@ -110,7 +166,6 @@ fun DashboardScreen(
                 return@GlasmioPinnedListPage
             }
 
-            // Single focal live AGSL GlassSurface hero card (optimal Glasmio visual hierarchy & 120fps scrolling)
             item(key = "hero") {
                 GlassSurface(
                     modifier = Modifier.fillMaxWidth(),
@@ -133,7 +188,7 @@ fun DashboardScreen(
                                 modifier = Modifier.weight(1f),
                             ) {
                                 HassaniLogoEmblem(
-                                    size = 42.dp,
+                                    size = 44.dp,
                                     cornerRadius = 13.dp,
                                     useGlassFrame = false,
                                 )
@@ -207,7 +262,6 @@ fun DashboardScreen(
                 }
             }
 
-            // Ultra-fast PosFrostedCard KPI grid (0 nested AGSL passes during scroll)
             item(key = "kpis") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(

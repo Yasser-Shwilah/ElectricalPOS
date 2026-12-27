@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -29,10 +30,21 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.hassani.electricalpos.electrical_pos_mobile.data.AppTab
 import com.hassani.electricalpos.electrical_pos_mobile.data.PosAppState
+import com.hassani.electricalpos.electrical_pos_mobile.theme.LiquidGlassAmbientBackdrop
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassFloatingToast
+import io.github.neoruaa.glasmio.glass.LocalBlurBackdrop
+import io.github.neoruaa.glasmio.glass.LocalGlassBackdrop
+import io.github.neoruaa.glasmio.glass.glassBackdropSource
+import io.github.neoruaa.glasmio.glass.rememberDetachedSharedGlassBackdrop
+import io.github.neoruaa.glasmio.glass.rememberSharedGlassBackdrop
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberLayerBackdrop
+import io.github.neoruaa.glasmio.glass.trackBackdropPosition
 import io.github.neoruaa.glasmio.icons.SfSymbol
 import io.github.neoruaa.glasmio.scaffold.GlasmioNavigationBarWithTrailingItem
 import io.github.neoruaa.glasmio.scaffold.glasmioNavigationScrollHint
@@ -67,8 +79,17 @@ fun MainShell(state: PosAppState) {
     var showExchangeSheet by remember { mutableStateOf(false) }
     var showInvoicesSheet by remember { mutableStateOf(false) }
 
-    // Keep visited tabs mounted in memory so switching never tears down GlasmioBackdropHost,
-    // LazyListStates, charts, or AGSL shader caches. Inactive tabs are parked offscreen with 0 draw cost!
+    // Official Glasmio multi-layer backdrop pipeline (zero self-sampling feedback loops!):
+    // 1. wallpaperBackdrop records ONLY the sculpted satin wallpaper -> used by in-page GlassSurface/Buttons.
+    // 2. navigationBackdrop records BOTH wallpaper AND scrolling page content -> used by floating bottom bar & modals.
+    // 3. bottomBackdrop shares navigationBackdrop with the floating nav bar & Search capsule.
+    // 4. modalBackdrop shares it across window boundaries for GlasmioMenu, Sheets, and Alerts.
+    val wallpaperBackdrop = rememberLayerBackdrop()
+    val navigationBackdrop = rememberLayerBackdrop()
+    val bottomBackdrop = rememberSharedGlassBackdrop(navigationBackdrop, navigationBackdrop)
+    val modalBackdrop = rememberDetachedSharedGlassBackdrop(bottomBackdrop) { true }
+
+    // Keep visited tabs mounted in memory for instant 120fps switching.
     val visitedTabs = remember { mutableStateMapOf(AppTab.Dashboard to true) }
     if (visitedTabs[state.activeTab] != true) {
         visitedTabs[state.activeTab] = true
@@ -78,7 +99,7 @@ fun MainShell(state: PosAppState) {
         .union(WindowInsets.displayCutout.only(WindowInsetsSides.Bottom))
         .asPaddingValues()
         .calculateBottomPadding()
-    val pageBottomPadding = navBarBottomInset + 96.dp
+    val pageBottomPadding = navBarBottomInset + 98.dp
 
     val cartCount by remember { derivedStateOf { state.cartItemsCount } }
     val cartBadge = remember(cartCount) {
@@ -133,114 +154,148 @@ fun MainShell(state: PosAppState) {
         AppTab.More -> NavSlot.More
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(navScrollState.nestedScrollConnection),
+    CompositionLocalProvider(
+        LocalGlassBackdrop provides wallpaperBackdrop,
+        LocalBlurBackdrop provides modalBackdrop,
     ) {
-        // Ultra-smooth GPU-only retained tabs: 160ms fade, zero recomposition teardown, 0 idle GPU cost
-        RetainedTabSlot(
-            mounted = visitedTabs[AppTab.Dashboard] == true,
-            active = state.activeTab == AppTab.Dashboard,
-        ) {
-            DashboardScreen(
-                state = state,
-                listState = dashScroll,
-                bottomPadding = pageBottomPadding,
-                onOpenExchangeSheet = { showExchangeSheet = true },
-                onOpenInvoicesSheet = { showInvoicesSheet = true },
-            )
-        }
-        RetainedTabSlot(
-            mounted = visitedTabs[AppTab.Catalog] == true,
-            active = state.activeTab == AppTab.Catalog,
-        ) {
-            CatalogScreen(
-                state = state,
-                listState = catalogScroll,
-                bottomPadding = pageBottomPadding,
-                initialSearchActive = triggerCatalogSearch,
-                onSearchConsumed = { triggerCatalogSearch = false },
-            )
-        }
-        RetainedTabSlot(
-            mounted = visitedTabs[AppTab.Pos] == true,
-            active = state.activeTab == AppTab.Pos,
-        ) {
-            PosScreen(
-                state = state,
-                listState = posScroll,
-                bottomPadding = pageBottomPadding,
-            )
-        }
-        RetainedTabSlot(
-            mounted = visitedTabs[AppTab.More] == true,
-            active = state.activeTab == AppTab.More,
-        ) {
-            MoreScreen(
-                state = state,
-                listState = moreScroll,
-                bottomPadding = pageBottomPadding,
-                onOpenExchangeSheet = { showExchangeSheet = true },
-                onOpenInvoicesSheet = { showInvoicesSheet = true },
-            )
-        }
-
-        // Authentic Glasmio floating Liquid Glass capsule bar with detached CASDF-morphed Search button
         Box(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp)
-                .glasmioNavigationScrollHint(navScrollState.scrollHintProgress)
-                .navigationBarsPadding()
-                .zIndex(10f),
+                .fillMaxSize()
+                .nestedScroll(navScrollState.nestedScrollConnection),
         ) {
-            GlasmioNavigationBarWithTrailingItem(
-                items = mainTabs,
-                trailingItem = searchItem,
-                selectedKey = selectedSlot,
-                onSelected = { slot ->
-                    val nextTab = when (slot) {
-                        NavSlot.Dashboard -> AppTab.Dashboard
-                        NavSlot.Catalog -> AppTab.Catalog
-                        NavSlot.Pos -> AppTab.Pos
-                        NavSlot.More -> AppTab.More
-                        NavSlot.Search -> {
-                            triggerCatalogSearch = true
-                            AppTab.Catalog
-                        }
-                    }
-                    if (nextTab != state.activeTab) {
-                        navScrollState.expand()
-                        state.activeTab = nextTab
-                    }
-                },
-                onExpand = { navScrollState.expand() },
-                compactProgress = navScrollState.compactProgress,
-                detachTrailingItem = true,
+            // Recorded layer: sculpted satin wallpaper + scrolling tab pages (NEVER the bottom bar!)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .glassBackdropSource(navigationBackdrop)
+                    .trackBackdropPosition(navigationBackdrop),
+            ) {
+                LiquidGlassAmbientBackdrop(
+                    modifier = Modifier
+                        .glassBackdropSource(wallpaperBackdrop)
+                        .trackBackdropPosition(wallpaperBackdrop),
+                )
+
+                RetainedTabSlot(
+                    mounted = visitedTabs[AppTab.Dashboard] == true,
+                    active = state.activeTab == AppTab.Dashboard,
+                ) {
+                    DashboardScreen(
+                        state = state,
+                        listState = dashScroll,
+                        bottomPadding = pageBottomPadding,
+                        onOpenExchangeSheet = { showExchangeSheet = true },
+                        onOpenInvoicesSheet = { showInvoicesSheet = true },
+                    )
+                }
+                RetainedTabSlot(
+                    mounted = visitedTabs[AppTab.Catalog] == true,
+                    active = state.activeTab == AppTab.Catalog,
+                ) {
+                    CatalogScreen(
+                        state = state,
+                        listState = catalogScroll,
+                        bottomPadding = pageBottomPadding,
+                        initialSearchActive = triggerCatalogSearch,
+                        onSearchConsumed = { triggerCatalogSearch = false },
+                    )
+                }
+                RetainedTabSlot(
+                    mounted = visitedTabs[AppTab.Pos] == true,
+                    active = state.activeTab == AppTab.Pos,
+                ) {
+                    PosScreen(
+                        state = state,
+                        listState = posScroll,
+                        bottomPadding = pageBottomPadding,
+                    )
+                }
+                RetainedTabSlot(
+                    mounted = visitedTabs[AppTab.More] == true,
+                    active = state.activeTab == AppTab.More,
+                ) {
+                    MoreScreen(
+                        state = state,
+                        listState = moreScroll,
+                        bottomPadding = pageBottomPadding,
+                        onOpenExchangeSheet = { showExchangeSheet = true },
+                        onOpenInvoicesSheet = { showInvoicesSheet = true },
+                    )
+                }
+            }
+
+            // Authentic Glasmio floating Liquid Glass capsule bar with REAL live page refraction
+            // + detached CASDF-morphed Search capsule.
+            // Slightly adjust fontScale for Arabic descenders so dots/tails inside Glasmio's 58dp
+            // capsule never clip on any device font size.
+            val currentDensity = LocalDensity.current
+            val barDensity = remember(currentDensity) {
+                Density(
+                    density = currentDensity.density,
+                    fontScale = (currentDensity.fontScale * 0.85f).coerceIn(0.75f, 0.88f),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .glasmioNavigationScrollHint(navScrollState.scrollHintProgress)
+                    .navigationBarsPadding()
+                    .zIndex(10f),
+            ) {
+                CompositionLocalProvider(LocalDensity provides barDensity) {
+                    GlasmioNavigationBarWithTrailingItem(
+                        items = mainTabs,
+                        trailingItem = searchItem,
+                        selectedKey = selectedSlot,
+                        onSelected = { slot ->
+                            val nextTab = when (slot) {
+                                NavSlot.Dashboard -> AppTab.Dashboard
+                                NavSlot.Catalog -> AppTab.Catalog
+                                NavSlot.Pos -> AppTab.Pos
+                                NavSlot.More -> AppTab.More
+                                NavSlot.Search -> {
+                                    triggerCatalogSearch = true
+                                    AppTab.Catalog
+                                }
+                            }
+                            if (nextTab != state.activeTab) {
+                                navScrollState.expand()
+                                state.activeTab = nextTab
+                            }
+                        },
+                        onExpand = { navScrollState.expand() },
+                        compactProgress = navScrollState.compactProgress,
+                        detachTrailingItem = true,
+                        backdrop = bottomBackdrop,
+                    )
+                }
+            }
+
+            GlassFloatingToast(
+                message = state.toastMessage,
+                onDismiss = { state.clearToast() },
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .zIndex(20f),
             )
         }
+
+        ExchangeRateSheet(
+            visible = showExchangeSheet,
+            state = state,
+            onDismiss = { showExchangeSheet = false },
+        )
+
+        InvoicesSheet(
+            visible = showInvoicesSheet,
+            state = state,
+            onDismiss = { showInvoicesSheet = false },
+        )
     }
-
-    ExchangeRateSheet(
-        visible = showExchangeSheet,
-        state = state,
-        onDismiss = { showExchangeSheet = false },
-    )
-
-    InvoicesSheet(
-        visible = showInvoicesSheet,
-        state = state,
-        onDismiss = { showInvoicesSheet = false },
-    )
 }
 
-/**
- * Keeps a tab's composition and scroll state alive in memory while rendering it
- * only when active or during the short 160ms GPU fade transition.
- * Inactive tabs are parked off-screen so they never intercept touches or burn GPU time.
- */
 @Composable
 private fun RetainedTabSlot(
     mounted: Boolean,
@@ -265,7 +320,6 @@ private fun RetainedTabSlot(
                     if (active || alpha > 0.01f) {
                         placeable.place(0, 0)
                     } else {
-                        // Park completely offscreen — zero hit-testing, zero visible overdraw!
                         placeable.place(-placeable.width * 2, 0)
                     }
                 }

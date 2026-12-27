@@ -6,8 +6,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.SideEffect
@@ -50,35 +50,34 @@ class MainActivity : ComponentActivity() {
                 reduceTransparency = s.reduceTransparency,
                 glassDiffusion = s.glassDiffusion,
             ) {
-                GlasmioBackdropHost(
-                    modifier = Modifier.fillMaxSize(),
-                    sampledContent = {
-                        LiquidGlassAmbientBackdrop()
-                    },
-                    overlayContent = {
+                Crossfade(
+                    targetState = appState.isAuthenticated,
+                    animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+                    label = "auth_switch",
+                ) { authenticated ->
+                    if (authenticated) {
                         GlasmioTextSelectionHost {
-                            Box(Modifier.fillMaxSize()) {
-                                Crossfade(
-                                    targetState = appState.isAuthenticated,
-                                    animationSpec = spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessMediumLow),
-                                    label = "auth_switch",
-                                ) { authenticated ->
-                                    if (authenticated) {
-                                        MainShell(state = appState)
-                                    } else {
+                            MainShell(state = appState)
+                        }
+                    } else {
+                        GlasmioBackdropHost(
+                            modifier = Modifier.fillMaxSize(),
+                            sampledContent = { LiquidGlassAmbientBackdrop() },
+                            overlayContent = {
+                                GlasmioTextSelectionHost {
+                                    Box(Modifier.fillMaxSize()) {
                                         LoginScreen(state = appState)
+                                        GlassFloatingToast(
+                                            message = appState.toastMessage,
+                                            onDismiss = { appState.clearToast() },
+                                            modifier = Modifier.align(Alignment.TopCenter),
+                                        )
                                     }
                                 }
-
-                                GlassFloatingToast(
-                                    message = appState.toastMessage,
-                                    onDismiss = { appState.clearToast() },
-                                    modifier = Modifier.align(Alignment.TopCenter),
-                                )
-                            }
-                        }
-                    },
-                )
+                            },
+                        )
+                    }
+                }
             }
         }
     }

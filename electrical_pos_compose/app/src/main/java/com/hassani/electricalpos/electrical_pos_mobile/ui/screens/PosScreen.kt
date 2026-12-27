@@ -43,6 +43,7 @@ import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosLazyGrou
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.SummaryMetricRow
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.glass.GlasmioToolbarActionStyle
 import io.github.neoruaa.glasmio.icons.SfIcon
 import io.github.neoruaa.glasmio.scaffold.GlasmioContentUnavailableConfiguration
 import io.github.neoruaa.glasmio.scaffold.GlasmioContentUnavailableView
@@ -58,6 +59,9 @@ import io.github.neoruaa.glasmio.ui.GlasmioCardTitle
 import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
 import io.github.neoruaa.glasmio.ui.GlasmioIconButton
 import io.github.neoruaa.glasmio.ui.GlasmioListRow
+import io.github.neoruaa.glasmio.ui.GlasmioMenu
+import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
+import io.github.neoruaa.glasmio.ui.GlasmioMenuSeparator
 import io.github.neoruaa.glasmio.ui.GlasmioSearchBar
 import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
 import io.github.neoruaa.glasmio.ui.GlasmioSheetCardList
@@ -82,6 +86,7 @@ fun PosScreen(
     var searchActive by remember { mutableStateOf(false) }
     var showCheckoutSheet by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
+    var menuExpanded by remember { mutableStateOf(false) }
     var completedReceipt by remember { mutableStateOf<SaleRecord?>(null) }
 
     val isSyp = state.invoiceCurrency.equals("SYP", ignoreCase = true)
@@ -106,15 +111,54 @@ fun PosScreen(
         listState = listState,
         bottomPadding = bottomPadding,
         backgroundColor = Color.Transparent,
+        actionsStyle = GlasmioToolbarActionStyle.Separated,
         verticalArrangement = Arrangement.spacedBy(0.dp),
         actions = {
-            if (state.cart.isNotEmpty()) {
-                GlasmioIconButton(onClick = { showClearConfirm = true }) {
-                    SfIcon(
+            GlasmioMenu(
+                expanded = menuExpanded,
+                onExpandedChange = { menuExpanded = it },
+                itemCount = if (state.cart.isNotEmpty()) 4 else 2,
+                separatorCount = if (state.cart.isNotEmpty()) 1 else 0,
+                reserveCheckmarkSpace = true,
+                anchor = { open ->
+                    GlasmioIconButton(onClick = open) {
+                        SfIcon(
+                            systemName = "ellipsis",
+                            contentDescription = "خيارات نقطة البيع",
+                            tint = colors.content,
+                            size = 18.dp,
+                        )
+                    }
+                },
+            ) { backdrop, close ->
+                GlasmioMenuItem(
+                    title = "دولار أمريكي (USD)",
+                    onClick = { state.invoiceCurrency = "USD"; close() },
+                    checked = !isSyp,
+                    systemName = "dollarsign.circle",
+                    backdrop = backdrop,
+                )
+                GlasmioMenuItem(
+                    title = "ليرة سورية (SYP)",
+                    onClick = { state.invoiceCurrency = "SYP"; close() },
+                    checked = isSyp,
+                    systemName = "banknote",
+                    backdrop = backdrop,
+                )
+                if (state.cart.isNotEmpty()) {
+                    GlasmioMenuSeparator()
+                    GlasmioMenuItem(
+                        title = "إتمام الفاتورة",
+                        onClick = { showCheckoutSheet = true; close() },
+                        systemName = "checkmark.circle",
+                        backdrop = backdrop,
+                    )
+                    GlasmioMenuItem(
+                        title = "إفراغ السلة",
+                        onClick = { showClearConfirm = true; close() },
                         systemName = "trash",
-                        contentDescription = "إفراغ السلة",
-                        tint = semantic.danger,
-                        size = 17.dp,
+                        destructive = true,
+                        backdrop = backdrop,
                     )
                 }
             }

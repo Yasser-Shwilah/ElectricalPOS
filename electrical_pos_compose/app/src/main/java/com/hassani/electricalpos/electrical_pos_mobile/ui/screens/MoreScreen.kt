@@ -41,6 +41,7 @@ import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosFrostedC
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.SummaryMetricRow
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.glass.GlasmioToolbarActionStyle
 import io.github.neoruaa.glasmio.icons.SfIcon
 import io.github.neoruaa.glasmio.preference.GlasmioPreferenceGroupTitle
 import io.github.neoruaa.glasmio.preference.GlasmioSwitchPreference
@@ -56,7 +57,11 @@ import io.github.neoruaa.glasmio.ui.GlasmioButton
 import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 import io.github.neoruaa.glasmio.ui.GlasmioCardTitle
 import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
+import io.github.neoruaa.glasmio.ui.GlasmioIconButton
 import io.github.neoruaa.glasmio.ui.GlasmioListRow
+import io.github.neoruaa.glasmio.ui.GlasmioMenu
+import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
+import io.github.neoruaa.glasmio.ui.GlasmioMenuSeparator
 import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
 import io.github.neoruaa.glasmio.ui.GlasmioSheetCardList
 import io.github.neoruaa.glasmio.ui.GlasmioSheetTopToolbar
@@ -82,6 +87,7 @@ fun MoreScreen(
     var showCashSheet by remember { mutableStateOf(false) }
     var showServerSheet by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
+    var menuExpanded by remember { mutableStateOf(false) }
 
     GlasmioPinnedListPage(
         title = "الإعدادات والمزيد",
@@ -89,7 +95,42 @@ fun MoreScreen(
         listState = listState,
         bottomPadding = bottomPadding,
         backgroundColor = Color.Transparent,
+        actionsStyle = GlasmioToolbarActionStyle.Separated,
         verticalArrangement = Arrangement.spacedBy(18.dp),
+        actions = {
+            GlasmioMenu(
+                expanded = menuExpanded,
+                onExpandedChange = { menuExpanded = it },
+                itemCount = 4,
+                separatorCount = 1,
+                reserveCheckmarkSpace = true,
+                anchor = { open ->
+                    GlasmioIconButton(onClick = open) {
+                        SfIcon(
+                            systemName = "ellipsis",
+                            contentDescription = "خيارات سريعة",
+                            tint = colors.content,
+                            size = 18.dp,
+                        )
+                    }
+                },
+            ) { backdrop, close ->
+                GlasmioMenuItem("تحديث البيانات", { state.refreshAllAsync(); close() }, systemName = "arrow.clockwise", backdrop = backdrop)
+                GlasmioMenuItem("تعديل سعر الصرف", { onOpenExchangeSheet(); close() }, systemName = "arrow.left.arrow.right", backdrop = backdrop)
+                GlasmioMenuItem("إعدادات السيرفر", { showServerSheet = true; close() }, systemName = "server.rack", backdrop = backdrop)
+                GlasmioMenuSeparator()
+                GlasmioMenuItem("تسجيل الخروج", { showLogoutDialog = true; close() }, systemName = "rectangle.portrait.and.arrow.right", destructive = true, backdrop = backdrop)
+            }
+            Spacer(Modifier.width(8.dp))
+            GlasmioIconButton(onClick = { state.updateSettings { it.copy(isDark = !it.isDark) } }) {
+                SfIcon(
+                    systemName = if (semantic.isDark) "sun.max.fill" else "moon.fill",
+                    contentDescription = "تبديل المظهر",
+                    tint = colors.content,
+                    size = 18.dp,
+                )
+            }
+        },
         modifier = modifier.fillMaxSize(),
     ) {
         item(key = "brand_card") {

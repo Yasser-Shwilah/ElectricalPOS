@@ -40,6 +40,7 @@ import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassStatus
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosLazyGroupedCardItem
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.glass.GlasmioToolbarActionStyle
 import io.github.neoruaa.glasmio.icons.SfIcon
 import io.github.neoruaa.glasmio.scaffold.GlasmioContentUnavailableConfiguration
 import io.github.neoruaa.glasmio.scaffold.GlasmioContentUnavailableView
@@ -50,6 +51,9 @@ import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
 import io.github.neoruaa.glasmio.ui.GlasmioIconButton
 import io.github.neoruaa.glasmio.ui.GlasmioListRow
+import io.github.neoruaa.glasmio.ui.GlasmioMenu
+import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
+import io.github.neoruaa.glasmio.ui.GlasmioMenuSeparator
 import io.github.neoruaa.glasmio.ui.GlasmioSearchBar
 import io.github.neoruaa.glasmio.ui.GlasmioSheetTopToolbar
 import io.github.neoruaa.glasmio.ui.GlasmioStepper
@@ -72,6 +76,8 @@ fun CatalogScreen(
     var searchActive by remember { mutableStateOf(false) }
     var selectedCategoryId by remember { mutableIntStateOf(0) }
     var stockFilter by remember { mutableIntStateOf(0) }
+    var sortOrder by remember { mutableIntStateOf(0) } // 0=Default, 1=Price desc, 2=Qty asc, 3=Name
+    var menuExpanded by remember { mutableStateOf(false) }
     var auditProduct by remember { mutableStateOf<ProductModel?>(null) }
 
     if (initialSearchActive && !searchActive) {
@@ -79,9 +85,9 @@ fun CatalogScreen(
         onSearchConsumed()
     }
 
-    val filtered = remember(state.products.size, state.products.hashCode(), query.text, selectedCategoryId, stockFilter) {
+    val filtered = remember(state.products.size, state.products.hashCode(), query.text, selectedCategoryId, stockFilter, sortOrder) {
         val q = query.text.trim().lowercase()
-        state.products.filter { p ->
+        val list = state.products.filter { p ->
             val catOk = selectedCategoryId == 0 || p.categoryId == selectedCategoryId
             val stockOk = when (stockFilter) {
                 1 -> p.isLowStock
@@ -94,6 +100,12 @@ fun CatalogScreen(
                 p.categoryName.lowercase().contains(q)
             catOk && stockOk && queryOk
         }
+        when (sortOrder) {
+            1 -> list.sortedByDescending { it.salePrice }
+            2 -> list.sortedBy { it.quantity }
+            3 -> list.sortedBy { it.name }
+            else -> list
+        }
     }
 
     GlasmioPinnedListPage(
@@ -102,7 +114,35 @@ fun CatalogScreen(
         listState = listState,
         bottomPadding = bottomPadding,
         backgroundColor = Color.Transparent,
+        actionsStyle = GlasmioToolbarActionStyle.Separated,
         verticalArrangement = Arrangement.spacedBy(0.dp),
+        actions = {
+            GlasmioMenu(
+                expanded = menuExpanded,
+                onExpandedChange = { menuExpanded = it },
+                itemCount = 6,
+                separatorCount = 1,
+                reserveCheckmarkSpace = true,
+                anchor = { open ->
+                    GlasmioIconButton(onClick = open) {
+                        SfIcon(
+                            systemName = "ellipsis",
+                            contentDescription = "تصفية وترتيب",
+                            tint = colors.content,
+                            size = 18.dp,
+                        )
+                    }
+                },
+            ) { backdrop, close ->
+                GlasmioMenuItem("كل الحالات", { stockFilter = 0; close() }, checked = stockFilter == 0, systemName = "square.grid.2x2", backdrop = backdrop)
+                GlasmioMenuItem("مخزون منخفض", { stockFilter = 1; close() }, checked = stockFilter == 1, systemName = "exclamationmark.triangle", backdrop = backdrop)
+                GlasmioMenuItem("نافد فقط", { stockFilter = 2; close() }, checked = stockFilter == 2, systemName = "xmark.circle", backdrop = backdrop)
+                GlasmioMenuSeparator()
+                GlasmioMenuItem("ترتيب: الأعلى سعراً", { sortOrder = 1; close() }, checked = sortOrder == 1, systemName = "arrow.up.circle", backdrop = backdrop)
+                GlasmioMenuItem("ترتيب: الأقل كمية", { sortOrder = 2; close() }, checked = sortOrder == 2, systemName = "arrow.down.circle", backdrop = backdrop)
+                GlasmioMenuItem("ترتيب: الاسم", { sortOrder = 3; close() }, checked = sortOrder == 3, systemName = "textformat", backdrop = backdrop)
+            }
+        },
         modifier = modifier.fillMaxSize(),
     ) {
         item(key = "search_bar") {
