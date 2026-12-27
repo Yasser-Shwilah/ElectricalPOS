@@ -1,10 +1,12 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart' hide TextDirection;
 import '../../core/models/pos_models.dart';
 import '../../core/motion/motion_widgets.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_tokens.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/widgets/liquid_glass.dart';
 
 class DashboardScreen extends StatelessWidget {
   final AppController controller;
@@ -16,9 +18,6 @@ class DashboardScreen extends StatelessWidget {
     required this.onQuickNavigate,
   });
 
-  String _money(double v) => '\$${NumberFormat('#,##0', 'en_US').format(v)}';
-  String _syp(double v) => NumberFormat('#,##0', 'en_US').format(v);
-
   @override
   Widget build(BuildContext context) {
     final c = controller;
@@ -26,26 +25,29 @@ class DashboardScreen extends StatelessWidget {
 
     return RefreshIndicator(
       onRefresh: c.refreshAll,
-      color: AppColors.indigoLight,
+      color: context.accentColor,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 114),
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
         children: [
+          // Clean Executive Header
           SafeArea(
             bottom: false,
             child: Row(
               children: [
-                Container(
+                LiquidGlassSurface(
+                  tier: GlassTier.elevated,
                   width: 44,
                   height: 44,
-                  decoration: BoxDecoration(
-                    gradient: AppColors.brandGradient,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                  borderRadius: 14,
                   child: Center(
                     child: Text(
                       c.currentUser?.initial ?? 'م',
-                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        color: context.accentColor,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
@@ -54,21 +56,20 @@ class DashboardScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('مرحباً، ${c.currentUser?.fullName ?? 'المدير'}',
-                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: context.textColor)),
+                      Text(
+                        'مرحباً، ${c.currentUser?.fullName ?? 'المدير'}',
+                        style: Theme.of(context).textTheme.titleLarge,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                       Row(
                         children: [
-                          Text(c.currentUser?.roleLabel ?? '', style: TextStyle(fontSize: 12, color: context.mutedColor)),
+                          Text(c.currentUser?.roleLabel ?? '', style: Theme.of(context).textTheme.bodySmall),
                           if (c.isDemoMode) ...[
                             const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                              decoration: BoxDecoration(
-                                color: AppColors.amberLight.withValues(alpha: 0.18),
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                              child: const Text('وضع تجريبي',
-                                  style: TextStyle(color: AppColors.amberLight, fontSize: 10, fontWeight: FontWeight.w700)),
+                            LiquidGlassBadge(
+                              label: 'عرض تجريبي',
+                              color: context.warningColor,
                             ),
                           ],
                         ],
@@ -76,110 +77,107 @@ class DashboardScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                PressBounce(
+                LiquidGlassIconButton(
+                  icon: c.isDarkMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                  tooltip: 'تغيير المظهر',
                   onTap: c.toggleTheme,
-                  child: Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: context.surfaceColor,
-                      borderRadius: BorderRadius.circular(13),
-                      border: Border.all(color: context.borderColor),
-                    ),
-                    child: Icon(
-                      c.isDarkMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                      color: c.isDarkMode ? AppColors.amberLight : AppColors.indigo,
-                      size: 20,
-                    ),
-                  ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 16),
 
-          // Hero Balance & Exchange Rate Card
+          // Hero Financial Summary Card (Elevated Frosted Glass)
           FadeSlideIn(
-            child: Container(
+            child: LiquidGlassSurface(
+              tier: GlassTier.elevated,
+              borderRadius: AppTokens.rXl,
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: AppColors.heroGradient,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.indigo.withValues(alpha: 0.28),
-                    blurRadius: 24,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: Stack(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Positioned(left: -40, top: -40, child: AmbientOrb(size: 130, color: Color(0x446366F1))),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('مبيعات اليوم', style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13)),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(99),
-                            ),
-                            child: Text(
-                              '1\$ = ${_syp(c.exchangeRate)} ل.س',
-                              textDirection: TextDirection.ltr,
-                              style: const TextStyle(color: Color(0xFFFCD34D), fontSize: 11.5, fontWeight: FontWeight.w700),
-                            ),
+                      Text('ملخص مبيعات اليوم', style: Theme.of(context).textTheme.titleSmall),
+                      PressBounce(
+                        onTap: () => onQuickNavigate(3),
+                        child: LiquidGlassSurface(
+                          tier: GlassTier.inset,
+                          borderRadius: AppTokens.rPill,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.currency_exchange_rounded, size: 13, color: context.accentColor),
+                              const SizedBox(width: 5),
+                              Text(
+                                '1\$ = ${PosFormatters.syp(c.exchangeRate)}',
+                                textDirection: TextDirection.ltr,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: context.textColor,
+                                  fontFeatures: AppTokens.tabular,
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
-                      const SizedBox(height: 8),
-                      AnimatedCounter(
-                        value: d?.todaySales ?? 0,
-                        formatter: (v) => _money(v),
-                        style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w700),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  AnimatedCounter(
+                    value: d?.todaySales ?? 0,
+                    formatter: (v) => PosFormatters.usd(v),
+                    style: Theme.of(context).textTheme.displaySmall!.copyWith(fontSize: 33),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      LiquidGlassBadge(
+                        icon: Icons.trending_up_rounded,
+                        label: 'ربح اليوم ${PosFormatters.usd(d?.todayProfit ?? 0, showDecimals: false)}',
+                        color: context.successColor,
                       ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          _HeroChip(
-                            icon: Icons.trending_up_rounded,
-                            label: 'ربح اليوم ${_money(d?.todayProfit ?? 0)}',
-                            color: const Color(0xFF6EE7B7),
-                          ),
-                          const SizedBox(width: 8),
-                          _HeroChip(
-                            icon: Icons.percent_rounded,
-                            label: 'هامش ${(d?.todayMargin ?? 0).toStringAsFixed(1)}%',
-                            color: const Color(0xFFA5B4FC),
-                          ),
-                        ],
+                      LiquidGlassBadge(
+                        icon: Icons.percent_rounded,
+                        label: 'هامش ${PosFormatters.percent(d?.todayMargin ?? 0)}',
+                        color: context.accentColor,
                       ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _HeroActionBtn(
-                              label: 'بيع سريع',
-                              icon: Icons.add_shopping_cart_rounded,
-                              filled: true,
-                              onTap: () => onQuickNavigate(2),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _HeroActionBtn(
-                              label: 'كشف سعر',
-                              icon: Icons.search_rounded,
-                              filled: false,
-                              onTap: () => onQuickNavigate(1),
-                            ),
-                          ),
-                        ],
+                      LiquidGlassBadge(
+                        icon: Icons.receipt_outlined,
+                        label: '${PosFormatters.intCount(d?.todaySalesCount ?? 0)} فاتورة',
+                        color: context.mutedColor,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: LiquidGlassButton(
+                          label: 'فاتورة جديدة',
+                          icon: Icons.add_rounded,
+                          height: 46,
+                          onTap: () => onQuickNavigate(2),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: LiquidGlassButton(
+                          label: 'لائحة الأسعار',
+                          icon: Icons.search_rounded,
+                          variant: LiquidButtonVariant.secondary,
+                          height: 46,
+                          onTap: () => onQuickNavigate(1),
+                        ),
                       ),
                     ],
                   ),
@@ -187,79 +185,114 @@ class DashboardScreen extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
-          // 4 KPI Cards (2x2 Grid)
-          if (d != null) ...[
+          // Loading Skeleton vs Real Analytics
+          if (c.isLoading && d == null) ...[
+            const Row(
+              children: [
+                Expanded(child: GlassShimmer(height: 108, radius: AppTokens.rLg)),
+                SizedBox(width: 12),
+                Expanded(child: GlassShimmer(height: 108, radius: AppTokens.rLg)),
+              ],
+            ),
+            const SizedBox(height: 14),
+            const GlassShimmer(height: 240, radius: AppTokens.rLg),
+          ] else if (d == null) ...[
+            const LiquidGlassEmptyState(
+              icon: Icons.analytics_outlined,
+              title: 'لا تتوفر إحصائيات حالياً',
+              subtitle: 'اسحب للأسفل لإعادة التحديث أو راجع صلاحيات الحساب',
+            ),
+          ] else ...[
+            // 2×2 Primary Financial KPI Grid
             GridView.count(
               crossAxisCount: 2,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
-              childAspectRatio: 1.48,
+              childAspectRatio: 1.42,
               children: [
-                _KpiCard(
+                _GlassKpiCard(
                   title: 'مبيعات الشهر',
                   value: d.monthSales,
-                  formatter: _money,
-                  subtitle: 'هامش ${d.monthMargin.toStringAsFixed(1)}%',
-                  icon: Icons.calendar_month_rounded,
-                  accent: AppColors.indigoLight,
+                  formatter: (v) => PosFormatters.usd(v, showDecimals: false),
+                  subtitle: 'هامش ${PosFormatters.percent(d.monthMargin)}',
+                  icon: Icons.calendar_today_outlined,
+                  accent: context.accentColor,
+                  delayMs: 40,
+                ),
+                _GlassKpiCard(
+                  title: 'صافي ربح الشهر',
+                  value: d.monthProfit,
+                  formatter: (v) => PosFormatters.usd(v, showDecimals: false),
+                  subtitle: 'المصروفات ${PosFormatters.usd(d.monthExpenses, showDecimals: false)}',
+                  icon: Icons.account_balance_wallet_outlined,
+                  accent: context.successColor,
                   delayMs: 80,
                 ),
-                _KpiCard(
-                  title: 'أرباح الشهر',
-                  value: d.monthProfit,
-                  formatter: _money,
-                  subtitle: 'صافي الربح',
-                  icon: Icons.savings_rounded,
-                  accent: AppColors.emeraldLight,
-                  delayMs: 130,
-                ),
-                _KpiCard(
+                _GlassKpiCard(
                   title: 'مبيعات الأسبوع',
                   value: d.weekSales,
-                  formatter: _money,
-                  subtitle: '${d.todaySalesCount} عملية اليوم',
+                  formatter: (v) => PosFormatters.usd(v, showDecimals: false),
+                  subtitle: 'ربح ${PosFormatters.usd(d.weekProfit, showDecimals: false)}',
                   icon: Icons.show_chart_rounded,
-                  accent: AppColors.skyLight,
-                  delayMs: 180,
+                  accent: context.infoColor,
+                  delayMs: 120,
                 ),
-                _KpiCard(
-                  title: 'مخزون منخفض',
+                _GlassKpiCard(
+                  title: 'تنبيهات المخزون',
                   value: d.lowStockCount.toDouble(),
                   formatter: (v) => '${v.round()} صنف',
                   subtitle: '${d.outOfStockCount} نفد تماماً',
-                  icon: Icons.warning_amber_rounded,
-                  accent: AppColors.roseLight,
-                  delayMs: 230,
+                  icon: Icons.inventory_2_outlined,
+                  accent: d.outOfStockCount > 0 ? context.dangerColor : context.warningColor,
+                  delayMs: 160,
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
 
-            // 1. Dual-Gradient Area Spline (Last 7 Days)
+            // 1. 7-Day Financial Trend (Refined Sapphire + Emerald Spline)
             FadeSlideIn(
-              delay: const Duration(milliseconds: 240),
-              child: _ChartCard(
-                title: 'المبيعات والربح — آخر 7 أيام',
-                subtitle: 'منحنى انسيابي تفاعلي باللمس',
-                accent: AppColors.indigoLight,
-                height: 220,
+              delay: const Duration(milliseconds: 180),
+              child: _GlassChartCard(
+                title: 'الأداء المالي — آخر 7 أيام',
+                subtitle: 'مقارنة المبيعات اليومية بصافي الربح',
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _LegendDot(color: context.accentColor, label: 'مبيعات'),
+                    const SizedBox(width: 10),
+                    _LegendDot(color: context.successColor, label: 'ربح'),
+                  ],
+                ),
+                height: 210,
                 child: _SalesTrendChart(points: d.last7Days),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
 
-            // 2. Category Donut Chart
+            // 2. Monthly Revenue Bar Chart (new executive visualization powered by existing API data!)
             FadeSlideIn(
-              delay: const Duration(milliseconds: 300),
-              child: _ChartCard(
-                title: 'توزيع المبيعات حسب التصنيف',
-                subtitle: 'أعلى الفئات أداءً',
-                accent: AppColors.violet,
+              delay: const Duration(milliseconds: 220),
+              child: _GlassChartCard(
+                title: 'المبيعات الشهرية — ${d.selectedYear}',
+                subtitle: 'إجمالي الإيرادات والأرباح لكل شهر',
                 height: 210,
+                child: _MonthlyBarsChart(points: d.monthlySales),
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // 3. Category Distribution Donut
+            FadeSlideIn(
+              delay: const Duration(milliseconds: 260),
+              child: _GlassChartCard(
+                title: 'المبيعات حسب التصنيف',
+                subtitle: 'توزيع الإيرادات على فئات الأجهزة',
+                height: 205,
                 child: _CategoryDonutChart(points: d.categorySales),
               ),
             ),
@@ -270,65 +303,25 @@ class DashboardScreen extends StatelessWidget {
   }
 }
 
-class _HeroChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
+class _LegendDot extends StatelessWidget {
   final Color color;
-  const _HeroChip({required this.icon, required this.label, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(99),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: color),
-          const SizedBox(width: 5),
-          Text(label, style: TextStyle(color: color, fontSize: 11.5, fontWeight: FontWeight.w700)),
-        ],
-      ),
-    );
-  }
-}
-
-class _HeroActionBtn extends StatelessWidget {
   final String label;
-  final IconData icon;
-  final bool filled;
-  final VoidCallback onTap;
-  const _HeroActionBtn({required this.label, required this.icon, required this.filled, required this.onTap});
+  const _LegendDot({required this.color, required this.label});
 
   @override
   Widget build(BuildContext context) {
-    return PressBounce(
-      onTap: onTap,
-      child: Container(
-        height: 44,
-        decoration: BoxDecoration(
-          gradient: filled ? AppColors.emeraldGradient : null,
-          color: filled ? null : Colors.white.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(14),
-          border: filled ? null : Border.all(color: Colors.white.withValues(alpha: 0.2)),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: Colors.white, size: 18),
-            const SizedBox(width: 7),
-            Text(label, style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w700)),
-          ],
-        ),
-      ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 4),
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
+      ],
     );
   }
 }
 
-class _KpiCard extends StatelessWidget {
+class _GlassKpiCard extends StatelessWidget {
   final String title;
   final double value;
   final String Function(double) formatter;
@@ -337,7 +330,7 @@ class _KpiCard extends StatelessWidget {
   final Color accent;
   final int delayMs;
 
-  const _KpiCard({
+  const _GlassKpiCard({
     required this.title,
     required this.value,
     required this.formatter,
@@ -351,13 +344,10 @@ class _KpiCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return FadeSlideIn(
       delay: Duration(milliseconds: delayMs),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: context.surfaceColor,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: context.borderColor),
-        ),
+      child: LiquidGlassSurface(
+        tier: GlassTier.regular,
+        borderRadius: AppTokens.rLg,
+        padding: const EdgeInsets.all(15),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -365,13 +355,20 @@ class _KpiCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.mutedColor)),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
                 Container(
                   width: 30,
                   height: 30,
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(9),
+                    color: accent.withValues(alpha: context.isDark ? 0.16 : 0.10),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(icon, size: 16, color: accent),
                 ),
@@ -380,9 +377,19 @@ class _KpiCard extends StatelessWidget {
             AnimatedCounter(
               value: value,
               formatter: formatter,
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: context.textColor),
+              style: Theme.of(context).textTheme.headlineSmall!.copyWith(fontSize: 21),
             ),
-            Text(subtitle, style: TextStyle(fontSize: 11, color: accent, fontWeight: FontWeight.w600)),
+            Text(
+              subtitle,
+              style: TextStyle(
+                fontSize: 11,
+                color: context.mutedColor,
+                fontWeight: FontWeight.w600,
+                fontFeatures: AppTokens.tabular,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ],
         ),
       ),
@@ -390,44 +397,42 @@ class _KpiCard extends StatelessWidget {
   }
 }
 
-class _ChartCard extends StatelessWidget {
+class _GlassChartCard extends StatelessWidget {
   final String title;
   final String subtitle;
-  final Color accent;
+  final Widget? trailing;
   final double height;
   final Widget child;
 
-  const _ChartCard({
+  const _GlassChartCard({
     required this.title,
     required this.subtitle,
-    required this.accent,
+    this.trailing,
     required this.height,
     required this.child,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return LiquidGlassSurface(
+      tier: GlassTier.regular,
+      borderRadius: AppTokens.rXl,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-      decoration: BoxDecoration(
-        color: context.surfaceColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: context.borderColor),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(width: 9, height: 9, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(3))),
-              const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: context.textColor)),
-                  Text(subtitle, style: TextStyle(fontSize: 11, color: context.mutedColor)),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: Theme.of(context).textTheme.titleMedium),
+                    Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                ),
               ),
+              ?trailing,
             ],
           ),
           const SizedBox(height: 16),
@@ -444,16 +449,19 @@ class _SalesTrendChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (points.isEmpty) return Center(child: Text('لا توجد بيانات', style: TextStyle(color: context.mutedColor)));
+    if (points.isEmpty) {
+      return Center(child: Text('لا توجد بيانات للفترة', style: Theme.of(context).textTheme.bodySmall));
+    }
 
-    final salesSpots = List.generate(points.length, (i) => FlSpot(i.toDouble(), points[i].sales));
-    final profitSpots = List.generate(points.length, (i) => FlSpot(i.toDouble(), points[i].profit));
+    final accent = context.accentColor;
+    final success = context.successColor;
+    final gridColor = context.dividerColor;
 
     return LineChart(
       LineChartData(
         gridData: FlGridData(
           drawVerticalLine: false,
-          getDrawingHorizontalLine: (_) => FlLine(color: context.borderColor, strokeWidth: 1, dashArray: [5, 5]),
+          getDrawingHorizontalLine: (_) => FlLine(color: gridColor, strokeWidth: 0.9, dashArray: [4, 4]),
         ),
         borderData: FlBorderData(show: false),
         titlesData: FlTitlesData(
@@ -462,22 +470,25 @@ class _SalesTrendChart extends StatelessWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 42,
+              reservedSize: 44,
               getTitlesWidget: (v, _) => Text(
-                '\$${(v / 1000).toStringAsFixed(1)}k',
-                style: TextStyle(color: context.mutedColor, fontSize: 10),
+                PosFormatters.usdCompact(v),
+                textDirection: TextDirection.ltr,
+                style: TextStyle(color: context.mutedColor, fontSize: 10, fontFeatures: AppTokens.tabular),
               ),
             ),
           ),
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
+              interval: 1,
               getTitlesWidget: (v, _) {
                 final i = v.toInt();
                 if (i < 0 || i >= points.length) return const SizedBox.shrink();
                 return Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Text(points[i].label, style: TextStyle(color: context.mutedColor, fontSize: 10)),
+                  child: Text(points[i].label,
+                      style: TextStyle(color: context.mutedColor, fontSize: 10, fontFeatures: AppTokens.tabular)),
                 );
               },
             ),
@@ -485,12 +496,14 @@ class _SalesTrendChart extends StatelessWidget {
         ),
         lineTouchData: LineTouchData(
           touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => context.isDark ? const Color(0xFF1E293B) : const Color(0xFF0F172A),
+            getTooltipColor: (_) => context.isDark ? const Color(0xF01C2536) : const Color(0xF50F172A),
+            tooltipPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            tooltipBorderRadius: BorderRadius.circular(10),
             getTooltipItems: (items) => items
                 .map((it) => LineTooltipItem(
-                      '${it.barIndex == 0 ? 'مبيعات' : 'ربح'}: \$${it.y.toStringAsFixed(0)}',
+                      '${it.barIndex == 0 ? 'مبيعات' : 'ربح'}: ${PosFormatters.usd(it.y, showDecimals: false)}',
                       TextStyle(
-                        color: it.barIndex == 0 ? const Color(0xFFA5B4FC) : const Color(0xFF6EE7B7),
+                        color: it.barIndex == 0 ? const Color(0xFF93C5FD) : const Color(0xFF86EFAC),
                         fontWeight: FontWeight.w700,
                         fontSize: 11.5,
                         fontFamily: 'Cairo',
@@ -501,26 +514,10 @@ class _SalesTrendChart extends StatelessWidget {
         ),
         lineBarsData: [
           LineChartBarData(
-            spots: salesSpots,
+            spots: List.generate(points.length, (i) => FlSpot(i.toDouble(), points[i].sales)),
             isCurved: true,
-            curveSmoothness: 0.38,
-            color: AppColors.indigoLight,
-            barWidth: 3,
-            dotData: const FlDotData(show: false),
-            belowBarData: BarAreaData(
-              show: true,
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [AppColors.indigoLight.withValues(alpha: 0.32), AppColors.indigoLight.withValues(alpha: 0.0)],
-              ),
-            ),
-          ),
-          LineChartBarData(
-            spots: profitSpots,
-            isCurved: true,
-            curveSmoothness: 0.38,
-            color: AppColors.emeraldLight,
+            curveSmoothness: 0.36,
+            color: accent,
             barWidth: 2.6,
             dotData: const FlDotData(show: false),
             belowBarData: BarAreaData(
@@ -528,14 +525,128 @@ class _SalesTrendChart extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [AppColors.emeraldLight.withValues(alpha: 0.25), AppColors.emeraldLight.withValues(alpha: 0.0)],
+                colors: [accent.withValues(alpha: 0.18), accent.withValues(alpha: 0.0)],
+              ),
+            ),
+          ),
+          LineChartBarData(
+            spots: List.generate(points.length, (i) => FlSpot(i.toDouble(), points[i].profit)),
+            isCurved: true,
+            curveSmoothness: 0.36,
+            color: success,
+            barWidth: 2.2,
+            dotData: const FlDotData(show: false),
+            belowBarData: BarAreaData(
+              show: true,
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [success.withValues(alpha: 0.14), success.withValues(alpha: 0.0)],
               ),
             ),
           ),
         ],
       ),
-      duration: const Duration(milliseconds: 550),
-      curve: Curves.easeOutCubic,
+      duration: AppTokens.slow,
+      curve: AppTokens.easeOut,
+    );
+  }
+}
+
+class _MonthlyBarsChart extends StatelessWidget {
+  final List<ChartPoint> points;
+  const _MonthlyBarsChart({required this.points});
+
+  @override
+  Widget build(BuildContext context) {
+    if (points.isEmpty) {
+      return Center(child: Text('لا توجد بيانات شهرية', style: Theme.of(context).textTheme.bodySmall));
+    }
+
+    final accent = context.accentColor;
+    final success = context.successColor;
+    final maxY = points.fold<double>(0, (m, p) => p.sales > m ? p.sales : m) * 1.18;
+
+    return BarChart(
+      BarChartData(
+        maxY: maxY <= 0 ? 100 : maxY,
+        gridData: FlGridData(
+          drawVerticalLine: false,
+          getDrawingHorizontalLine: (_) => FlLine(color: context.dividerColor, strokeWidth: 0.9, dashArray: [4, 4]),
+        ),
+        borderData: FlBorderData(show: false),
+        barTouchData: BarTouchData(
+          touchTooltipData: BarTouchTooltipData(
+            getTooltipColor: (_) => context.isDark ? const Color(0xF01C2536) : const Color(0xF50F172A),
+            tooltipBorderRadius: BorderRadius.circular(10),
+            getTooltipItem: (group, _, rod, rodIdx) {
+              final pt = points[group.x];
+              return BarTooltipItem(
+                '${pt.label}\n${rodIdx == 0 ? 'مبيعات' : 'ربح'}: ${PosFormatters.usd(rod.toY, showDecimals: false)}',
+                TextStyle(
+                  color: rodIdx == 0 ? const Color(0xFF93C5FD) : const Color(0xFF86EFAC),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Cairo',
+                ),
+              );
+            },
+          ),
+        ),
+        titlesData: FlTitlesData(
+          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 44,
+              getTitlesWidget: (v, _) => Text(
+                PosFormatters.usdCompact(v),
+                textDirection: TextDirection.ltr,
+                style: TextStyle(color: context.mutedColor, fontSize: 10, fontFeatures: AppTokens.tabular),
+              ),
+            ),
+          ),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              getTitlesWidget: (v, _) {
+                final i = v.toInt();
+                if (i < 0 || i >= points.length || i.isOdd && points.length > 8) {
+                  return const SizedBox.shrink();
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(points[i].label, style: TextStyle(color: context.mutedColor, fontSize: 9.5)),
+                );
+              },
+            ),
+          ),
+        ),
+        barGroups: List.generate(
+          points.length,
+          (i) => BarChartGroupData(
+            x: i,
+            barsSpace: 2,
+            barRods: [
+              BarChartRodData(
+                toY: points[i].sales,
+                width: 7,
+                color: accent,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+              ),
+              BarChartRodData(
+                toY: points[i].profit,
+                width: 7,
+                color: success.withValues(alpha: 0.85),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+              ),
+            ],
+          ),
+        ),
+      ),
+      duration: AppTokens.slow,
+      curve: AppTokens.easeOut,
     );
   }
 }
@@ -544,18 +655,12 @@ class _CategoryDonutChart extends StatelessWidget {
   final List<NameValuePoint> points;
   const _CategoryDonutChart({required this.points});
 
-  static const _palette = [
-    AppColors.indigoLight,
-    AppColors.emeraldLight,
-    AppColors.amberLight,
-    AppColors.skyLight,
-    AppColors.violet,
-    AppColors.roseLight,
-  ];
-
   @override
   Widget build(BuildContext context) {
-    if (points.isEmpty) return Center(child: Text('لا توجد بيانات', style: TextStyle(color: context.mutedColor)));
+    if (points.isEmpty) {
+      return Center(child: Text('لا توجد مبيعات مصنّفة', style: Theme.of(context).textTheme.bodySmall));
+    }
+    final palette = context.chartColors;
     final total = points.fold<double>(0, (s, p) => s + p.value);
 
     return Row(
@@ -566,16 +671,16 @@ class _CategoryDonutChart extends StatelessWidget {
             children: [
               PieChart(
                 PieChartData(
-                  centerSpaceRadius: 50,
-                  sectionsSpace: 3,
+                  centerSpaceRadius: 52,
+                  sectionsSpace: 2.5,
                   sections: List.generate(points.length, (i) {
                     final pct = total <= 0 ? 0 : (points[i].value / total) * 100;
                     return PieChartSectionData(
                       value: points[i].value,
-                      color: _palette[i % _palette.length],
-                      radius: 26,
-                      title: pct >= 10 ? '${pct.toStringAsFixed(0)}%' : '',
-                      titleStyle: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700),
+                      color: palette[i % palette.length],
+                      radius: 22,
+                      title: pct >= 11 ? '${pct.toStringAsFixed(0)}%' : '',
+                      titleStyle: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
                     );
                   }),
                 ),
@@ -583,37 +688,50 @@ class _CategoryDonutChart extends StatelessWidget {
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('الإجمالي', style: TextStyle(fontSize: 10.5, color: context.mutedColor)),
+                  Text('الإجمالي', style: Theme.of(context).textTheme.labelSmall),
                   Text(
-                    '\$${(total / 1000).toStringAsFixed(1)}K',
+                    PosFormatters.usdCompact(total),
                     textDirection: TextDirection.ltr,
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: context.textColor),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontFeatures: AppTokens.tabular),
                   ),
                 ],
               ),
             ],
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 14),
         SizedBox(
-          width: 128,
+          width: 136,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: List.generate(points.length.clamp(0, 6), (i) {
+              final pct = total <= 0 ? 0 : (points[i].value / total) * 100;
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(
                   children: [
-                    Container(width: 9, height: 9, decoration: BoxDecoration(color: _palette[i % _palette.length], shape: BoxShape.circle)),
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(color: palette[i % palette.length], shape: BoxShape.circle),
+                    ),
                     const SizedBox(width: 7),
                     Expanded(
                       child: Text(
                         points[i].name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.textColor),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: context.textColor,
+                              fontWeight: FontWeight.w600,
+                            ),
                       ),
+                    ),
+                    Text(
+                      '${pct.toStringAsFixed(0)}%',
+                      textDirection: TextDirection.ltr,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(fontFeatures: AppTokens.tabular),
                     ),
                   ],
                 ),

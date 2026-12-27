@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart' hide TextDirection;
 import '../../core/models/pos_models.dart';
 import '../../core/motion/motion_widgets.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_tokens.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/widgets/liquid_glass.dart';
 
 class PriceListScreen extends StatefulWidget {
   final AppController controller;
@@ -17,63 +19,118 @@ class _PriceListScreenState extends State<PriceListScreen> {
   String _query = '';
   int _selectedCatId = 0;
 
-  String _syp(double v) => NumberFormat('#,##0', 'en_US').format(v);
+  IconData _categoryIcon(String name) {
+    if (name.contains('براد')) return Icons.kitchen_outlined;
+    if (name.contains('غسال')) return Icons.local_laundry_service_outlined;
+    if (name.contains('شاش')) return Icons.tv_outlined;
+    if (name.contains('مكيف')) return Icons.ac_unit_rounded;
+    if (name.contains('مطبخ')) return Icons.blender_outlined;
+    return Icons.electrical_services_outlined;
+  }
 
   void _openStockAdjust(ProductModel product) {
     final qtyCtrl = TextEditingController(text: '${product.quantity}');
-    showModalBottomSheet(
+    bool saving = false;
+
+    showLiquidGlassSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(22, 16, 22, 26),
-          decoration: BoxDecoration(
-            color: ctx.surfaceColor,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-          ),
-          child: Column(
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          void step(int delta) {
+            final current = int.tryParse(qtyCtrl.text.trim()) ?? product.quantity;
+            final next = (current + delta).clamp(0, 999999);
+            qtyCtrl.text = '$next';
+            setSheetState(() {});
+          }
+
+          return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('تعديل الكمية / جرد سريع', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: ctx.textColor)),
-              const SizedBox(height: 4),
-              Text(product.name, style: TextStyle(fontSize: 13, color: ctx.mutedColor)),
-              const SizedBox(height: 16),
-              TextField(
-                controller: qtyCtrl,
-                keyboardType: TextInputType.number,
-                textDirection: TextDirection.ltr,
-                decoration: const InputDecoration(labelText: 'الكمية الفعلية الجديدة', prefixIcon: Icon(Icons.inventory_2_outlined)),
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: ctx.accentColor.withValues(alpha: 0.11),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: Icon(_categoryIcon(product.categoryName), color: ctx.accentColor, size: 22),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('جرد وتعديل الكمية', style: Theme.of(ctx).textTheme.titleLarge),
+                        Text(product.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(ctx).textTheme.bodySmall),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
-              PressBounce(
+              const SizedBox(height: 18),
+              LiquidGlassSurface(
+                tier: GlassTier.inset,
+                borderRadius: AppTokens.rMd,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('الكمية المسجّلة حالياً', style: Theme.of(ctx).textTheme.bodyMedium),
+                    Text(
+                      PosFormatters.intCount(product.quantity),
+                      style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontFeatures: AppTokens.tabular),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  LiquidGlassIconButton(icon: Icons.remove_rounded, size: 48, onTap: () => step(-1)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: qtyCtrl,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.ltr,
+                      style: Theme.of(ctx).textTheme.headlineSmall?.copyWith(fontFeatures: AppTokens.tabular),
+                      decoration: const InputDecoration(labelText: 'الكمية الفعلية الجديدة'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  LiquidGlassIconButton(icon: Icons.add_rounded, size: 48, onTap: () => step(1)),
+                ],
+              ),
+              const SizedBox(height: 18),
+              LiquidGlassButton(
+                label: 'حفظ الجرد',
+                icon: Icons.check_rounded,
+                variant: LiquidButtonVariant.success,
+                isLoading: saving,
                 onTap: () async {
                   final newQty = int.tryParse(qtyCtrl.text.trim());
                   if (newQty == null || newQty < 0) return;
+                  setSheetState(() => saving = true);
                   final ok = await widget.controller.adjustProductStock(product, newQty);
-                  if (ctx.mounted) {
-                    Navigator.pop(ctx);
-                    ScaffoldMessenger.of(ctx).showSnackBar(
-                      SnackBar(
-                        content: Text(ok ? 'تم تحديث المخزون بنجاح' : 'تعذر تحديث المخزون'),
-                        backgroundColor: ok ? AppColors.emerald : AppColors.crimson,
-                      ),
-                    );
-                  }
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (!mounted) return;
+                  showGlassSnackBar(
+                    context,
+                    ok ? 'تم تحديث كمية ${product.name}' : 'تعذر تحديث المخزون',
+                    isError: !ok,
+                  );
                 },
-                child: Container(
-                  height: 48,
-                  decoration: BoxDecoration(gradient: AppColors.emeraldGradient, borderRadius: BorderRadius.circular(14)),
-                  child: const Center(
-                    child: Text('حفظ الجرد', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
-                  ),
-                ),
               ),
             ],
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -92,22 +149,53 @@ class _PriceListScreenState extends State<PriceListScreen> {
       bottom: false,
       child: Column(
         children: [
+          // Header + Translucent Search + Filter Pills
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('لائحة الأسعار والمخزون',
-                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: context.textColor)),
-                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('لائحة الأسعار والمخزون',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.headlineSmall),
+                          Text(
+                            '${PosFormatters.intCount(filtered.length)} منتج • 1\$ = ${PosFormatters.syp(c.exchangeRate)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(fontFeatures: AppTokens.tabular),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (c.currentUser?.isAdmin == true) ...[
+                      const SizedBox(width: 8),
+                      LiquidGlassBadge(
+                        label: 'اضغط للجرد',
+                        color: context.accentColor,
+                        icon: Icons.edit_outlined,
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 12),
                 TextField(
                   onChanged: (v) => setState(() => _query = v.trim()),
                   decoration: InputDecoration(
                     hintText: 'ابحث بالاسم أو رقم الموديل...',
-                    prefixIcon: const Icon(Icons.search_rounded),
+                    prefixIcon: Icon(Icons.search_rounded, color: context.mutedColor, size: 20),
                     suffixIcon: _query.isEmpty
                         ? null
-                        : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _query = '')),
+                        : IconButton(
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                            onPressed: () => setState(() => _query = ''),
+                          ),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -117,12 +205,12 @@ class _PriceListScreenState extends State<PriceListScreen> {
                     scrollDirection: Axis.horizontal,
                     physics: const BouncingScrollPhysics(),
                     children: [
-                      _CategoryChip(
+                      _FilterPill(
                         label: 'الكل (${c.products.length})',
                         selected: _selectedCatId == 0,
                         onTap: () => setState(() => _selectedCatId = 0),
                       ),
-                      ...c.categories.map((cat) => _CategoryChip(
+                      ...c.categories.map((cat) => _FilterPill(
                             label: cat.name,
                             selected: _selectedCatId == cat.id,
                             onTap: () => setState(() => _selectedCatId = cat.id),
@@ -133,102 +221,121 @@ class _PriceListScreenState extends State<PriceListScreen> {
               ],
             ),
           ),
+
+          // Product List
           Expanded(
-            child: filtered.isEmpty
-                ? Center(child: Text('لا توجد منتجات مطابقة', style: TextStyle(color: context.mutedColor)))
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
-                    physics: const BouncingScrollPhysics(),
-                    itemCount: filtered.length,
-                    itemBuilder: (_, i) {
-                      final p = filtered[i];
-                      final stockColor = p.quantity <= 0
-                          ? AppColors.roseLight
-                          : p.quantity <= 5
-                              ? AppColors.amberLight
-                              : AppColors.emeraldLight;
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: PressBounce(
-                          scaleDown: 0.985,
-                          onTap: c.currentUser?.isAdmin == true ? () => _openStockAdjust(p) : null,
-                          child: Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: context.surfaceColor,
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(color: context.borderColor),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 46,
-                                  height: 46,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.indigoLight.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(14),
+            child: RefreshIndicator(
+              onRefresh: c.refreshAll,
+              color: context.accentColor,
+              child: filtered.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                      children: const [
+                        SizedBox(height: 60),
+                        LiquidGlassEmptyState(
+                          icon: Icons.search_off_rounded,
+                          title: 'لا توجد منتجات مطابقة',
+                          subtitle: 'جرّب تعديل كلمة البحث أو اختيار تصنيف آخر',
+                        ),
+                      ],
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 114),
+                      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                      itemCount: filtered.length,
+                      itemBuilder: (_, i) {
+                        final p = filtered[i];
+                        final stockColor = p.quantity <= 0
+                            ? context.dangerColor
+                            : p.quantity <= 5
+                                ? context.warningColor
+                                : context.successColor;
+                        final stockLabel = p.quantity <= 0
+                            ? 'نفد'
+                            : p.quantity <= 5
+                                ? 'منخفض (${p.quantity})'
+                                : 'متوفر (${p.quantity})';
+
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: PressBounce(
+                            scaleDown: 0.985,
+                            onTap: c.currentUser?.isAdmin == true ? () => _openStockAdjust(p) : null,
+                            child: LiquidGlassSurface(
+                              tier: GlassTier.regular,
+                              borderRadius: AppTokens.rLg,
+                              padding: const EdgeInsets.all(14),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: context.accentColor.withValues(alpha: context.isDark ? 0.14 : 0.08),
+                                      borderRadius: BorderRadius.circular(13),
+                                    ),
+                                    child: Icon(_categoryIcon(p.categoryName), color: context.accentColor, size: 21),
                                   ),
-                                  child: const Icon(Icons.electrical_services_rounded, color: AppColors.indigoLight),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(p.name,
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          p.name,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.textColor)),
-                                      const SizedBox(height: 3),
-                                      Row(
-                                        children: [
-                                          Text(p.categoryName, style: TextStyle(fontSize: 11, color: context.mutedColor)),
-                                          if (p.modelNumber != null && p.modelNumber!.isNotEmpty) ...[
-                                            Text(' • ', style: TextStyle(color: context.mutedColor)),
-                                            Text(p.modelNumber!,
-                                                textDirection: TextDirection.ltr,
-                                                style: TextStyle(fontSize: 11, color: context.mutedColor)),
-                                          ],
-                                        ],
+                                          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 13.8),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          p.modelNumber != null && p.modelNumber!.isNotEmpty
+                                              ? '${p.categoryName} • ${p.modelNumber!}'
+                                              : p.categoryName,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                                fontFeatures: AppTokens.tabular,
+                                              ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        LiquidGlassBadge(label: stockLabel, color: stockColor),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        PosFormatters.usd(p.salePrice),
+                                        textDirection: TextDirection.ltr,
+                                        style: TextStyle(
+                                          fontSize: 15.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: context.accentColor,
+                                          fontFeatures: AppTokens.tabular,
+                                        ),
                                       ),
-                                      const SizedBox(height: 5),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: stockColor.withValues(alpha: 0.14),
-                                          borderRadius: BorderRadius.circular(99),
-                                        ),
-                                        child: Text(
-                                          p.quantity <= 0 ? 'نفد المخزون' : 'متوفر: ${p.quantity}',
-                                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: stockColor),
-                                        ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        PosFormatters.syp(p.salePrice * c.exchangeRate),
+                                        textDirection: TextDirection.ltr,
+                                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                              fontFeatures: AppTokens.tabular,
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                       ),
                                     ],
                                   ),
-                                ),
-                                const SizedBox(width: 8),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      '\$${p.salePrice.toStringAsFixed(2)}',
-                                      textDirection: TextDirection.ltr,
-                                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.indigoLight),
-                                    ),
-                                    Text(
-                                      '${_syp(p.salePrice * c.exchangeRate)} ل.س',
-                                      textDirection: TextDirection.ltr,
-                                      style: TextStyle(fontSize: 11, color: context.mutedColor, fontWeight: FontWeight.w600),
-                                    ),
-                                  ],
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
+                        );
+                      },
+                    ),
+            ),
           ),
         ],
       ),
@@ -236,33 +343,43 @@ class _PriceListScreenState extends State<PriceListScreen> {
   }
 }
 
-class _CategoryChip extends StatelessWidget {
+class _FilterPill extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  const _CategoryChip({required this.label, required this.selected, required this.onTap});
+  const _FilterPill({required this.label, required this.selected, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
+    final dark = context.isDark;
     return Padding(
       padding: const EdgeInsets.only(left: 8),
       child: PressBounce(
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: AppTokens.standard,
+          curve: AppTokens.easeOut,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(
-            gradient: selected ? AppColors.brandGradient : null,
-            color: selected ? null : context.surfaceColor,
-            borderRadius: BorderRadius.circular(99),
-            border: selected ? null : Border.all(color: context.borderColor),
+            color: selected
+                ? context.accentColor
+                : (dark ? const Color(0x1CFFFFFF) : const Color(0xB8FFFFFF)),
+            borderRadius: BorderRadius.circular(AppTokens.rPill),
+            border: Border.all(
+              color: selected
+                  ? Colors.transparent
+                  : (dark ? const Color(0x22FFFFFF) : const Color(0x140F172A)),
+              width: 0.9,
+            ),
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: selected ? Colors.white : context.mutedColor,
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: selected ? Colors.white : context.secondaryTextColor,
+              ),
             ),
           ),
         ),

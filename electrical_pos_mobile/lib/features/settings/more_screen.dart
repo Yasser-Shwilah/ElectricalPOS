@@ -1,136 +1,60 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart' hide TextDirection;
+import '../../core/models/pos_models.dart';
 import '../../core/motion/motion_widgets.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_tokens.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/widgets/liquid_glass.dart';
 
 class MoreScreen extends StatelessWidget {
   final AppController controller;
   const MoreScreen({super.key, required this.controller});
 
-  String _syp(double v) => NumberFormat('#,##0', 'en_US').format(v);
-
   void _openExchangeRateSheet(BuildContext context) {
     final ctrl = TextEditingController(text: controller.exchangeRate.toStringAsFixed(0));
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(22, 16, 22, 26),
-          decoration: BoxDecoration(
-            color: ctx.surfaceColor,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('تحديث سعر الصرف الحي', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ctx.textColor)),
-              const SizedBox(height: 6),
-              Text('ينعكس فوراً على جميع الأجهزة المتصلة بالسيرفر', style: TextStyle(fontSize: 12.5, color: ctx.mutedColor)),
-              const SizedBox(height: 16),
-              TextField(
-                controller: ctrl,
-                keyboardType: TextInputType.number,
-                textDirection: TextDirection.ltr,
-                decoration: const InputDecoration(
-                  labelText: 'سعر 1 دولار بالليرة السورية',
-                  prefixIcon: Icon(Icons.currency_exchange_rounded),
-                ),
-              ),
-              const SizedBox(height: 16),
-              PressBounce(
-                onTap: () async {
-                  final r = double.tryParse(ctrl.text.trim());
-                  if (r == null || r <= 0) return;
-                  final ok = await controller.updateExchangeRate(r);
-                  if (ctx.mounted) {
-                    Navigator.pop(ctx);
-                    ScaffoldMessenger.of(ctx).showSnackBar(
-                      SnackBar(
-                        content: Text(ok ? 'تم تحديث سعر الصرف إلى ${_syp(r)} ل.س' : 'تعذر تحديث سعر الصرف'),
-                        backgroundColor: ok ? AppColors.emerald : AppColors.crimson,
-                      ),
-                    );
-                  }
-                },
-                child: Container(
-                  height: 50,
-                  decoration: BoxDecoration(gradient: AppColors.brandGradient, borderRadius: BorderRadius.circular(14)),
-                  child: const Center(
-                    child: Text('حفظ السعر الجديد', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+    bool saving = false;
 
-  void _openInvoicesSheet(BuildContext context) {
-    showModalBottomSheet(
+    showLiquidGlassSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        height: MediaQuery.of(ctx).size.height * 0.72,
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-        decoration: BoxDecoration(
-          color: ctx.surfaceColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('آخر الفواتير (${controller.invoices.length})',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ctx.textColor)),
-            const SizedBox(height: 12),
-            Expanded(
-              child: ListView.separated(
-                itemCount: controller.invoices.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (_, i) {
-                  final inv = controller.invoices[i];
-                  return Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: ctx.surfaceAltColor,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: ctx.borderColor),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(inv.invoiceNumber,
-                                  textDirection: TextDirection.ltr,
-                                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: ctx.textColor)),
-                              Text('${inv.customerName ?? 'زبون نقدي'} • ${inv.itemsCount} صنف',
-                                  style: TextStyle(fontSize: 11.5, color: ctx.mutedColor)),
-                            ],
-                          ),
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text('\$${inv.totalAmount.toStringAsFixed(2)}',
-                                textDirection: TextDirection.ltr,
-                                style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.emeraldLight)),
-                            Text(inv.currency, style: TextStyle(fontSize: 10.5, color: ctx.mutedColor)),
-                          ],
-                        ),
-                      ],
-                    ),
-                  );
-                },
+            Text('تحديث سعر الصرف الحي', style: Theme.of(ctx).textTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text('ينعكس فوراً على نقطة البيع ولائحة الأسعار المتصلة بالسيرفر',
+                style: Theme.of(ctx).textTheme.bodySmall),
+            const SizedBox(height: 16),
+            TextField(
+              controller: ctrl,
+              keyboardType: TextInputType.number,
+              textDirection: TextDirection.ltr,
+              style: Theme.of(ctx).textTheme.headlineSmall?.copyWith(fontFeatures: AppTokens.tabular),
+              decoration: const InputDecoration(
+                labelText: 'سعر 1 دولار (ل.س)',
+                prefixIcon: Icon(Icons.currency_exchange_rounded),
               ),
+            ),
+            const SizedBox(height: 16),
+            LiquidGlassButton(
+              label: 'حفظ سعر الصرف',
+              icon: Icons.check_rounded,
+              isLoading: saving,
+              onTap: () async {
+                final r = double.tryParse(ctrl.text.trim());
+                if (r == null || r <= 0) return;
+                setSheetState(() => saving = true);
+                final ok = await controller.updateExchangeRate(r);
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (!context.mounted) return;
+                showGlassSnackBar(
+                  context,
+                  ok ? 'تم تحديث سعر الصرف إلى ${PosFormatters.syp(r)}' : 'تعذر تحديث سعر الصرف',
+                  isError: !ok,
+                );
+              },
             ),
           ],
         ),
@@ -138,60 +62,255 @@ class MoreScreen extends StatelessWidget {
     );
   }
 
-  void _openPartnersSheet(BuildContext context, String title, List partners) {
-    showModalBottomSheet(
+  void _openServerSheet(BuildContext context) {
+    final urlCtrl = TextEditingController(text: controller.serverUrl);
+    String? statusMsg;
+    bool okStatus = false;
+    bool testing = false;
+
+    showLiquidGlassSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        height: MediaQuery.of(ctx).size.height * 0.62,
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-        decoration: BoxDecoration(
-          color: ctx.surfaceColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('إعدادات السيرفر المحلي', style: Theme.of(ctx).textTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text('عنوان API على كمبيوتر المحل أو Tailscale', style: Theme.of(ctx).textTheme.bodySmall),
+            const SizedBox(height: 14),
+            TextField(
+              controller: urlCtrl,
+              textDirection: TextDirection.ltr,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(
+                labelText: 'عنوان API',
+                hintText: 'http://192.168.1.100:5000',
+                prefixIcon: Icon(Icons.dns_outlined),
+              ),
+            ),
+            if (statusMsg != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                statusMsg!,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: okStatus ? ctx.successColor : ctx.dangerColor,
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: LiquidGlassButton(
+                    label: 'فحص الاتصال',
+                    variant: LiquidButtonVariant.secondary,
+                    isLoading: testing,
+                    height: 46,
+                    onTap: () async {
+                      setSheetState(() => testing = true);
+                      await controller.setServerUrl(urlCtrl.text);
+                      final ok = await controller.testConnection();
+                      setSheetState(() {
+                        testing = false;
+                        okStatus = ok;
+                        statusMsg = ok ? 'متصل بالسيرفر بنجاح' : 'تعذر الوصول إلى السيرفر';
+                      });
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: LiquidGlassButton(
+                    label: 'حفظ',
+                    height: 46,
+                    onTap: () async {
+                      await controller.setServerUrl(urlCtrl.text);
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
+      ),
+    );
+  }
+
+  void _openInvoicesSheet(BuildContext context) {
+    showLiquidGlassSheet(
+      context: context,
+      builder: (ctx) => SizedBox(
+        height: MediaQuery.of(ctx).size.height * 0.64,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ctx.textColor)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('سجل الفواتير', style: Theme.of(ctx).textTheme.titleLarge),
+                LiquidGlassBadge(label: '${controller.invoices.length} فاتورة', color: ctx.accentColor),
+              ],
+            ),
             const SizedBox(height: 12),
             Expanded(
-              child: ListView.separated(
-                itemCount: partners.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (_, i) {
-                  final p = partners[i];
-                  return Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: ctx.surfaceAltColor,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: ctx.borderColor),
+              child: controller.invoices.isEmpty
+                  ? const LiquidGlassEmptyState(
+                      icon: Icons.receipt_long_outlined,
+                      title: 'لا توجد فواتير مسجّلة',
+                      subtitle: 'ستظهر الفواتير الصادرة من الجوال والكمبيوتر هنا',
+                    )
+                  : ListView.separated(
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: controller.invoices.length,
+                      separatorBuilder: (_, _) => const Divider(),
+                      itemBuilder: (_, i) {
+                        final inv = controller.invoices[i];
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(AppTokens.rSm),
+                          onTap: () => showLiquidGlassDialog(
+                            context: ctx,
+                            title: inv.invoiceNumber,
+                            message:
+                                'العميل: ${inv.customerName ?? 'زبون نقدي'}\n'
+                                'التاريخ: ${PosFormatters.dateTime(inv.date)}\n'
+                                'عدد الأصناف: ${inv.itemsCount}\n'
+                                'الخصم: ${PosFormatters.usd(inv.discount)}\n'
+                                'الإجمالي: ${PosFormatters.usd(inv.totalAmount)} (${inv.currency})',
+                            confirmLabel: 'حسناً',
+                            cancelLabel: 'إغلاق',
+                            icon: Icons.receipt_long_rounded,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 38,
+                                  height: 38,
+                                  decoration: BoxDecoration(
+                                    color: ctx.accentColor.withValues(alpha: 0.10),
+                                    borderRadius: BorderRadius.circular(11),
+                                  ),
+                                  child: Icon(Icons.receipt_outlined, size: 19, color: ctx.accentColor),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        inv.invoiceNumber,
+                                        textDirection: TextDirection.ltr,
+                                        style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                                              fontSize: 13,
+                                              fontFeatures: AppTokens.tabular,
+                                            ),
+                                      ),
+                                      Text(
+                                        '${inv.customerName ?? 'زبون نقدي'} • ${PosFormatters.dateOnly(inv.date)}',
+                                        style: Theme.of(ctx).textTheme.bodySmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      PosFormatters.usd(inv.totalAmount),
+                                      textDirection: TextDirection.ltr,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: ctx.successColor,
+                                        fontSize: 13.5,
+                                        fontFeatures: AppTokens.tabular,
+                                      ),
+                                    ),
+                                    Text(inv.currency, style: Theme.of(ctx).textTheme.labelSmall),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openPartnersSheet(BuildContext context, String title, List<PartnerModel> partners) {
+    final totalDebt = partners.fold<double>(0, (s, p) => s + p.totalDebt);
+    showLiquidGlassSheet(
+      context: context,
+      builder: (ctx) => SizedBox(
+        height: MediaQuery.of(ctx).size.height * 0.58,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(title, style: Theme.of(ctx).textTheme.titleLarge),
+                LiquidGlassBadge(
+                  label: 'الإجمالي ${PosFormatters.usd(totalDebt, showDecimals: false)}',
+                  color: totalDebt > 0 ? ctx.dangerColor : ctx.successColor,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: partners.isEmpty
+                  ? LiquidGlassEmptyState(
+                      icon: Icons.groups_outlined,
+                      title: 'لا توجد سجلات',
+                      subtitle: 'لا توجد بيانات مسجّلة في $title حالياً',
+                    )
+                  : ListView.separated(
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: partners.length,
+                      separatorBuilder: (_, _) => const Divider(),
+                      itemBuilder: (_, i) {
+                        final p = partners[i];
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                          child: Row(
                             children: [
-                              Text(p.name, style: TextStyle(fontWeight: FontWeight.w700, color: ctx.textColor)),
-                              Text(p.contactInfo, textDirection: TextDirection.ltr, style: TextStyle(fontSize: 12, color: ctx.mutedColor)),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(p.name, style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontSize: 13.5)),
+                                    Text(
+                                      p.contactInfo,
+                                      textDirection: TextDirection.ltr,
+                                      style: Theme.of(ctx).textTheme.bodySmall?.copyWith(fontFeatures: AppTokens.tabular),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                PosFormatters.usd(p.totalDebt),
+                                textDirection: TextDirection.ltr,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                  fontFeatures: AppTokens.tabular,
+                                  color: p.totalDebt > 0 ? ctx.dangerColor : ctx.successColor,
+                                ),
+                              ),
                             ],
                           ),
-                        ),
-                        Text(
-                          '\$${p.totalDebt.toStringAsFixed(0)}',
-                          textDirection: TextDirection.ltr,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: p.totalDebt > 0 ? AppColors.roseLight : AppColors.emeraldLight,
-                          ),
-                        ),
-                      ],
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
             ),
           ],
         ),
@@ -205,114 +324,169 @@ class MoreScreen extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 110),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 114),
         physics: const BouncingScrollPhysics(),
         children: [
-          Text('الإدارة والإعدادات', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: context.textColor)),
-          const SizedBox(height: 14),
+          Text('الإدارة والإعدادات', style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: 2),
+          Text('${c.currentUser?.fullName ?? ''} • ${c.currentUser?.roleLabel ?? ''}',
+              style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 16),
 
-          // Live Exchange Rate Hero Tile
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(gradient: AppColors.heroGradient, borderRadius: BorderRadius.circular(22)),
-            child: Row(
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: AppColors.amberLight.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(14),
+          // Live Exchange Rate Hero Glass Card
+          FadeSlideIn(
+            child: LiquidGlassSurface(
+              tier: GlassTier.elevated,
+              borderRadius: AppTokens.rXl,
+              padding: const EdgeInsets.all(18),
+              child: Row(
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: context.accentColor.withValues(alpha: 0.11),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(Icons.currency_exchange_rounded, color: context.accentColor, size: 22),
                   ),
-                  child: const Icon(Icons.currency_exchange_rounded, color: Color(0xFFFCD34D)),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('سعر الصرف الفعّال', style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 12)),
-                      Text(
-                        '1\$ = ${_syp(c.exchangeRate)} ل.س',
-                        textDirection: TextDirection.ltr,
-                        style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700),
-                      ),
-                    ],
-                  ),
-                ),
-                if (c.currentUser?.isAdmin == true)
-                  PressBounce(
-                    onTap: () => _openExchangeRateSheet(context),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Text('تعديل', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('سعر الصرف الفعّال', style: Theme.of(context).textTheme.bodySmall),
+                        Text(
+                          '1\$ = ${PosFormatters.syp(c.exchangeRate)}',
+                          textDirection: TextDirection.ltr,
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontFeatures: AppTokens.tabular),
+                        ),
+                      ],
                     ),
                   ),
+                  if (c.currentUser?.isAdmin == true)
+                    LiquidGlassButton(
+                      label: 'تعديل',
+                      variant: LiquidButtonVariant.secondary,
+                      height: 38,
+                      borderRadius: 12,
+                      onTap: () => _openExchangeRateSheet(context),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+
+          // Grouped Section 1: Business Records
+          Padding(
+            padding: const EdgeInsets.only(right: 6, bottom: 8),
+            child: Text('العمليات والسجلات', style: Theme.of(context).textTheme.labelMedium),
+          ),
+          LiquidGlassSurface(
+            tier: GlassTier.regular,
+            borderRadius: AppTokens.rXl,
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                _GroupedTile(
+                  icon: Icons.receipt_long_outlined,
+                  accent: context.accentColor,
+                  title: 'سجل الفواتير',
+                  subtitle: '${c.invoices.length} فاتورة مسجّلة',
+                  onTap: () => _openInvoicesSheet(context),
+                ),
+                if (c.currentUser?.isAdmin == true) ...[
+                  const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Divider()),
+                  _GroupedTile(
+                    icon: Icons.groups_outlined,
+                    accent: context.infoColor,
+                    title: 'العملاء والذمم',
+                    subtitle: '${c.customers.length} عميل',
+                    onTap: () => _openPartnersSheet(context, 'العملاء والذمم', c.customers),
+                  ),
+                  const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Divider()),
+                  _GroupedTile(
+                    icon: Icons.local_shipping_outlined,
+                    accent: context.warningColor,
+                    title: 'الموردون والديون',
+                    subtitle: '${c.suppliers.length} مورد',
+                    onTap: () => _openPartnersSheet(context, 'الموردون والديون', c.suppliers),
+                  ),
+                ],
               ],
             ),
           ),
           const SizedBox(height: 18),
 
-          _MenuTile(
-            icon: Icons.receipt_long_rounded,
-            accent: AppColors.indigoLight,
-            title: 'سجل الفواتير',
-            subtitle: '${c.invoices.length} فاتورة مسجّلة',
-            onTap: () => _openInvoicesSheet(context),
+          // Grouped Section 2: Appearance & Connection
+          Padding(
+            padding: const EdgeInsets.only(right: 6, bottom: 8),
+            child: Text('المظهر والاتصال', style: Theme.of(context).textTheme.labelMedium),
           ),
-          if (c.currentUser?.isAdmin == true) ...[
-            _MenuTile(
-              icon: Icons.groups_rounded,
-              accent: AppColors.skyLight,
-              title: 'العملاء والذمم',
-              subtitle: '${c.customers.length} عميل',
-              onTap: () => _openPartnersSheet(context, 'العملاء والذمم', c.customers),
+          LiquidGlassSurface(
+            tier: GlassTier.regular,
+            borderRadius: AppTokens.rXl,
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: context.accentColor.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Icon(
+                          c.isDarkMode ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+                          color: context.accentColor,
+                          size: 19,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text('المظهر', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 14))),
+                      LiquidGlassSegmented<bool>(
+                        items: const [(false, 'فاتح'), (true, 'داكن')],
+                        selected: c.isDarkMode,
+                        onChanged: (dark) {
+                          if (dark != c.isDarkMode) c.toggleTheme();
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Divider()),
+                _GroupedTile(
+                  icon: Icons.dns_outlined,
+                  accent: context.successColor,
+                  title: 'إعدادات السيرفر',
+                  subtitle: c.isDemoMode ? 'وضع التجربة (Demo)' : c.serverUrl,
+                  onTap: () => _openServerSheet(context),
+                ),
+              ],
             ),
-            _MenuTile(
-              icon: Icons.local_shipping_rounded,
-              accent: AppColors.amberLight,
-              title: 'الموردون والديون',
-              subtitle: '${c.suppliers.length} مورد',
-              onTap: () => _openPartnersSheet(context, 'الموردون والديون', c.suppliers),
-            ),
-          ],
-          _MenuTile(
-            icon: c.isDarkMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-            accent: AppColors.violet,
-            title: c.isDarkMode ? 'التبديل للوضع الفاتح' : 'التبديل للوضع الداكن',
-            subtitle: 'يُحفظ اختيارك تلقائياً',
-            onTap: c.toggleTheme,
           ),
-          _MenuTile(
-            icon: Icons.dns_rounded,
-            accent: AppColors.emeraldLight,
-            title: 'عنوان السيرفر',
-            subtitle: c.isDemoMode ? 'وضع التجربة (Demo)' : c.serverUrl,
-            onTap: () {},
-          ),
-          const SizedBox(height: 12),
-          PressBounce(
-            onTap: c.logout,
-            child: Container(
-              height: 50,
-              decoration: BoxDecoration(
-                color: AppColors.crimson.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.roseLight.withValues(alpha: 0.35)),
-              ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.logout_rounded, color: AppColors.roseLight, size: 19),
-                  SizedBox(width: 8),
-                  Text('تسجيل الخروج', style: TextStyle(color: AppColors.roseLight, fontWeight: FontWeight.w700)),
-                ],
-              ),
-            ),
+          const SizedBox(height: 20),
+
+          LiquidGlassButton(
+            label: 'تسجيل الخروج',
+            icon: Icons.logout_rounded,
+            variant: LiquidButtonVariant.danger,
+            onTap: () async {
+              final confirm = await showLiquidGlassDialog(
+                context: context,
+                title: 'تسجيل الخروج',
+                message: 'هل تريد العودة إلى شاشة تسجيل الدخول؟',
+                confirmLabel: 'خروج',
+                destructive: true,
+                icon: Icons.logout_rounded,
+              );
+              if (confirm) c.logout();
+            },
           ),
         ],
       ),
@@ -320,14 +494,14 @@ class MoreScreen extends StatelessWidget {
   }
 }
 
-class _MenuTile extends StatelessWidget {
+class _GroupedTile extends StatelessWidget {
   final IconData icon;
   final Color accent;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
 
-  const _MenuTile({
+  const _GroupedTile({
     required this.icon,
     required this.accent,
     required this.title,
@@ -337,42 +511,41 @@ class _MenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: PressBounce(
-        scaleDown: 0.985,
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: context.surfaceColor,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: context.borderColor),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: accent, size: 21),
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppTokens.rLg),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: context.isDark ? 0.16 : 0.10),
+                borderRadius: BorderRadius.circular(11),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.textColor)),
-                    Text(subtitle, style: TextStyle(fontSize: 11.5, color: context.mutedColor)),
-                  ],
-                ),
+              child: Icon(icon, color: accent, size: 19),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 14)),
+                  Text(
+                    subtitle,
+                    textDirection: subtitle.startsWith('http') ? TextDirection.ltr : null,
+                    textAlign: TextAlign.right,
+                    style: Theme.of(context).textTheme.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
-              Icon(Icons.chevron_left_rounded, color: context.mutedColor),
-            ],
-          ),
+            ),
+            Icon(Icons.chevron_left_rounded, color: context.mutedColor, size: 20),
+          ],
         ),
       ),
     );
