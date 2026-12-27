@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Release tag name'
         required: false
-        default: 'android-v1.0.0'
+        default: 'android-v2.1.0'
 
 permissions:
   contents: write
@@ -37,6 +37,50 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Resolve version metadata from tag
+        id: ver
+        working-directory: .
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          CLEAN="${TAG#android-v}"
+          if [[ "$CLEAN" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            MAJOR="${BASH_REMATCH[1]}"
+            MINOR="${BASH_REMATCH[2]}"
+            PATCH="${BASH_REMATCH[3]}"
+            BUILD_NUMBER=$((MAJOR * 10000 + MINOR * 100 + PATCH))
+            VERSION_NAME="$CLEAN"
+          else
+            VERSION_NAME="2.1.0"
+            BUILD_NUMBER=$((20100 + GITHUB_RUN_NUMBER))
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "Resolved $TAG -> versionName=$VERSION_NAME, versionCode=$BUILD_NUMBER"
+
+      - name: Configure permanent release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Missing Android release signing secrets. Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD."
+            exit 1
+          fi
+          KEYSTORE_PATH="$GITHUB_WORKSPACE/electrical_pos_mobile/android/app/release-keystore.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          cat > "$GITHUB_WORKSPACE/electrical_pos_mobile/android/key.properties" <<EOF
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=$KEYSTORE_PATH
+          EOF
+          chmod 600 "$GITHUB_WORKSPACE/electrical_pos_mobile/android/key.properties"
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -45,35 +89,60 @@ jobs:
           flutter analyze
           flutter test
 
-      - name: Build Android Release APK
-        run: flutter build apk --release
+      - name: Build signed Android Release APK
+        env:
+          REQUIRE_RELEASE_SIGNING: "true"
+        run: >
+          flutter build apk --release
+          --build-name="${{ steps.ver.outputs.version_name }}"
+          --build-number="${{ steps.ver.outputs.build_number }}"
 
-      - name: Prepare APK asset
+      - name: Verify APK signature and prepare asset
         id: meta
         working-directory: .
         run: |
-          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          set -euo pipefail
+          TAG="${{ steps.ver.outputs.tag }}"
           OUT="ElectricalPOS-Android-${TAG}.apk"
           cp electrical_pos_mobile/build/app/outputs/flutter-apk/app-release.apk "$OUT"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          VERIFY_OUT="$("$APKSIGNER" verify --verbose --print-certs "$OUT")"
+          echo "$VERIFY_OUT"
+          if echo "$VERIFY_OUT" | grep -q "CN=Android Debug"; then
+            echo "::error::APK is still signed with Android Debug key! Aborting release."
+            exit 1
+          fi
+          CERT_SHA256="$(echo "$VERIFY_OUT" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2; exit}')"
           echo "asset=$OUT" >> "$GITHUB_OUTPUT"
+          echo "cert_sha256=$CERT_SHA256" >> "$GITHUB_OUTPUT"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: ElectricalPOS Android ${{ steps.meta.outputs.tag }} (Flutter 120fps)
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: ElectricalPOS Android ${{ steps.ver.outputs.tag }} (Liquid Glass)
           body: |
-            النسخة الرسمية من تطبيق الأندرويد **مركز الحاج حساني POS** (Flutter • 120fps) مع خادم **ASP.NET Core (.NET 10)**.
+            النسخة الرسمية من تطبيق الأندرويد **مركز الحاج حساني POS** (Flutter • Apple iOS 26 Liquid Glass) مع خادم **ASP.NET Core (.NET 10)**.
+
+            ### تفاصيل البناء والتوقيع
+            - **الإصدار:** `${{ steps.ver.outputs.version_name }}` (`versionCode: ${{ steps.ver.outputs.build_number }}`)
+            - **توقيع رسمي ثابت (Release Keystore):** SHA-256 `${{ steps.meta.outputs.cert_sha256 }}`
+            - **أيقونة التطبيق الرسمية:** شعار مركز الحاج حساني (Adaptive + Round + Monochrome).
 
             ### المميزات
-            - تصميم **Executive FinTech** متناسق مع نسخة ويندوز 10 + خط **Cairo** المدمج + **Dark / Light Mode** محفوظ تلقائياً.
-            - أنميشن سلسة على **120fps** + شريط تنقل سفلي زجاجي + رسوم بيانية تفاعلية (`fl_chart`).
+            - واجهة **Apple iOS 26 Liquid Glass** بوضع فاتح/داكن محفوظ تلقائياً + خط **Cairo** المدمج.
+            - أنميشن سلسة على **120fps** + شريط تنقل زجاجي عائم + رسوم بيانية تفاعلية (`fl_chart`).
             - **دخول فوري بوضع التجربة (Demo)** لتجربة جميع الشاشات فوراً بدون أي سيرفر.
             - ربط محلي مجاني عبر Wi-Fi أو خارجي عبر Tailscale مع `ElectricalPOS.Api` (دعم **USD / SYP**).
 
-            ### طريقة التثبيت
-            1. نزّل ملف **`${{ steps.meta.outputs.asset }}`** أدناه وثبّته على جوال الأندرويد.
-            2. افتح التطبيق واضغط **«دخول فوري بوضع التجربة (Demo)»** للتجربة فوراً.
+            ### ملاحظة مهمة حول التحديث
+            - إذا كانت لديك نسخة قديمة (`v1.0.0` أو `v2.0.0`) موقّعة بمفتاح التطوير القديم، **احذفها مرة واحدة فقط** قبل تثبيت هذه النسخة.
+            - من هذا الإصدار فصاعداً، ستُثبّت جميع التحديثات القادمة مباشرة **فوق التطبيق بدون حذف أبداً**.
           files: ${{ steps.meta.outputs.asset }}
           make_latest: true
+
+      - name: Clean up signing files
+        if: always()
+        working-directory: .
+        run: rm -f electrical_pos_mobile/android/app/release-keystore.jks electrical_pos_mobile/android/key.properties
