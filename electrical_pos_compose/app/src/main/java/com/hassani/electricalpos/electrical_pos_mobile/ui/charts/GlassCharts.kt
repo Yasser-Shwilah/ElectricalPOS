@@ -12,14 +12,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -49,11 +52,16 @@ fun GlassSplineChart(
 ) {
     val semantic = LocalPosSemanticColors.current
     val colors = GlasmioTheme.colors
-    val progress = remember(points) { Animatable(0f) }
+    var animatedOnce by rememberSaveable { mutableStateOf(false) }
+    val progress = remember { Animatable(if (animatedOnce) 1f else 0f) }
 
-    LaunchedEffect(points) {
-        progress.snapTo(0f)
-        progress.animateTo(1f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessLow))
+    LaunchedEffect(points.size) {
+        if (!animatedOnce) {
+            progress.animateTo(1f, spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow))
+            animatedOnce = true
+        } else {
+            progress.snapTo(1f)
+        }
     }
 
     if (points.isEmpty()) return
@@ -78,7 +86,6 @@ fun GlassSplineChart(
             val usableH = size.height - padTop - padBottom
             val gridColor = colors.separator.copy(alpha = 0.45f)
 
-            // Subtle horizontal hairlines
             for (i in 0..3) {
                 val y = padTop + usableH * (i / 3f)
                 drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
@@ -151,8 +158,8 @@ fun GlassSplineChart(
         ) {
             points.forEach { p ->
                 Text(
-                    text = p.label,
-                    style = semantic.tabularStyle.copy(fontSize = 10.sp, color = colors.secondaryContent),
+                    text = PosFormatters.ltr(p.label),
+                    style = semantic.tabularStyle.copy(fontSize = 10.sp, color = colors.secondaryContent, lineHeight = 14.sp),
                     maxLines = 1,
                 )
             }
@@ -167,11 +174,16 @@ fun GlassMonthlyBarChart(
 ) {
     val semantic = LocalPosSemanticColors.current
     val colors = GlasmioTheme.colors
-    val progress = remember(points) { Animatable(0f) }
+    var animatedOnce by rememberSaveable { mutableStateOf(false) }
+    val progress = remember { Animatable(if (animatedOnce) 1f else 0f) }
 
-    LaunchedEffect(points) {
-        progress.snapTo(0f)
-        progress.animateTo(1f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessLow))
+    LaunchedEffect(points.size) {
+        if (!animatedOnce) {
+            progress.animateTo(1f, spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow))
+            animatedOnce = true
+        } else {
+            progress.snapTo(1f)
+        }
     }
 
     if (points.isEmpty()) return
@@ -234,7 +246,7 @@ fun GlassMonthlyBarChart(
             points.forEachIndexed { i, p ->
                 Text(
                     text = if (i % 2 == 0) p.label else "",
-                    style = GlasmioTheme.typography.labelSmall.copy(fontSize = 9.sp, color = colors.secondaryContent),
+                    style = GlasmioTheme.typography.labelSmall.copy(fontSize = 9.sp, color = colors.secondaryContent, lineHeight = 14.sp),
                     maxLines = 1,
                 )
             }
@@ -249,11 +261,16 @@ fun GlassCategoryDonutChart(
 ) {
     val semantic = LocalPosSemanticColors.current
     val colors = GlasmioTheme.colors
-    val progress = remember(items) { Animatable(0f) }
+    var animatedOnce by rememberSaveable { mutableStateOf(false) }
+    val progress = remember { Animatable(if (animatedOnce) 1f else 0f) }
 
-    LaunchedEffect(items) {
-        progress.snapTo(0f)
-        progress.animateTo(1f, spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessLow))
+    LaunchedEffect(items.size) {
+        if (!animatedOnce) {
+            progress.animateTo(1f, spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow))
+            animatedOnce = true
+        } else {
+            progress.snapTo(1f)
+        }
     }
 
     val total = items.sumOf { it.value }
@@ -293,7 +310,7 @@ fun GlassCategoryDonutChart(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = "الإجمالي",
-                    style = GlasmioTheme.typography.labelSmall.copy(color = colors.secondaryContent),
+                    style = GlasmioTheme.typography.labelSmall.copy(color = colors.secondaryContent, lineHeight = 15.sp),
                 )
                 Text(
                     text = PosFormatters.usdCompact(total),
@@ -301,6 +318,7 @@ fun GlassCategoryDonutChart(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = colors.content,
+                        lineHeight = 20.sp,
                     ),
                 )
             }
@@ -325,17 +343,23 @@ fun GlassCategoryDonutChart(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = item.name,
-                        style = GlasmioTheme.typography.bodySmall.copy(color = colors.content, fontWeight = FontWeight.Medium),
+                        style = GlasmioTheme.typography.bodySmall.copy(
+                            color = colors.content,
+                            fontWeight = FontWeight.Medium,
+                            lineHeight = 18.sp,
+                        ),
                         modifier = Modifier.weight(1f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    Spacer(Modifier.width(6.dp))
                     Text(
                         text = PosFormatters.percent(pct),
                         style = semantic.tabularStyle.copy(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.secondaryContent,
+                            lineHeight = 16.sp,
                         ),
                     )
                 }
@@ -356,7 +380,7 @@ private fun ChartLegendDot(color: Color, label: String) {
         Spacer(Modifier.width(6.dp))
         Text(
             text = label,
-            style = GlasmioTheme.typography.labelSmall.copy(color = colors.secondaryContent),
+            style = GlasmioTheme.typography.labelSmall.copy(color = colors.secondaryContent, lineHeight = 16.sp),
         )
     }
 }

@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,15 +38,16 @@ import com.hassani.electricalpos.electrical_pos_mobile.data.SaleRecord
 import com.hassani.electricalpos.electrical_pos_mobile.theme.LocalPosSemanticColors
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassIconBadge
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassStatusPill
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosFrostedCard
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosLazyGroupedCardItem
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.SummaryMetricRow
-import com.kyant.capsule.ContinuousRoundedRectangle
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.glass.GlassSurface
 import io.github.neoruaa.glasmio.icons.SfIcon
 import io.github.neoruaa.glasmio.scaffold.GlasmioContentUnavailableConfiguration
 import io.github.neoruaa.glasmio.scaffold.GlasmioContentUnavailableView
 import io.github.neoruaa.glasmio.scaffold.GlasmioPinnedListPage
+import io.github.neoruaa.glasmio.scaffold.rememberGlasmioHeaderScrollEdge
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec
 import io.github.neoruaa.glasmio.ui.GlasmioAlertDialog
@@ -59,9 +60,11 @@ import io.github.neoruaa.glasmio.ui.GlasmioIconButton
 import io.github.neoruaa.glasmio.ui.GlasmioListRow
 import io.github.neoruaa.glasmio.ui.GlasmioSearchBar
 import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+import io.github.neoruaa.glasmio.ui.GlasmioSheetCardList
 import io.github.neoruaa.glasmio.ui.GlasmioSheetTopToolbar
 import io.github.neoruaa.glasmio.ui.GlasmioStepper
 import io.github.neoruaa.glasmio.ui.GlasmioTextField
+import io.github.neoruaa.glasmio.ui.LocalGlasmioSheetContentPadding
 import kotlinx.coroutines.launch
 import kotlin.math.max
 
@@ -86,7 +89,7 @@ fun PosScreen(
     val subtotalDisplay = if (isSyp) PosFormatters.syp(subtotalUsd * state.exchangeRate) else PosFormatters.usd(subtotalUsd)
     val altDisplay = if (isSyp) PosFormatters.usd(subtotalUsd) else PosFormatters.syp(subtotalUsd * state.exchangeRate)
 
-    val filteredProducts = remember(state.products.toList(), query.text) {
+    val filteredProducts = remember(state.products.size, state.products.hashCode(), query.text) {
         val q = query.text.trim().lowercase()
         state.products.filter { p ->
             p.quantity > 0 && (
@@ -99,11 +102,11 @@ fun PosScreen(
 
     GlasmioPinnedListPage(
         title = "نقطة البيع",
-        subtitle = "1$ = ${PosFormatters.intCount(state.exchangeRate.toInt())} ل.س",
+        subtitle = PosFormatters.exchangeRateLabel(state.exchangeRate),
         listState = listState,
         bottomPadding = bottomPadding,
         backgroundColor = Color.Transparent,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
         actions = {
             if (state.cart.isNotEmpty()) {
                 GlasmioIconButton(onClick = { showClearConfirm = true }) {
@@ -118,12 +121,13 @@ fun PosScreen(
         },
         modifier = modifier.fillMaxSize(),
     ) {
-        // Native Glasmio USD / SYP Segmented Control inside GlassSurface
-        item {
-            GlassSurface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = ContinuousRoundedRectangle(22.dp),
-                emphasis = GlassEmphasis.Regular,
+        // Native Glasmio USD / SYP Segmented Control inside fast PosFrostedCard
+        item(key = "currency_header") {
+            PosFrostedCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 14.dp),
+                cornerRadius = 24.dp,
             ) {
                 Column(
                     modifier = Modifier
@@ -146,7 +150,8 @@ fun PosScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { showCheckoutSheet = true },
+                                .clickable { showCheckoutSheet = true }
+                                .padding(top = 2.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -161,26 +166,32 @@ fun PosScreen(
                                 Text(
                                     text = subtotalDisplay,
                                     style = semantic.tabularStyle.copy(
-                                        fontSize = 22.sp,
+                                        fontSize = 23.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = colors.content,
+                                        lineHeight = 30.sp,
                                     ),
+                                    maxLines = 1,
                                 )
                                 Text(
                                     text = "المعادل: $altDisplay",
                                     style = semantic.tabularStyle.copy(
                                         fontSize = 12.sp,
                                         color = colors.secondaryContent,
+                                        lineHeight = 18.sp,
                                     ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
+                            Spacer(Modifier.width(10.dp))
                             GlasmioButton(
                                 onClick = { showCheckoutSheet = true },
                                 size = GlasmioButtonSize.Medium,
                                 emphasis = GlassEmphasis.Prominent,
                             ) {
                                 Text("إتمام البيع")
-                                Spacer(Modifier.width(4.dp))
+                                Spacer(Modifier.width(5.dp))
                                 SfIcon("checkmark.circle.fill", null, tint = colors.content, size = 16.dp)
                             }
                         }
@@ -189,8 +200,7 @@ fun PosScreen(
             }
         }
 
-        // Quick Search Bar
-        item {
+        item(key = "pos_search") {
             GlasmioSearchBar(
                 query = query,
                 onQueryChange = { query = it },
@@ -202,100 +212,128 @@ fun PosScreen(
                 },
                 placeholder = "ابحث لإضافة منتج إلى السلة...",
                 closeContentDescription = "إغلاق البحث",
+                modifier = Modifier.padding(bottom = 14.dp),
             )
         }
 
-        // Active Cart Lines
         if (state.cart.isNotEmpty()) {
-            item {
-                Column {
-                    GlasmioCardTitle("محتويات السلة (${state.cart.size})")
-                    GlasmioGroupedList {
-                        state.cart.forEachIndexed { idx, line ->
-                            GlasmioListRow(
-                                title = line.product.name,
-                                subtitle = PosFormatters.currency(line.lineTotalUsd, state.invoiceCurrency, state.exchangeRate),
-                                showTopSeparator = idx > 0,
-                                adjustment = {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            text = "سعر القطعة: ${PosFormatters.currency(line.unitPriceUsd, state.invoiceCurrency, state.exchangeRate)}",
-                                            style = semantic.tabularStyle.copy(fontSize = 12.sp, color = colors.secondaryContent),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        Spacer(Modifier.width(8.dp))
-                                        GlasmioStepper(
-                                            value = line.quantity,
-                                            onValueChange = { state.updateCartQuantity(line.product.id, it) },
-                                            range = 0..max(1, line.product.quantity),
-                                            decreaseContentDescription = "إنقاص",
-                                            increaseContentDescription = "زيادة",
-                                        )
-                                    }
-                                },
-                            )
-                        }
+            item(key = "cart_title") {
+                GlasmioCardTitle("محتويات السلة (${state.cart.size})", Modifier.padding(bottom = 2.dp))
+            }
+            item(key = "cart_group") {
+                GlasmioGroupedList(modifier = Modifier.padding(bottom = 14.dp)) {
+                    state.cart.forEachIndexed { idx, line ->
+                        GlasmioListRow(
+                            title = line.product.name,
+                            subtitle = PosFormatters.currency(line.lineTotalUsd, state.invoiceCurrency, state.exchangeRate),
+                            showTopSeparator = idx > 0,
+                            adjustment = {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "سعر القطعة: ${PosFormatters.currency(line.unitPriceUsd, state.invoiceCurrency, state.exchangeRate)}",
+                                        style = semantic.tabularStyle.copy(fontSize = 12.sp, color = colors.secondaryContent),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    GlasmioStepper(
+                                        value = line.quantity,
+                                        onValueChange = { state.updateCartQuantity(line.product.id, it) },
+                                        range = 0..max(1, line.product.quantity),
+                                        decreaseContentDescription = "إنقاص",
+                                        increaseContentDescription = "زيادة",
+                                    )
+                                }
+                            },
+                        )
                     }
                 }
             }
         }
 
-        // Quick Add Product Catalog
-        item {
-            Column {
-                GlasmioCardTitle("إضافة سريعة من المخزون")
-                if (filteredProducts.isEmpty()) {
-                    GlasmioContentUnavailableView(
-                        GlasmioContentUnavailableConfiguration.search(
-                            text = "لا توجد منتجات متوفرة",
-                            secondaryText = "جرّب البحث باسم منتج آخر.",
-                        ),
-                        modifier = Modifier.padding(vertical = 32.dp),
-                    )
-                } else {
-                    GlasmioGroupedList {
-                        filteredProducts.forEachIndexed { idx, p ->
-                            val inCartQty = state.cart.firstOrNull { it.product.id == p.id }?.quantity ?: 0
-                            GlasmioListRow(
-                                title = p.name,
-                                subtitle = "المتوفر: ${p.quantity}  •  ${PosFormatters.currency(p.salePrice, state.invoiceCurrency, state.exchangeRate)}",
-                                leading = {
-                                    GlassIconBadge(
-                                        systemName = PosFormatters.categorySymbol(p.categoryName),
-                                        tint = if (inCartQty > 0) semantic.accent else colors.secondaryContent,
-                                        background = if (inCartQty > 0) semantic.accentSoft else if (semantic.isDark) Color.White.copy(alpha = 0.08f) else Color(0x14747480),
-                                        sizeDp = 36,
-                                    )
-                                },
-                                trailing = {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        if (inCartQty > 0) {
-                                            GlassStatusPill(
-                                                text = "×$inCartQty",
-                                                tint = semantic.accent,
-                                                background = semantic.accentSoft,
-                                            )
-                                        }
-                                        SfIcon(
-                                            systemName = "plus.circle.fill",
-                                            contentDescription = "إضافة",
-                                            tint = semantic.accent,
-                                            size = 24.dp,
-                                        )
-                                    }
-                                },
-                                showTopSeparator = idx > 0,
-                                showDisclosure = false,
-                                onClick = { state.addToCart(p) },
+        item(key = "catalog_title") {
+            GlasmioCardTitle("إضافة سريعة من المخزون", Modifier.padding(bottom = 2.dp))
+        }
+
+        if (filteredProducts.isEmpty()) {
+            item(key = "empty_pos") {
+                GlasmioContentUnavailableView(
+                    GlasmioContentUnavailableConfiguration.search(
+                        text = "لا توجد منتجات متوفرة",
+                        secondaryText = "جرّب البحث باسم منتج آخر.",
+                    ),
+                    modifier = Modifier.padding(vertical = 32.dp),
+                )
+            }
+        } else {
+            itemsIndexed(
+                items = filteredProducts,
+                key = { _, p -> "pos_${p.id}" },
+            ) { idx, p ->
+                val inCartQty = state.cart.firstOrNull { it.product.id == p.id }?.quantity ?: 0
+                PosLazyGroupedCardItem(
+                    isFirst = idx == 0,
+                    isLast = idx == filteredProducts.lastIndex,
+                    onClick = { state.addToCart(p) },
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        GlassIconBadge(
+                            systemName = PosFormatters.categorySymbol(p.categoryName),
+                            tint = if (inCartQty > 0) semantic.accent else colors.secondaryContent,
+                            background = if (inCartQty > 0) semantic.accentSoft else if (semantic.isDark) Color.White.copy(alpha = 0.08f) else Color(0x14747480),
+                            sizeDp = 38,
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = p.name,
+                                style = GlasmioTheme.typography.titleSmall.copy(
+                                    color = colors.content,
+                                    fontWeight = FontWeight.SemiBold,
+                                    lineHeight = 20.sp,
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = "المتوفر: ${PosFormatters.intCount(p.quantity)} • ${PosFormatters.currency(p.salePrice, state.invoiceCurrency, state.exchangeRate)}",
+                                style = semantic.tabularStyle.copy(
+                                    fontSize = 12.sp,
+                                    color = colors.secondaryContent,
+                                    lineHeight = 17.sp,
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            if (inCartQty > 0) {
+                                GlassStatusPill(
+                                    text = PosFormatters.ltr("×$inCartQty"),
+                                    tint = semantic.accent,
+                                    background = semantic.accentSoft,
+                                )
+                            }
+                            SfIcon(
+                                systemName = "plus.circle.fill",
+                                contentDescription = "إضافة",
+                                tint = semantic.accent,
+                                size = 24.dp,
                             )
                         }
                     }
@@ -342,7 +380,7 @@ fun PosScreen(
             visible = true,
             onDismissRequest = { completedReceipt = null },
             title = "تم حفظ الفاتورة بنجاح",
-            message = "رقم الفاتورة: ${rec.invoiceNumber}\nالإجمالي: $totalText\nالعميل: ${rec.customerName ?: "زبون نقدي"}",
+            message = "رقم الفاتورة: ${PosFormatters.ltr(rec.invoiceNumber)}\nالإجمالي: $totalText\nالعميل: ${rec.customerName ?: "زبون نقدي"}",
             buttons = listOf(
                 GlasmioAlertButtonSpec("موافق", { completedReceipt = null }),
             ),
@@ -360,6 +398,7 @@ private fun CheckoutSheet(
     val colors = GlasmioTheme.colors
     val semantic = LocalPosSemanticColors.current
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
 
     var discountText by remember(visible) { mutableStateOf("") }
     var customerName by remember(visible) { mutableStateOf("") }
@@ -374,98 +413,118 @@ private fun CheckoutSheet(
     GlasmioBottomSheet(
         visible = visible,
         onDismissRequest = onDismiss,
-        skipPartiallyExpanded = false,
+        skipPartiallyExpanded = true,
         topBar = { GlasmioSheetTopToolbar(title = "مراجعة وإتمام الفاتورة") },
+        topBarBlurProgress = rememberGlasmioHeaderScrollEdge(listState),
     ) {
-        Column(
+        val safePadding = LocalGlasmioSheetContentPadding.current
+        GlasmioSheetCardList(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .weight(1f),
+            state = listState,
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = safePadding.calculateTopPadding() + 10.dp,
+                bottom = safePadding.calculateBottomPadding() + 24.dp,
+            ),
         ) {
-            GlasmioGroupedList {
-                state.cart.forEachIndexed { idx, line ->
-                    val lineVal = if (isSyp) line.lineTotalUsd * state.exchangeRate else line.lineTotalUsd
-                    GlasmioListRow(
-                        title = line.product.name,
-                        subtitle = "${line.quantity} × ${if (isSyp) PosFormatters.syp(line.unitPriceUsd * state.exchangeRate) else PosFormatters.usd(line.unitPriceUsd)}",
-                        detail = if (isSyp) PosFormatters.syp(lineVal) else PosFormatters.usd(lineVal),
-                        showTopSeparator = idx > 0,
-                        showDisclosure = false,
-                    )
-                }
-            }
-
-            GlasmioTextField(
-                value = discountText,
-                onValueChange = { discountText = it },
-                placeholder = if (isSyp) "الخصم (بالليرة السورية)" else "الخصم (بالدولار USD)",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            )
-            GlasmioTextField(
-                value = customerName,
-                onValueChange = { customerName = it },
-                placeholder = "اسم العميل (اختياري)",
-            )
-            GlasmioTextField(
-                value = customerPhone,
-                onValueChange = { customerPhone = it },
-                placeholder = "رقم الهاتف (اختياري)",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-            )
-
-            GlassSurface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = ContinuousRoundedRectangle(22.dp),
-                emphasis = GlassEmphasis.Regular,
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    SummaryMetricRow(
-                        label = "المجموع الفرعي",
-                        value = if (isSyp) PosFormatters.syp(subtotalInCurrency) else PosFormatters.usd(subtotalInCurrency),
-                    )
-                    if (discountVal > 0) {
-                        SummaryMetricRow(
-                            label = "الخصم",
-                            value = "- ${if (isSyp) PosFormatters.syp(discountVal) else PosFormatters.usd(discountVal)}",
-                            valueColor = semantic.warning,
+            item(key = "checkout_items") {
+                GlasmioGroupedList {
+                    state.cart.forEachIndexed { idx, line ->
+                        val unitText = if (isSyp) PosFormatters.syp(line.unitPriceUsd * state.exchangeRate) else PosFormatters.usd(line.unitPriceUsd)
+                        val lineText = if (isSyp) PosFormatters.syp(line.lineTotalUsd * state.exchangeRate) else PosFormatters.usd(line.lineTotalUsd)
+                        GlasmioListRow(
+                            title = line.product.name,
+                            subtitle = PosFormatters.qtyTimesPrice(line.quantity, unitText),
+                            detail = lineText,
+                            showTopSeparator = idx > 0,
+                            showDisclosure = false,
                         )
                     }
-                    SummaryMetricRow(
-                        label = "الصافي المستحق",
-                        value = if (isSyp) PosFormatters.syp(finalInCurrency) else PosFormatters.usd(finalInCurrency),
-                        valueColor = semantic.accent,
-                        bold = true,
-                    )
-                    SummaryMetricRow(
-                        label = "المعادل",
-                        value = if (isSyp) PosFormatters.usd(finalUsd) else PosFormatters.syp(finalUsd * state.exchangeRate),
-                        valueColor = colors.secondaryContent,
-                    )
                 }
             }
 
-            GlasmioButton(
-                onClick = {
-                    scope.launch {
-                        val rec = state.completeSale(discountVal, customerName, customerPhone)
-                        if (rec != null) onCompleted(rec)
+            item(key = "checkout_inputs") {
+                PosFrostedCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        GlasmioTextField(
+                            value = discountText,
+                            onValueChange = { discountText = it },
+                            placeholder = if (isSyp) "الخصم (بالليرة السورية)" else "الخصم (بالدولار USD)",
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        )
+                        GlasmioTextField(
+                            value = customerName,
+                            onValueChange = { customerName = it },
+                            placeholder = "اسم العميل (اختياري)",
+                        )
+                        GlasmioTextField(
+                            value = customerPhone,
+                            onValueChange = { customerPhone = it },
+                            placeholder = "رقم الهاتف (اختياري)",
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        )
                     }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                size = GlasmioButtonSize.Large,
-                emphasis = GlassEmphasis.Prominent,
-                enabled = state.cart.isNotEmpty() && !state.isSubmitting,
-            ) {
-                SfIcon("checkmark.seal.fill", null, tint = colors.content, size = 18.dp)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = if (state.isSubmitting) "جارٍ حفظ الفاتورة..." else "تأكيد وإصدار الفاتورة",
-                    style = GlasmioTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                )
+                }
             }
-            Spacer(Modifier.height(22.dp))
+
+            item(key = "checkout_summary") {
+                PosFrostedCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        SummaryMetricRow(
+                            label = "المجموع الفرعي",
+                            value = if (isSyp) PosFormatters.syp(subtotalInCurrency) else PosFormatters.usd(subtotalInCurrency),
+                        )
+                        if (discountVal > 0) {
+                            SummaryMetricRow(
+                                label = "الخصم",
+                                value = PosFormatters.ltr("- ") + if (isSyp) PosFormatters.syp(discountVal) else PosFormatters.usd(discountVal),
+                                valueColor = semantic.warning,
+                            )
+                        }
+                        SummaryMetricRow(
+                            label = "الصافي المستحق",
+                            value = if (isSyp) PosFormatters.syp(finalInCurrency) else PosFormatters.usd(finalInCurrency),
+                            valueColor = semantic.accent,
+                            bold = true,
+                        )
+                        SummaryMetricRow(
+                            label = "المعادل",
+                            value = if (isSyp) PosFormatters.usd(finalUsd) else PosFormatters.syp(finalUsd * state.exchangeRate),
+                            valueColor = colors.secondaryContent,
+                        )
+                    }
+                }
+            }
+
+            item(key = "checkout_submit") {
+                GlasmioButton(
+                    onClick = {
+                        scope.launch {
+                            val rec = state.completeSale(discountVal, customerName, customerPhone)
+                            if (rec != null) onCompleted(rec)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    size = GlasmioButtonSize.Large,
+                    emphasis = GlassEmphasis.Prominent,
+                    enabled = state.cart.isNotEmpty() && !state.isSubmitting,
+                ) {
+                    SfIcon("checkmark.seal.fill", null, tint = colors.content, size = 18.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = if (state.isSubmitting) "جارٍ حفظ الفاتورة..." else "تأكيد وإصدار الفاتورة",
+                        style = GlasmioTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    )
+                }
+            }
         }
     }
 }

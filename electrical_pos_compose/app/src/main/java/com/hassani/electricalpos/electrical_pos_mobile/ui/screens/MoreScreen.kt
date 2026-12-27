@@ -2,6 +2,7 @@ package com.hassani.electricalpos.electrical_pos_mobile.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,9 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,27 +25,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hassani.electricalpos.electrical_pos_mobile.core.PosFormatters
+import com.hassani.electricalpos.electrical_pos_mobile.data.PartnerModel
 import com.hassani.electricalpos.electrical_pos_mobile.data.PosAppState
 import com.hassani.electricalpos.electrical_pos_mobile.data.SaleRecord
 import com.hassani.electricalpos.electrical_pos_mobile.theme.HassaniLogoEmblem
 import com.hassani.electricalpos.electrical_pos_mobile.theme.LocalPosSemanticColors
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassIconBadge
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassStatusPill
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosFrostedCard
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.SummaryMetricRow
-import com.kyant.capsule.ContinuousRoundedRectangle
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.glass.GlassSurface
 import io.github.neoruaa.glasmio.icons.SfIcon
 import io.github.neoruaa.glasmio.preference.GlasmioPreferenceGroupTitle
 import io.github.neoruaa.glasmio.preference.GlasmioSwitchPreference
 import io.github.neoruaa.glasmio.scaffold.GlasmioContentUnavailableConfiguration
 import io.github.neoruaa.glasmio.scaffold.GlasmioContentUnavailableView
 import io.github.neoruaa.glasmio.scaffold.GlasmioPinnedListPage
+import io.github.neoruaa.glasmio.scaffold.rememberGlasmioHeaderScrollEdge
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec
 import io.github.neoruaa.glasmio.ui.GlasmioAlertDialog
@@ -56,9 +58,11 @@ import io.github.neoruaa.glasmio.ui.GlasmioCardTitle
 import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
 import io.github.neoruaa.glasmio.ui.GlasmioListRow
 import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+import io.github.neoruaa.glasmio.ui.GlasmioSheetCardList
 import io.github.neoruaa.glasmio.ui.GlasmioSheetTopToolbar
 import io.github.neoruaa.glasmio.ui.GlasmioSlider
 import io.github.neoruaa.glasmio.ui.GlasmioTextField
+import io.github.neoruaa.glasmio.ui.LocalGlasmioSheetContentPadding
 import kotlinx.coroutines.launch
 
 @Composable
@@ -88,13 +92,8 @@ fun MoreScreen(
         verticalArrangement = Arrangement.spacedBy(18.dp),
         modifier = modifier.fillMaxSize(),
     ) {
-        // Brand & Account Glass Card with Official Al-Hajj Hassani Logo
-        item {
-            GlassSurface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = ContinuousRoundedRectangle(26.dp),
-                emphasis = GlassEmphasis.Regular,
-            ) {
+        item(key = "brand_card") {
+            PosFrostedCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 26.dp) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -109,12 +108,15 @@ fun MoreScreen(
                             style = GlasmioTheme.typography.titleMedium.copy(
                                 color = colors.content,
                                 fontWeight = FontWeight.Bold,
+                                lineHeight = 24.sp,
                             ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = "الصلاحية: ${state.currentUser?.role ?: "User"}",
-                            style = GlasmioTheme.typography.bodySmall.copy(color = colors.secondaryContent),
+                            style = GlasmioTheme.typography.bodySmall.copy(color = colors.secondaryContent, lineHeight = 18.sp),
                         )
                         Spacer(Modifier.height(6.dp))
                         GlassStatusPill(
@@ -128,13 +130,8 @@ fun MoreScreen(
             }
         }
 
-        // Exchange Rate Elevated Glass Card
-        item {
-            GlassSurface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = ContinuousRoundedRectangle(24.dp),
-                emphasis = GlassEmphasis.Regular,
-            ) {
+        item(key = "rate_card") {
+            PosFrostedCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -142,21 +139,24 @@ fun MoreScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "سعر الصرف النشط",
-                            style = GlasmioTheme.typography.labelMedium.copy(color = colors.secondaryContent),
+                            style = GlasmioTheme.typography.labelMedium.copy(color = colors.secondaryContent, lineHeight = 18.sp),
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "1 USD = ${PosFormatters.intCount(state.exchangeRate.toInt())} ل.س",
+                            text = PosFormatters.exchangeRateLabel(state.exchangeRate),
                             style = semantic.tabularStyle.copy(
-                                fontSize = 20.sp,
+                                fontSize = 19.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = semantic.accent,
+                                lineHeight = 26.sp,
                             ),
+                            maxLines = 1,
                         )
                     }
+                    Spacer(Modifier.width(12.dp))
                     GlasmioButton(
                         onClick = onOpenExchangeSheet,
                         size = GlasmioButtonSize.Small,
@@ -168,28 +168,27 @@ fun MoreScreen(
             }
         }
 
-        // Business Operations Group
-        item {
+        item(key = "ops_group") {
             Column {
                 GlasmioCardTitle("العمليات والحسابات")
                 GlasmioGroupedList {
                     GlasmioListRow(
                         title = "سجل الفواتير",
                         subtitle = "استعراض آخر المبيعات والإيصالات",
-                        detail = "${state.invoices.size}",
+                        detail = PosFormatters.intCount(state.invoices.size),
                         leading = { GlassIconBadge("doc.text.fill", semantic.accent, semantic.accentSoft, sizeDp = 34) },
                         showTopSeparator = false,
                         onClick = onOpenInvoicesSheet,
                     )
                     GlasmioListRow(
                         title = "العملاء والذمم المدينة",
-                        detail = "${state.customers.size}",
+                        detail = PosFormatters.intCount(state.customers.size),
                         leading = { GlassIconBadge("person.2.fill", semantic.success, semantic.successSoft, sizeDp = 34) },
                         onClick = { showCustomersSheet = true },
                     )
                     GlasmioListRow(
                         title = "الموردون والذمم الدائنة",
-                        detail = "${state.suppliers.size}",
+                        detail = PosFormatters.intCount(state.suppliers.size),
                         leading = { GlassIconBadge("shippingbox.fill", semantic.warning, semantic.warningSoft, sizeDp = 34) },
                         onClick = { showSuppliersSheet = true },
                     )
@@ -203,8 +202,7 @@ fun MoreScreen(
             }
         }
 
-        // Real glasmio-preference Liquid Glass Settings
-        item {
+        item(key = "glasmio_prefs") {
             Column {
                 GlasmioPreferenceGroupTitle("مظهر Glasmio والزجاج السائل")
                 GlasmioGroupedList {
@@ -238,7 +236,7 @@ fun MoreScreen(
                     )
                     GlasmioListRow(
                         title = "نعومة انتشار الزجاج",
-                        subtitle = "${(state.settings.glassDiffusion * 100).toInt()}%",
+                        subtitle = PosFormatters.percent(state.settings.glassDiffusion * 100.0),
                         adjustment = {
                             GlasmioSlider(
                                 value = state.settings.glassDiffusion,
@@ -252,14 +250,13 @@ fun MoreScreen(
             }
         }
 
-        // Connection & Account
-        item {
+        item(key = "connection_group") {
             Column {
                 GlasmioCardTitle("الاتصال والحساب")
                 GlasmioGroupedList {
                     GlasmioListRow(
                         title = "إعدادات السيرفر",
-                        subtitle = state.settings.serverUrl,
+                        subtitle = PosFormatters.ltr(state.settings.serverUrl),
                         leading = { GlassIconBadge("server.rack", semantic.accent, semantic.accentSoft, sizeDp = 34) },
                         showTopSeparator = false,
                         onClick = { showServerSheet = true },
@@ -341,15 +338,21 @@ fun ExchangeRateSheet(
         fitContent = true,
         topBar = { GlasmioSheetTopToolbar(title = "تعديل سعر الصرف") },
     ) {
+        val safePadding = LocalGlasmioSheetContentPadding.current
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .padding(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = safePadding.calculateTopPadding() + 10.dp,
+                    bottom = safePadding.calculateBottomPadding() + 16.dp,
+                ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
-                text = "حدد سعر صرف الدولار الأمريكي مقابل الليرة السورية (USD → SYP).",
-                style = GlasmioTheme.typography.bodyMedium.copy(color = GlasmioTheme.colors.secondaryContent),
+                text = "حدد سعر صرف الدولار الأمريكي مقابل الليرة السورية (${PosFormatters.ltr("USD → SYP")}).",
+                style = GlasmioTheme.typography.bodyMedium.copy(color = GlasmioTheme.colors.secondaryContent, lineHeight = 22.sp),
             )
             GlasmioTextField(
                 value = input,
@@ -374,7 +377,6 @@ fun ExchangeRateSheet(
             ) {
                 Text(if (saving) "جارٍ الحفظ..." else "حفظ سعر الصرف")
             }
-            Spacer(Modifier.height(10.dp))
         }
     }
 }
@@ -385,8 +387,8 @@ fun InvoicesSheet(
     state: PosAppState,
     onDismiss: () -> Unit,
 ) {
-    val colors = GlasmioTheme.colors
     val semantic = LocalPosSemanticColors.current
+    val listState = rememberLazyListState()
     var selected by remember { mutableStateOf<SaleRecord?>(null) }
 
     GlasmioBottomSheet(
@@ -394,48 +396,58 @@ fun InvoicesSheet(
         onDismissRequest = onDismiss,
         skipPartiallyExpanded = false,
         topBar = { GlasmioSheetTopToolbar(title = "سجل الفواتير") },
+        topBarBlurProgress = rememberGlasmioHeaderScrollEdge(listState),
     ) {
-        Column(
+        val safePadding = LocalGlasmioSheetContentPadding.current
+        GlasmioSheetCardList(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .weight(1f),
+            state = listState,
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = safePadding.calculateTopPadding() + 10.dp,
+                bottom = safePadding.calculateBottomPadding() + 24.dp,
+            ),
         ) {
             if (state.invoices.isEmpty()) {
-                GlasmioContentUnavailableView(
-                    GlasmioContentUnavailableConfiguration.empty(
-                        text = "لا توجد فواتير بعد",
-                        secondaryText = "ستظهر الفواتير المصدرة من نقطة البيع هنا.",
-                    ),
-                )
+                item(key = "inv_empty") {
+                    GlasmioContentUnavailableView(
+                        GlasmioContentUnavailableConfiguration.empty(
+                            text = "لا توجد فواتير بعد",
+                            secondaryText = "ستظهر الفواتير المصدرة من نقطة البيع هنا.",
+                        ),
+                    )
+                }
             } else {
-                GlasmioGroupedList {
-                    state.invoices.forEachIndexed { idx, inv ->
-                        val amountText = if (inv.currency.equals("SYP", true) && inv.originalSypTotal != null) {
-                            PosFormatters.syp(inv.originalSypTotal)
-                        } else {
-                            PosFormatters.usd(inv.totalAmount)
+                item(key = "inv_group") {
+                    GlasmioGroupedList {
+                        state.invoices.forEachIndexed { idx, inv ->
+                            val amountText = if (inv.currency.equals("SYP", true) && inv.originalSypTotal != null) {
+                                PosFormatters.syp(inv.originalSypTotal)
+                            } else {
+                                PosFormatters.usd(inv.totalAmount)
+                            }
+                            GlasmioListRow(
+                                title = PosFormatters.ltr(inv.invoiceNumber),
+                                subtitle = "${inv.customerName ?: "زبون نقدي"} • ${PosFormatters.dateTime(inv.date)}",
+                                detail = amountText,
+                                leading = {
+                                    GlassIconBadge(
+                                        systemName = "doc.text.fill",
+                                        tint = semantic.accent,
+                                        background = semantic.accentSoft,
+                                        sizeDp = 34,
+                                    )
+                                },
+                                showTopSeparator = idx > 0,
+                                onClick = { selected = inv },
+                            )
                         }
-                        GlasmioListRow(
-                            title = inv.invoiceNumber,
-                            subtitle = "${inv.customerName ?: "زبون نقدي"} • ${PosFormatters.dateTime(inv.date)}",
-                            detail = amountText,
-                            leading = {
-                                GlassIconBadge(
-                                    systemName = "doc.text.fill",
-                                    tint = semantic.accent,
-                                    background = semantic.accentSoft,
-                                    sizeDp = 34,
-                                )
-                            },
-                            showTopSeparator = idx > 0,
-                            onClick = { selected = inv },
-                        )
                     }
                 }
             }
-            Spacer(Modifier.height(22.dp))
         }
     }
 
@@ -446,12 +458,12 @@ fun InvoicesSheet(
             PosFormatters.usd(inv.totalAmount)
         }
         val itemsSummary = if (inv.items.isNotEmpty()) {
-            "\n\nالأصناف:\n" + inv.items.joinToString("\n") { "• ${it.productName} (×${it.quantity})" }
+            "\n\nالأصناف:\n" + inv.items.joinToString("\n") { "• ${it.productName} ${PosFormatters.ltr("(×${it.quantity})")}" }
         } else ""
         GlasmioAlertDialog(
             visible = true,
             onDismissRequest = { selected = null },
-            title = inv.invoiceNumber,
+            title = PosFormatters.ltr(inv.invoiceNumber),
             message = "العميل: ${inv.customerName ?: "زبون نقدي"}\nالتاريخ: ${PosFormatters.dateTime(inv.date)}\nالعملة: ${inv.currency}\nالإجمالي: $totalText\nالربح: ${PosFormatters.usd(inv.profit)}$itemsSummary",
             buttons = listOf(GlasmioAlertButtonSpec("إغلاق", { selected = null })),
         )
@@ -462,12 +474,13 @@ fun InvoicesSheet(
 private fun PartnersSheet(
     visible: Boolean,
     title: String,
-    partners: List<com.hassani.electricalpos.electrical_pos_mobile.data.PartnerModel>,
+    partners: List<PartnerModel>,
     emptyText: String,
     debtLabel: String,
     onDismiss: () -> Unit,
 ) {
     val semantic = LocalPosSemanticColors.current
+    val listState = rememberLazyListState()
     val totalDebt = partners.sumOf { it.totalDebt }
 
     GlasmioBottomSheet(
@@ -475,46 +488,54 @@ private fun PartnersSheet(
         onDismissRequest = onDismiss,
         skipPartiallyExpanded = false,
         topBar = { GlasmioSheetTopToolbar(title = title) },
+        topBarBlurProgress = rememberGlasmioHeaderScrollEdge(listState),
     ) {
-        Column(
+        val safePadding = LocalGlasmioSheetContentPadding.current
+        GlasmioSheetCardList(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .weight(1f),
+            state = listState,
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = safePadding.calculateTopPadding() + 10.dp,
+                bottom = safePadding.calculateBottomPadding() + 24.dp,
+            ),
         ) {
-            GlassSurface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = ContinuousRoundedRectangle(22.dp),
-                emphasis = GlassEmphasis.Regular,
-            ) {
-                Column(Modifier.padding(16.dp)) {
-                    SummaryMetricRow(
-                        label = debtLabel,
-                        value = PosFormatters.usd(totalDebt),
-                        valueColor = if (totalDebt > 0) semantic.warning else semantic.success,
-                        bold = true,
-                    )
-                }
-            }
-            if (partners.isEmpty()) {
-                GlasmioContentUnavailableView(
-                    GlasmioContentUnavailableConfiguration.empty(text = emptyText),
-                )
-            } else {
-                GlasmioGroupedList {
-                    partners.forEachIndexed { idx, p ->
-                        GlasmioListRow(
-                            title = p.name,
-                            subtitle = p.contactInfo.ifBlank { "بدون رقم هاتف" },
-                            detail = PosFormatters.usd(p.totalDebt),
-                            showTopSeparator = idx > 0,
-                            showDisclosure = false,
+            item(key = "partners_summary") {
+                PosFrostedCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
+                    Column(Modifier.padding(16.dp)) {
+                        SummaryMetricRow(
+                            label = debtLabel,
+                            value = PosFormatters.usd(totalDebt),
+                            valueColor = if (totalDebt > 0) semantic.warning else semantic.success,
+                            bold = true,
                         )
                     }
                 }
             }
-            Spacer(Modifier.height(22.dp))
+            if (partners.isEmpty()) {
+                item(key = "partners_empty") {
+                    GlasmioContentUnavailableView(
+                        GlasmioContentUnavailableConfiguration.empty(text = emptyText),
+                    )
+                }
+            } else {
+                item(key = "partners_list") {
+                    GlasmioGroupedList {
+                        partners.forEachIndexed { idx, p ->
+                            GlasmioListRow(
+                                title = p.name,
+                                subtitle = if (p.contactInfo.isBlank()) "بدون رقم هاتف" else PosFormatters.ltr(p.contactInfo),
+                                detail = PosFormatters.usd(p.totalDebt),
+                                showTopSeparator = idx > 0,
+                                showDisclosure = false,
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -527,6 +548,7 @@ private fun CashbookSheet(
 ) {
     val semantic = LocalPosSemanticColors.current
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
 
     var txType by remember(visible) { mutableStateOf("Expense") }
     var txCurrency by remember(visible) { mutableStateOf("USD") }
@@ -537,107 +559,133 @@ private fun CashbookSheet(
     GlasmioBottomSheet(
         visible = visible,
         onDismissRequest = onDismiss,
-        skipPartiallyExpanded = false,
+        skipPartiallyExpanded = true,
         topBar = { GlasmioSheetTopToolbar(title = "الصندوق والحركات المالية") },
+        topBarBlurProgress = rememberGlasmioHeaderScrollEdge(listState),
     ) {
-        Column(
+        val safePadding = LocalGlasmioSheetContentPadding.current
+        GlasmioSheetCardList(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .weight(1f),
+            state = listState,
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = safePadding.calculateTopPadding() + 10.dp,
+                bottom = safePadding.calculateBottomPadding() + 24.dp,
+            ),
         ) {
-            GlassSurface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = ContinuousRoundedRectangle(22.dp),
-                emphasis = GlassEmphasis.Regular,
-            ) {
-                Column(Modifier.padding(16.dp)) {
-                    SummaryMetricRow(
-                        label = "صافي الرصيد",
-                        value = PosFormatters.usd(state.cashBalanceUsd),
-                        valueColor = if (state.cashBalanceUsd >= 0) semantic.success else semantic.danger,
-                        bold = true,
-                    )
-                    SummaryMetricRow(
-                        label = "المعادل بالليرة",
-                        value = PosFormatters.syp(state.cashBalanceUsd * state.exchangeRate),
-                    )
-                }
-            }
-
-            GlasmioCardTitle("تسجيل حركة جديدة")
-            GlasmioSegmentedControl(
-                items = listOf("Income" to "إيراد / قبض", "Expense" to "مصروف / دفع"),
-                selected = txType,
-                onSelected = { txType = it },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            GlasmioSegmentedControl(
-                items = listOf("USD" to "USD", "SYP" to "SYP"),
-                selected = txCurrency,
-                onSelected = { txCurrency = it },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            GlasmioTextField(
-                value = txAmount,
-                onValueChange = { txAmount = it },
-                placeholder = "المبلغ",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            )
-            GlasmioTextField(
-                value = txDesc,
-                onValueChange = { txDesc = it },
-                placeholder = "البيان / الوصف",
-            )
-            GlasmioButton(
-                onClick = {
-                    val amt = txAmount.toDoubleOrNull() ?: 0.0
-                    scope.launch {
-                        saving = true
-                        val ok = state.addCashEntry(txType, amt, txCurrency, txDesc)
-                        saving = false
-                        if (ok) {
-                            txAmount = ""
-                            txDesc = ""
-                        }
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                size = GlasmioButtonSize.Medium,
-                emphasis = GlassEmphasis.Prominent,
-                enabled = !saving,
-            ) {
-                SfIcon("plus.circle.fill", null, tint = GlasmioTheme.colors.content, size = 16.dp)
-                Spacer(Modifier.width(6.dp))
-                Text(if (saving) "جارٍ الحفظ..." else "حفظ الحركة المالية")
-            }
-
-            if (state.cashTransactions.isNotEmpty()) {
-                GlasmioCardTitle("آخر الحركات")
-                GlasmioGroupedList {
-                    state.cashTransactions.take(25).forEachIndexed { idx, tx ->
-                        val isIncome = tx.type.equals("Income", true)
-                        val display = if (tx.currency.equals("SYP", true)) PosFormatters.syp(tx.originalAmount) else PosFormatters.usd(tx.originalAmount)
-                        GlasmioListRow(
-                            title = tx.description.ifBlank { if (isIncome) "إيراد" else "مصروف" },
-                            subtitle = PosFormatters.dateTime(tx.date),
-                            detail = "${if (isIncome) "+" else "-"}$display",
-                            leading = {
-                                GlassIconBadge(
-                                    systemName = if (isIncome) "arrow.down.left" else "arrow.up.right",
-                                    tint = if (isIncome) semantic.success else semantic.danger,
-                                    background = if (isIncome) semantic.successSoft else semantic.dangerSoft,
-                                    sizeDp = 32,
-                                )
-                            },
-                            showTopSeparator = idx > 0,
-                            showDisclosure = false,
+            item(key = "cash_summary") {
+                PosFrostedCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
+                    Column(Modifier.padding(16.dp)) {
+                        SummaryMetricRow(
+                            label = "صافي الرصيد",
+                            value = PosFormatters.usd(state.cashBalanceUsd),
+                            valueColor = if (state.cashBalanceUsd >= 0) semantic.success else semantic.danger,
+                            bold = true,
+                        )
+                        SummaryMetricRow(
+                            label = "المعادل بالليرة",
+                            value = PosFormatters.syp(state.cashBalanceUsd * state.exchangeRate),
                         )
                     }
                 }
             }
-            Spacer(Modifier.height(22.dp))
+
+            item(key = "cash_form") {
+                PosFrostedCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = "تسجيل حركة جديدة",
+                            style = GlasmioTheme.typography.titleSmall.copy(
+                                color = GlasmioTheme.colors.content,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                        )
+                        GlasmioSegmentedControl(
+                            items = listOf("Income" to "إيراد / قبض", "Expense" to "مصروف / دفع"),
+                            selected = txType,
+                            onSelected = { txType = it },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        GlasmioSegmentedControl(
+                            items = listOf("USD" to "USD", "SYP" to "SYP"),
+                            selected = txCurrency,
+                            onSelected = { txCurrency = it },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        GlasmioTextField(
+                            value = txAmount,
+                            onValueChange = { txAmount = it },
+                            placeholder = "المبلغ",
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        )
+                        GlasmioTextField(
+                            value = txDesc,
+                            onValueChange = { txDesc = it },
+                            placeholder = "البيان / الوصف",
+                        )
+                        GlasmioButton(
+                            onClick = {
+                                val amt = txAmount.toDoubleOrNull() ?: 0.0
+                                scope.launch {
+                                    saving = true
+                                    val ok = state.addCashEntry(txType, amt, txCurrency, txDesc)
+                                    saving = false
+                                    if (ok) {
+                                        txAmount = ""
+                                        txDesc = ""
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            size = GlasmioButtonSize.Medium,
+                            emphasis = GlassEmphasis.Prominent,
+                            enabled = !saving,
+                        ) {
+                            SfIcon("plus.circle.fill", null, tint = GlasmioTheme.colors.content, size = 16.dp)
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (saving) "جارٍ الحفظ..." else "حفظ الحركة المالية")
+                        }
+                    }
+                }
+            }
+
+            if (state.cashTransactions.isNotEmpty()) {
+                item(key = "cash_history") {
+                    Column {
+                        GlasmioCardTitle("آخر الحركات")
+                        GlasmioGroupedList {
+                            state.cashTransactions.take(25).forEachIndexed { idx, tx ->
+                                val isIncome = tx.type.equals("Income", true)
+                                val sign = if (isIncome) "+" else "-"
+                                val display = if (tx.currency.equals("SYP", true)) PosFormatters.syp(tx.originalAmount) else PosFormatters.usd(tx.originalAmount)
+                                GlasmioListRow(
+                                    title = tx.description.ifBlank { if (isIncome) "إيراد" else "مصروف" },
+                                    subtitle = PosFormatters.dateTime(tx.date),
+                                    detail = "${PosFormatters.ltr(sign)}$display",
+                                    leading = {
+                                        GlassIconBadge(
+                                            systemName = if (isIncome) "arrow.down.left" else "arrow.up.right",
+                                            tint = if (isIncome) semantic.success else semantic.danger,
+                                            background = if (isIncome) semantic.successSoft else semantic.dangerSoft,
+                                            sizeDp = 32,
+                                        )
+                                    },
+                                    showTopSeparator = idx > 0,
+                                    showDisclosure = false,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

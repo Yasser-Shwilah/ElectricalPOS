@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -188,8 +189,7 @@ fun ElectricalPosGlasmioTheme(
 
 /**
  * Refined monochrome ambient backdrop inspired by Glasmio's Liquid Glass demos.
- * Gives GlassSurface, NavigationBar, Sheets, and Control Lenses real optical depth
- * to refract without loud neon or cliché purple gradients.
+ * Uses drawWithCache so radial gradient brushes are allocated only once per viewport size.
  */
 @Composable
 fun LiquidGlassAmbientBackdrop(modifier: Modifier = Modifier) {
@@ -198,62 +198,53 @@ fun LiquidGlassAmbientBackdrop(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
+            .drawWithCache {
+                val w = size.width
+                val h = size.height
+                val baseBrush = Brush.verticalGradient(
                     colors = listOf(semantic.canvasTop, semantic.canvasMid, semantic.canvasBottom),
-                ),
-            ),
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-
-            // Soft cool-blue atmospheric light (upper-right optical source)
-            drawCircle(
-                brush = Brush.radialGradient(
+                )
+                val topCenter = Offset(w * 0.85f, h * 0.10f)
+                val topRadius = w * 0.95f
+                val topBrush = Brush.radialGradient(
                     colors = if (isDark) {
                         listOf(Color(0x382864A8), Color(0x14183A63), Color.Transparent)
                     } else {
                         listOf(Color(0x3360A5FA), Color(0x1493C5FD), Color.Transparent)
                     },
-                    center = Offset(w * 0.85f, h * 0.10f),
-                    radius = w * 0.95f,
-                ),
-                radius = w * 0.95f,
-                center = Offset(w * 0.85f, h * 0.10f),
-            )
-
-            // Secondary neutral silver/slate sheen (mid-left depth plane)
-            drawCircle(
-                brush = Brush.radialGradient(
+                    center = topCenter,
+                    radius = topRadius,
+                )
+                val midCenter = Offset(w * 0.12f, h * 0.44f)
+                val midRadius = w * 0.85f
+                val midBrush = Brush.radialGradient(
                     colors = if (isDark) {
                         listOf(Color(0x28455266), Color(0x0E242D3A), Color.Transparent)
                     } else {
                         listOf(Color(0x55FFFFFF), Color(0x1ECBD5E1), Color.Transparent)
                     },
-                    center = Offset(w * 0.12f, h * 0.44f),
-                    radius = w * 0.85f,
-                ),
-                radius = w * 0.85f,
-                center = Offset(w * 0.12f, h * 0.44f),
-            )
-
-            // Subtle lower ambient reflection plane (underneath floating navigation bar)
-            drawCircle(
-                brush = Brush.radialGradient(
+                    center = midCenter,
+                    radius = midRadius,
+                )
+                val bottomCenter = Offset(w * 0.50f, h * 0.93f)
+                val bottomRadius = w * 0.78f
+                val bottomBrush = Brush.radialGradient(
                     colors = if (isDark) {
                         listOf(Color(0x2A1F4B7A), Color(0x0A10243C), Color.Transparent)
                     } else {
                         listOf(Color(0x280066D6), Color(0x0D60A5FA), Color.Transparent)
                     },
-                    center = Offset(w * 0.50f, h * 0.93f),
-                    radius = w * 0.78f,
-                ),
-                radius = w * 0.78f,
-                center = Offset(w * 0.50f, h * 0.93f),
-            )
-        }
-    }
+                    center = bottomCenter,
+                    radius = bottomRadius,
+                )
+                onDrawBehind {
+                    drawRect(baseBrush)
+                    drawCircle(topBrush, radius = topRadius, center = topCenter)
+                    drawCircle(midBrush, radius = midRadius, center = midCenter)
+                    drawCircle(bottomBrush, radius = bottomRadius, center = bottomCenter)
+                }
+            },
+    )
 }
 
 /**

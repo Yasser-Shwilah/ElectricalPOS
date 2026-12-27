@@ -47,6 +47,7 @@ import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 import io.github.neoruaa.glasmio.ui.GlasmioIconButton
 import io.github.neoruaa.glasmio.ui.GlasmioSheetTopToolbar
 import io.github.neoruaa.glasmio.ui.GlasmioTextField
+import io.github.neoruaa.glasmio.ui.LocalGlasmioSheetContentPadding
 import kotlinx.coroutines.launch
 
 @Composable
@@ -289,15 +290,21 @@ fun ServerConfigSheet(
         fitContent = true,
         topBar = { GlasmioSheetTopToolbar(title = "عنوان السيرفر المحلي") },
     ) {
+        val safePadding = LocalGlasmioSheetContentPadding.current
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .padding(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = safePadding.calculateTopPadding() + 10.dp,
+                    bottom = safePadding.calculateBottomPadding() + 16.dp,
+                ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
                 text = "أدخل عنوان خادم ElectricalPOS.Api على الشبكة المحلية (Wi-Fi) أو عبر Tailscale.",
-                style = GlasmioTheme.typography.bodyMedium.copy(color = colors.secondaryContent),
+                style = GlasmioTheme.typography.bodyMedium.copy(color = colors.secondaryContent, lineHeight = 22.sp),
             )
 
             GlasmioTextField(
@@ -353,7 +360,6 @@ fun ServerConfigSheet(
                     Text("حفظ العنوان")
                 }
             }
-            Spacer(Modifier.height(10.dp))
         }
     }
 }

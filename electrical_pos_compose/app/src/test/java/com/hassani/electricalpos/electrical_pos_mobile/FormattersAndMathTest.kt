@@ -11,8 +11,10 @@ class FormattersAndMathTest {
     fun dualCurrencyConversionIsAccurate() {
         val usd = 125.50
         val rate = 11500.0
-        assertEquals("$125.50", PosFormatters.currency(usd, "USD", rate))
-        assertEquals("1,443,250 ل.س", PosFormatters.currency(usd, "SYP", rate))
+        assertEquals(PosFormatters.ltr("$125.50"), PosFormatters.currency(usd, "USD", rate))
+        assertEquals("${PosFormatters.ltr("1,443,250")} ل.س", PosFormatters.currency(usd, "SYP", rate))
+        assertEquals("${PosFormatters.ltr("1$ = 11,500")} ل.س", PosFormatters.exchangeRateLabel(rate))
+        assertEquals("${PosFormatters.ltr("2 ×")} ${PosFormatters.usd(640.0)}", PosFormatters.qtyTimesPrice(2, PosFormatters.usd(640.0)))
     }
 
     @Test

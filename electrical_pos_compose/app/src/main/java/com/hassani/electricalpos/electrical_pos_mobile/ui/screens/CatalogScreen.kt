@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +37,7 @@ import com.hassani.electricalpos.electrical_pos_mobile.theme.LocalPosSemanticCol
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassCategoryChip
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassIconBadge
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassStatusPill
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosLazyGroupedCardItem
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlassEmphasis
 import io.github.neoruaa.glasmio.icons.SfIcon
@@ -51,6 +53,7 @@ import io.github.neoruaa.glasmio.ui.GlasmioListRow
 import io.github.neoruaa.glasmio.ui.GlasmioSearchBar
 import io.github.neoruaa.glasmio.ui.GlasmioSheetTopToolbar
 import io.github.neoruaa.glasmio.ui.GlasmioStepper
+import io.github.neoruaa.glasmio.ui.LocalGlasmioSheetContentPadding
 import kotlinx.coroutines.launch
 
 @Composable
@@ -68,7 +71,7 @@ fun CatalogScreen(
     var query by remember { mutableStateOf(TextFieldValue()) }
     var searchActive by remember { mutableStateOf(false) }
     var selectedCategoryId by remember { mutableIntStateOf(0) }
-    var stockFilter by remember { mutableIntStateOf(0) } // 0=All, 1=Low, 2=Out
+    var stockFilter by remember { mutableIntStateOf(0) }
     var auditProduct by remember { mutableStateOf<ProductModel?>(null) }
 
     if (initialSearchActive && !searchActive) {
@@ -76,7 +79,7 @@ fun CatalogScreen(
         onSearchConsumed()
     }
 
-    val filtered = remember(state.products.toList(), query.text, selectedCategoryId, stockFilter) {
+    val filtered = remember(state.products.size, state.products.hashCode(), query.text, selectedCategoryId, stockFilter) {
         val q = query.text.trim().lowercase()
         state.products.filter { p ->
             val catOk = selectedCategoryId == 0 || p.categoryId == selectedCategoryId
@@ -99,10 +102,10 @@ fun CatalogScreen(
         listState = listState,
         bottomPadding = bottomPadding,
         backgroundColor = Color.Transparent,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
         modifier = modifier.fillMaxSize(),
     ) {
-        item {
+        item(key = "search_bar") {
             GlasmioSearchBar(
                 query = query,
                 onQueryChange = { query = it },
@@ -114,15 +117,16 @@ fun CatalogScreen(
                 },
                 placeholder = "ابحث بالاسم أو رقم الموديل...",
                 closeContentDescription = "إغلاق البحث",
+                modifier = Modifier.padding(bottom = 12.dp),
             )
         }
 
-        // Category pills
-        item {
+        item(key = "cat_chips") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                    .horizontalScroll(rememberScrollState())
+                    .padding(bottom = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 GlassCategoryChip(
@@ -140,9 +144,11 @@ fun CatalogScreen(
             }
         }
 
-        // Stock status quick filter pills
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        item(key = "stock_chips") {
+            Row(
+                modifier = Modifier.padding(bottom = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 GlassCategoryChip(
                     label = "كل الحالات",
                     selected = stockFilter == 0,
@@ -162,7 +168,7 @@ fun CatalogScreen(
         }
 
         if (filtered.isEmpty()) {
-            item {
+            item(key = "empty") {
                 GlasmioContentUnavailableView(
                     GlasmioContentUnavailableConfiguration.search(
                         text = "لا توجد منتجات مطابقة",
@@ -172,99 +178,106 @@ fun CatalogScreen(
                 )
             }
         } else {
-            item {
-                GlasmioGroupedList {
-                    filtered.forEachIndexed { idx, product ->
-                        val statusTint = when {
-                            product.isOutOfStock -> semantic.danger
-                            product.isLowStock -> semantic.warning
-                            else -> semantic.success
-                        }
-                        val statusBg = when {
-                            product.isOutOfStock -> semantic.dangerSoft
-                            product.isLowStock -> semantic.warningSoft
-                            else -> semantic.successSoft
-                        }
-                        GlasmioListRow(
-                            titleContent = {
-                                Column {
-                                    Text(
-                                        text = product.name,
-                                        style = GlasmioTheme.typography.titleSmall.copy(
-                                            color = colors.content,
-                                            fontWeight = FontWeight.SemiBold,
-                                        ),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Spacer(Modifier.height(3.dp))
-                                    Text(
-                                        text = listOfNotNull(product.categoryName, product.modelNumber).joinToString(" • "),
-                                        style = GlasmioTheme.typography.bodySmall.copy(color = colors.secondaryContent),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Spacer(Modifier.height(5.dp))
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            text = PosFormatters.usd(product.salePrice),
-                                            style = semantic.tabularStyle.copy(
-                                                fontSize = 14.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = semantic.accent,
-                                            ),
-                                        )
-                                        Text(
-                                            text = PosFormatters.syp(product.salePrice * state.exchangeRate),
-                                            style = semantic.tabularStyle.copy(
-                                                fontSize = 11.sp,
-                                                color = colors.tertiaryContent,
-                                            ),
-                                            maxLines = 1,
-                                        )
-                                    }
-                                }
-                            },
-                            leading = {
-                                GlassIconBadge(
-                                    systemName = PosFormatters.categorySymbol(product.categoryName),
-                                    tint = statusTint,
-                                    background = statusBg,
-                                    sizeDp = 40,
-                                )
-                            },
-                            trailing = {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    GlassStatusPill(
-                                        text = if (product.isOutOfStock) "نافد" else "${product.quantity}",
-                                        tint = statusTint,
-                                        background = statusBg,
-                                    )
-                                    if (product.quantity > 0) {
-                                        GlasmioIconButton(
-                                            onClick = { state.addToCart(product) },
-                                            size = 34.dp,
-                                        ) {
-                                            SfIcon(
-                                                systemName = "plus",
-                                                contentDescription = "إضافة للسلة",
-                                                tint = semantic.accent,
-                                                size = 16.dp,
-                                            )
-                                        }
-                                    }
-                                }
-                            },
-                            showTopSeparator = idx > 0,
-                            showDisclosure = false,
-                            onClick = { auditProduct = product },
+            itemsIndexed(
+                items = filtered,
+                key = { _, p -> p.id },
+            ) { idx, product ->
+                val statusTint = when {
+                    product.isOutOfStock -> semantic.danger
+                    product.isLowStock -> semantic.warning
+                    else -> semantic.success
+                }
+                val statusBg = when {
+                    product.isOutOfStock -> semantic.dangerSoft
+                    product.isLowStock -> semantic.warningSoft
+                    else -> semantic.successSoft
+                }
+                PosLazyGroupedCardItem(
+                    isFirst = idx == 0,
+                    isLast = idx == filtered.lastIndex,
+                    onClick = { auditProduct = product },
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        GlassIconBadge(
+                            systemName = PosFormatters.categorySymbol(product.categoryName),
+                            tint = statusTint,
+                            background = statusBg,
+                            sizeDp = 40,
                         )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = product.name,
+                                style = GlasmioTheme.typography.titleSmall.copy(
+                                    color = colors.content,
+                                    fontWeight = FontWeight.SemiBold,
+                                    lineHeight = 20.sp,
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = listOfNotNull(product.categoryName, product.modelNumber?.let(PosFormatters::ltr)).joinToString(" • "),
+                                style = GlasmioTheme.typography.bodySmall.copy(color = colors.secondaryContent, lineHeight = 17.sp),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = PosFormatters.usd(product.salePrice),
+                                    style = semantic.tabularStyle.copy(
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = semantic.accent,
+                                        lineHeight = 19.sp,
+                                    ),
+                                )
+                                Text(
+                                    text = PosFormatters.syp(product.salePrice * state.exchangeRate),
+                                    style = semantic.tabularStyle.copy(
+                                        fontSize = 11.sp,
+                                        color = colors.tertiaryContent,
+                                        lineHeight = 16.sp,
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            GlassStatusPill(
+                                text = if (product.isOutOfStock) "نافد" else PosFormatters.intCount(product.quantity),
+                                tint = statusTint,
+                                background = statusBg,
+                            )
+                            if (product.quantity > 0) {
+                                GlasmioIconButton(
+                                    onClick = { state.addToCart(product) },
+                                    size = 34.dp,
+                                ) {
+                                    SfIcon(
+                                        systemName = "plus",
+                                        contentDescription = "إضافة للسلة",
+                                        tint = semantic.accent,
+                                        size = 16.dp,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -296,11 +309,17 @@ private fun StockAuditSheet(
         fitContent = true,
         topBar = { GlasmioSheetTopToolbar(title = "جرد وتعديل الكمية") },
     ) {
+        val safePadding = LocalGlasmioSheetContentPadding.current
         product?.let { p ->
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                    .padding(
+                        start = 20.dp,
+                        end = 20.dp,
+                        top = safePadding.calculateTopPadding() + 10.dp,
+                        bottom = safePadding.calculateBottomPadding() + 16.dp,
+                    ),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column {
@@ -309,12 +328,13 @@ private fun StockAuditSheet(
                         style = GlasmioTheme.typography.titleMedium.copy(
                             color = colors.content,
                             fontWeight = FontWeight.Bold,
+                            lineHeight = 24.sp,
                         ),
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "${p.categoryName}  •  سعر البيع: ${PosFormatters.usd(p.salePrice)} (${PosFormatters.syp(p.salePrice * state.exchangeRate)})",
-                        style = semantic.tabularStyle.copy(fontSize = 12.5.sp, color = colors.secondaryContent),
+                        text = "${p.categoryName} • ${PosFormatters.usd(p.salePrice)} • ${PosFormatters.syp(p.salePrice * state.exchangeRate)}",
+                        style = semantic.tabularStyle.copy(fontSize = 12.5.sp, color = colors.secondaryContent, lineHeight = 19.sp),
                     )
                 }
 
@@ -330,7 +350,7 @@ private fun StockAuditSheet(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = "المسجّلة حالياً: ${p.quantity}",
+                                    text = "المسجّلة حالياً: ${PosFormatters.intCount(p.quantity)}",
                                     style = semantic.tabularStyle.copy(fontSize = 13.sp, color = colors.secondaryContent),
                                 )
                                 GlasmioStepper(
@@ -379,7 +399,6 @@ private fun StockAuditSheet(
                         Text(if (saving) "جارٍ الحفظ..." else "حفظ الجرد")
                     }
                 }
-                Spacer(Modifier.height(8.dp))
             }
         }
     }

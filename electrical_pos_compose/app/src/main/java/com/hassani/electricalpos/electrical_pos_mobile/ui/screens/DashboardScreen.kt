@@ -32,6 +32,7 @@ import com.hassani.electricalpos.electrical_pos_mobile.ui.charts.GlassMonthlyBar
 import com.hassani.electricalpos.electrical_pos_mobile.ui.charts.GlassSplineChart
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassIconBadge
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassStatusPill
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosFrostedCard
 import com.kyant.capsule.ContinuousRoundedRectangle
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlassEmphasis
@@ -94,7 +95,7 @@ fun DashboardScreen(
             },
         ) {
             if (dash == null) {
-                item {
+                item(key = "loading") {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -109,8 +110,8 @@ fun DashboardScreen(
                 return@GlasmioPinnedListPage
             }
 
-            // Hero Financial Card with official Hassani logo
-            item {
+            // Single focal live AGSL GlassSurface hero card (optimal Glasmio visual hierarchy & 120fps scrolling)
+            item(key = "hero") {
                 GlassSurface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = ContinuousRoundedRectangle(28.dp),
@@ -139,18 +140,20 @@ fun DashboardScreen(
                                 Column {
                                     Text(
                                         text = "مبيعات اليوم",
-                                        style = GlasmioTheme.typography.titleSmall.copy(color = colors.secondaryContent),
+                                        style = GlasmioTheme.typography.titleSmall.copy(color = colors.secondaryContent, lineHeight = 20.sp),
+                                        maxLines = 1,
                                     )
                                     Text(
                                         text = state.currentUser?.fullName ?: "مركز الحاج حساني",
-                                        style = GlasmioTheme.typography.labelSmall.copy(color = colors.tertiaryContent),
+                                        style = GlasmioTheme.typography.labelSmall.copy(color = colors.tertiaryContent, lineHeight = 16.sp),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
+                            Spacer(Modifier.width(8.dp))
                             GlassStatusPill(
-                                text = "1$ = ${PosFormatters.intCount(state.exchangeRate.toInt())} ل.س",
+                                text = PosFormatters.exchangeRateLabel(state.exchangeRate),
                                 tint = semantic.accent,
                                 background = semantic.accentSoft,
                                 systemName = "arrow.left.arrow.right",
@@ -165,7 +168,9 @@ fun DashboardScreen(
                                 fontSize = 34.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.content,
+                                lineHeight = 42.sp,
                             ),
+                            maxLines = 1,
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
@@ -174,7 +179,9 @@ fun DashboardScreen(
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = colors.secondaryContent,
+                                lineHeight = 21.sp,
                             ),
+                            maxLines = 1,
                         )
 
                         Spacer(Modifier.height(14.dp))
@@ -200,14 +207,14 @@ fun DashboardScreen(
                 }
             }
 
-            // 2x2 KPI Grid
-            item {
+            // Ultra-fast PosFrostedCard KPI grid (0 nested AGSL passes during scroll)
+            item(key = "kpis") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        KpiGlassCard(
+                        KpiFrostedCard(
                             title = "مبيعات الشهر",
                             value = PosFormatters.usdCompact(dash.monthSales),
                             subtitle = "الأسبوع ${PosFormatters.usdCompact(dash.weekSales)}",
@@ -216,7 +223,7 @@ fun DashboardScreen(
                             bg = semantic.accentSoft,
                             modifier = Modifier.weight(1f),
                         )
-                        KpiGlassCard(
+                        KpiFrostedCard(
                             title = "صافي ربح الشهر",
                             value = PosFormatters.usdCompact(dash.monthProfit),
                             subtitle = "هامش ${PosFormatters.percent(dash.monthMarginPercent)}",
@@ -230,7 +237,7 @@ fun DashboardScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        KpiGlassCard(
+                        KpiFrostedCard(
                             title = "مصاريف الشهر",
                             value = PosFormatters.usdCompact(dash.monthExpenses),
                             subtitle = "${dash.totalCustomers} عميل مسجّل",
@@ -239,9 +246,9 @@ fun DashboardScreen(
                             bg = semantic.warningSoft,
                             modifier = Modifier.weight(1f),
                         )
-                        KpiGlassCard(
+                        KpiFrostedCard(
                             title = "تنبيهات المخزون",
-                            value = "${dash.lowStockCount + dash.outOfStockCount}",
+                            value = PosFormatters.intCount(dash.lowStockCount + dash.outOfStockCount),
                             subtitle = "${dash.outOfStockCount} نافد • ${dash.lowStockCount} منخفض",
                             systemName = "exclamationmark.triangle.fill",
                             tint = if (dash.outOfStockCount > 0) semantic.danger else semantic.warning,
@@ -252,9 +259,8 @@ fun DashboardScreen(
                 }
             }
 
-            // 7-Day Spline Chart
-            item {
-                GlassChartCard(
+            item(key = "chart_7d") {
+                FrostedChartCard(
                     title = "المبيعات والأرباح — آخر 7 أيام",
                     subtitle = "تحليل يومي مباشر بالدولار الأمريكي",
                 ) {
@@ -262,9 +268,8 @@ fun DashboardScreen(
                 }
             }
 
-            // 12-Month Dual Bar Chart
-            item {
-                GlassChartCard(
+            item(key = "chart_12m") {
+                FrostedChartCard(
                     title = "الأداء الشهري لعام ${dash.selectedYear}",
                     subtitle = "مقارنة المبيعات بصافي الأرباح",
                 ) {
@@ -272,9 +277,8 @@ fun DashboardScreen(
                 }
             }
 
-            // Category Donut Chart
-            item {
-                GlassChartCard(
+            item(key = "chart_cat") {
+                FrostedChartCard(
                     title = "توزيع المبيعات حسب التصنيف",
                     subtitle = "أعلى فئات الأجهزة المنزلية مبيعاً",
                 ) {
@@ -282,8 +286,7 @@ fun DashboardScreen(
                 }
             }
 
-            // Quick Actions Grouped List (native Glasmio)
-            item {
+            item(key = "quick_actions") {
                 Column {
                     GlasmioCardTitle("إجراءات سريعة")
                     GlasmioGroupedList {
@@ -298,7 +301,7 @@ fun DashboardScreen(
                         )
                         GlasmioListRow(
                             title = "تعديل سعر الصرف النشط",
-                            detail = "${PosFormatters.intCount(state.exchangeRate.toInt())} ل.س",
+                            detail = PosFormatters.syp(state.exchangeRate),
                             leading = {
                                 GlassIconBadge("arrow.left.arrow.right", semantic.success, semantic.successSoft, sizeDp = 34)
                             },
@@ -306,7 +309,7 @@ fun DashboardScreen(
                         )
                         GlasmioListRow(
                             title = "استعراض سجل الفواتير",
-                            detail = "${state.invoices.size}",
+                            detail = PosFormatters.intCount(state.invoices.size),
                             leading = {
                                 GlassIconBadge("doc.text.fill", semantic.warning, semantic.warningSoft, sizeDp = 34)
                             },
@@ -320,7 +323,7 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun KpiGlassCard(
+private fun KpiFrostedCard(
     title: String,
     value: String,
     subtitle: String,
@@ -331,16 +334,12 @@ private fun KpiGlassCard(
 ) {
     val colors = GlasmioTheme.colors
     val semantic = LocalPosSemanticColors.current
-    GlassSurface(
-        modifier = modifier,
-        shape = ContinuousRoundedRectangle(24.dp),
-        emphasis = GlassEmphasis.Regular,
-    ) {
+    PosFrostedCard(modifier = modifier, cornerRadius = 24.dp) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -349,7 +348,7 @@ private fun KpiGlassCard(
             ) {
                 Text(
                     text = title,
-                    style = GlasmioTheme.typography.labelMedium.copy(color = colors.secondaryContent),
+                    style = GlasmioTheme.typography.labelMedium.copy(color = colors.secondaryContent, lineHeight = 18.sp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
@@ -363,6 +362,7 @@ private fun KpiGlassCard(
                     fontSize = 23.sp,
                     fontWeight = FontWeight.Bold,
                     color = colors.content,
+                    lineHeight = 30.sp,
                 ),
                 maxLines = 1,
             )
@@ -371,6 +371,7 @@ private fun KpiGlassCard(
                 style = semantic.tabularStyle.copy(
                     fontSize = 11.5.sp,
                     color = colors.tertiaryContent,
+                    lineHeight = 17.sp,
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -380,17 +381,13 @@ private fun KpiGlassCard(
 }
 
 @Composable
-private fun GlassChartCard(
+private fun FrostedChartCard(
     title: String,
     subtitle: String,
     content: @Composable () -> Unit,
 ) {
     val colors = GlasmioTheme.colors
-    GlassSurface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = ContinuousRoundedRectangle(26.dp),
-        emphasis = GlassEmphasis.Regular,
-    ) {
+    PosFrostedCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 26.dp) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -398,12 +395,20 @@ private fun GlassChartCard(
         ) {
             Text(
                 text = title,
-                style = GlasmioTheme.typography.titleMedium.copy(color = colors.content, fontWeight = FontWeight.Bold),
+                style = GlasmioTheme.typography.titleMedium.copy(
+                    color = colors.content,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 24.sp,
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 text = subtitle,
-                style = GlasmioTheme.typography.bodySmall.copy(color = colors.secondaryContent),
+                style = GlasmioTheme.typography.bodySmall.copy(color = colors.secondaryContent, lineHeight = 18.sp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(14.dp))
             content()

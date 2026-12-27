@@ -14,11 +14,18 @@ object PosFormatters {
     private val dateTimeFmt = SimpleDateFormat("yyyy/MM/dd  HH:mm", Locale.US)
     private val dateOnlyFmt = SimpleDateFormat("yyyy/MM/dd", Locale.US)
 
-    fun usd(amount: Double): String = "$${usdFmt.format(amount)}"
+    /** Wrap LTR numeric/code spans in Unicode Left-to-Right Isolate so BiDi never flips signs or symbols. */
+    fun ltr(text: String): String = "\u2066$text\u2069"
 
-    fun usdCompact(amount: Double): String = "$${usdCompactFmt.format(amount)}"
+    fun usd(amount: Double): String = ltr("$${usdFmt.format(amount)}")
 
-    fun syp(amount: Double): String = "${sypFmt.format(amount)} ل.س"
+    fun usdCompact(amount: Double): String = ltr("$${usdCompactFmt.format(amount)}")
+
+    fun syp(amount: Double): String = "${ltr(sypFmt.format(amount))} ل.س"
+
+    fun exchangeRateLabel(rate: Double): String = "${ltr("1$ = ${sypFmt.format(rate.toLong())}")} ل.س"
+
+    fun qtyTimesPrice(qty: Int, priceText: String): String = "${ltr("$qty ×")} $priceText"
 
     fun currency(amountUsd: Double, currency: String, exchangeRate: Double): String =
         if (currency.equals("SYP", ignoreCase = true) && exchangeRate > 0) {
@@ -27,13 +34,13 @@ object PosFormatters {
             usd(amountUsd)
         }
 
-    fun intCount(value: Int): String = sypFmt.format(value)
+    fun intCount(value: Int): String = ltr(sypFmt.format(value))
 
-    fun percent(value: Double): String = "${DecimalFormat("0.0", usSymbols).format(value)}%"
+    fun percent(value: Double): String = ltr("${DecimalFormat("0.0", usSymbols).format(value)}%")
 
-    fun dateTime(date: Date): String = dateTimeFmt.format(date)
+    fun dateTime(date: Date): String = ltr(dateTimeFmt.format(date))
 
-    fun dateOnly(date: Date): String = dateOnlyFmt.format(date)
+    fun dateOnly(date: Date): String = ltr(dateOnlyFmt.format(date))
 
     fun parseIsoDate(raw: String?): Date {
         if (raw.isNullOrBlank()) return Date()
