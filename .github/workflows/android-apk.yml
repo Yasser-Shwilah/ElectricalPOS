@@ -1,0 +1,79 @@
+name: Build & Release Android APK
+
+on:
+  push:
+    tags:
+      - 'android-v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag name'
+        required: false
+        default: 'android-v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: electrical_pos_mobile
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze & test
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: Build Android Release APK
+        run: flutter build apk --release
+
+      - name: Prepare APK asset
+        id: meta
+        working-directory: .
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          OUT="ElectricalPOS-Android-${TAG}.apk"
+          cp electrical_pos_mobile/build/app/outputs/flutter-apk/app-release.apk "$OUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "asset=$OUT" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ElectricalPOS Android ${{ steps.meta.outputs.tag }} (Flutter 120fps)
+          body: |
+            النسخة الرسمية من تطبيق الأندرويد **مركز الحاج حساني POS** (Flutter • 120fps) مع خادم **ASP.NET Core (.NET 10)**.
+
+            ### المميزات
+            - تصميم **Executive FinTech** متناسق مع نسخة ويندوز 10 + خط **Cairo** المدمج + **Dark / Light Mode** محفوظ تلقائياً.
+            - أنميشن سلسة على **120fps** + شريط تنقل سفلي زجاجي + رسوم بيانية تفاعلية (`fl_chart`).
+            - **دخول فوري بوضع التجربة (Demo)** لتجربة جميع الشاشات فوراً بدون أي سيرفر.
+            - ربط محلي مجاني عبر Wi-Fi أو خارجي عبر Tailscale مع `ElectricalPOS.Api` (دعم **USD / SYP**).
+
+            ### طريقة التثبيت
+            1. نزّل ملف **`${{ steps.meta.outputs.asset }}`** أدناه وثبّته على جوال الأندرويد.
+            2. افتح التطبيق واضغط **«دخول فوري بوضع التجربة (Demo)»** للتجربة فوراً.
+          files: ${{ steps.meta.outputs.asset }}
+          make_latest: true
