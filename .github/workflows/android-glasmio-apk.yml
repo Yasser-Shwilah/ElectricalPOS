@@ -30,8 +30,9 @@ jobs:
 
       - name: Setup Android SDK 37.1
         run: |
-          set -euo pipefail
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null
+          set -eu
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null
+          test -d "$ANDROID_HOME/platforms/android-37.1"
 
       - name: Resolve version metadata from tag
         id: ver
