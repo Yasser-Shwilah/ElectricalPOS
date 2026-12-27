@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hassani.electricalpos.electrical_pos_mobile.core.PosFormatters
 import com.hassani.electricalpos.electrical_pos_mobile.data.PosAppState
 import com.hassani.electricalpos.electrical_pos_mobile.theme.HassaniLogoEmblem
 import com.hassani.electricalpos.electrical_pos_mobile.theme.LocalPosSemanticColors
@@ -61,7 +62,7 @@ fun LoginScreen(state: PosAppState) {
     var showPassword by remember { mutableStateOf(false) }
     var showServerSheet by remember { mutableStateOf(false) }
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .safeDrawingPadding()
@@ -71,8 +72,7 @@ fun LoginScreen(state: PosAppState) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp)
-                .align(Alignment.TopCenter),
+                .padding(horizontal = 20.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -104,9 +104,10 @@ fun LoginScreen(state: PosAppState) {
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 84.dp),
+                .padding(horizontal = 24.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -254,7 +255,7 @@ fun LoginScreen(state: PosAppState) {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "USD / SYP  •  ElectricalPOS v3.0",
+                text = PosFormatters.ltr("USD / SYP  •  ElectricalPOS v3.3"),
                 style = semantic.tabularStyle.copy(
                     fontSize = 11.sp,
                     color = colors.tertiaryContent,

@@ -56,9 +56,8 @@ class MainActivity : ComponentActivity() {
                     label = "auth_switch",
                 ) { authenticated ->
                     if (authenticated) {
-                        GlasmioTextSelectionHost {
-                            MainShell(state = appState)
-                        }
+                        // MainShell provides LocalGlassBackdrop, LocalBlurBackdrop, AND GlasmioTextSelectionHost
+                        MainShell(state = appState)
                     } else {
                         GlasmioBackdropHost(
                             modifier = Modifier.fillMaxSize(),

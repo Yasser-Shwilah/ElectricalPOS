@@ -51,6 +51,7 @@ import io.github.neoruaa.glasmio.scaffold.glasmioNavigationScrollHint
 import io.github.neoruaa.glasmio.scaffold.rememberGlasmioNavigationScrollState
 import io.github.neoruaa.glasmio.ui.GlasmioBarButtonItemBadge
 import io.github.neoruaa.glasmio.ui.GlasmioTabItem
+import io.github.neoruaa.glasmio.ui.GlasmioTextSelectionHost
 
 private enum class NavSlot {
     Dashboard,
@@ -158,11 +159,12 @@ fun MainShell(state: PosAppState) {
         LocalGlassBackdrop provides wallpaperBackdrop,
         LocalBlurBackdrop provides modalBackdrop,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .nestedScroll(navScrollState.nestedScrollConnection),
-        ) {
+        GlasmioTextSelectionHost(backdrop = wallpaperBackdrop) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(navScrollState.nestedScrollConnection),
+            ) {
             // Recorded layer: sculpted satin wallpaper + scrolling tab pages (NEVER the bottom bar!)
             Box(
                 modifier = Modifier
@@ -293,6 +295,7 @@ fun MainShell(state: PosAppState) {
             state = state,
             onDismiss = { showInvoicesSheet = false },
         )
+        }
     }
 }
 
