@@ -1,0 +1,157 @@
+using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace ElectricalPOS.Api.Data;
+
+[Table("Users")]
+public class UserEntity
+{
+    [Key] public int Id { get; set; }
+    [Required, MaxLength(100)] public string Username { get; set; } = string.Empty;
+    [Required, MaxLength(256)] public string Password { get; set; } = string.Empty;
+    [Required, MaxLength(50)] public string Role { get; set; } = string.Empty;
+    [MaxLength(200)] public string? FullName { get; set; }
+}
+
+[Table("Categories")]
+public class CategoryEntity
+{
+    [Key] public int Id { get; set; }
+    [Required, MaxLength(100)] public string Name { get; set; } = string.Empty;
+    public ICollection<ProductEntity> Products { get; set; } = new List<ProductEntity>();
+}
+
+[Table("Products")]
+public class ProductEntity
+{
+    [Key] public int Id { get; set; }
+    [Required, MaxLength(200)] public string Name { get; set; } = string.Empty;
+    public int CategoryId { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal PurchasePrice { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal SalePrice { get; set; }
+    [MaxLength(100)] public string? ModelNumber { get; set; }
+    public int Quantity { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime? LastSaleDate { get; set; }
+    [ForeignKey(nameof(CategoryId))] public CategoryEntity Category { get; set; } = null!;
+}
+
+[Table("Sales")]
+public class SaleEntity
+{
+    [Key] public int Id { get; set; }
+    [Required, MaxLength(50)] public string InvoiceNumber { get; set; } = string.Empty;
+    public DateTime Date { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal TotalAmount { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal Discount { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal Profit { get; set; }
+    public int AccountantId { get; set; }
+    public int? CustomerId { get; set; }
+    [MaxLength(200)] public string? CustomerName { get; set; }
+    [MaxLength(50)] public string? CustomerPhone { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal PreviousBalance { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal CurrentBalance { get; set; }
+    [MaxLength(500)] public string? Notes { get; set; }
+    [MaxLength(3)] public string InvoiceCurrency { get; set; } = "USD";
+    [Column(TypeName = "decimal(18,6)")] public decimal? ExchangeRateAtSale { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal? OriginalSYPTotal { get; set; }
+    [ForeignKey(nameof(AccountantId))] public UserEntity Accountant { get; set; } = null!;
+    public ICollection<SaleItemEntity> SaleItems { get; set; } = new List<SaleItemEntity>();
+}
+
+[Table("SaleItems")]
+public class SaleItemEntity
+{
+    [Key] public int Id { get; set; }
+    public int SaleId { get; set; }
+    public int ProductId { get; set; }
+    public int Quantity { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal UnitPrice { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal TotalPrice { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal? OriginalSYPUnitPrice { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal? OriginalSYPTotalPrice { get; set; }
+    [ForeignKey(nameof(SaleId))] public SaleEntity Sale { get; set; } = null!;
+    [ForeignKey(nameof(ProductId))] public ProductEntity Product { get; set; } = null!;
+}
+
+[Table("Customers")]
+public class CustomerEntity
+{
+    [Key] public int Id { get; set; }
+    [Required, MaxLength(200)] public string Name { get; set; } = string.Empty;
+    [MaxLength(500)] public string ContactInfo { get; set; } = string.Empty;
+    [Column(TypeName = "decimal(18,2)")] public decimal TotalDebt { get; set; }
+}
+
+[Table("Suppliers")]
+public class SupplierEntity
+{
+    [Key] public int Id { get; set; }
+    [Required, MaxLength(200)] public string Name { get; set; } = string.Empty;
+    [MaxLength(500)] public string ContactInfo { get; set; } = string.Empty;
+    [Column(TypeName = "decimal(18,2)")] public decimal TotalDebt { get; set; }
+}
+
+[Table("StockMovements")]
+public class StockMovementEntity
+{
+    [Key] public int Id { get; set; }
+    public int ProductId { get; set; }
+    [Required, MaxLength(50)] public string MovementType { get; set; } = string.Empty;
+    public int Quantity { get; set; }
+    public DateTime Date { get; set; }
+    [MaxLength(200)] public string RelatedDocument { get; set; } = string.Empty;
+}
+
+[Table("CashTransactions")]
+public class CashTransactionEntity
+{
+    [Key] public int Id { get; set; }
+    public DateTime Date { get; set; }
+    [Required, MaxLength(50)] public string Type { get; set; } = string.Empty;
+    [Column(TypeName = "decimal(18,2)")] public decimal Amount { get; set; }
+    [MaxLength(500)] public string Description { get; set; } = string.Empty;
+    [MaxLength(3)] public string Currency { get; set; } = "USD";
+    [Column(TypeName = "decimal(18,2)")] public decimal OriginalAmount { get; set; }
+    [Column(TypeName = "decimal(18,6)")] public decimal? ExchangeRateAtTransaction { get; set; }
+}
+
+[Table("ExchangeRates")]
+public class ExchangeRateEntity
+{
+    [Key] public int Id { get; set; }
+    [Column(TypeName = "decimal(18,6)")] public decimal USDToSYP { get; set; }
+    public DateTime EffectiveAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public int CreatedByUserId { get; set; }
+    [ForeignKey(nameof(CreatedByUserId))] public UserEntity? CreatedBy { get; set; }
+    public bool IsActive { get; set; }
+}
+
+public class PosDbContext(DbContextOptions<PosDbContext> options) : DbContext(options)
+{
+    public DbSet<UserEntity> Users => Set<UserEntity>();
+    public DbSet<CategoryEntity> Categories => Set<CategoryEntity>();
+    public DbSet<ProductEntity> Products => Set<ProductEntity>();
+    public DbSet<SaleEntity> Sales => Set<SaleEntity>();
+    public DbSet<SaleItemEntity> SaleItems => Set<SaleItemEntity>();
+    public DbSet<CustomerEntity> Customers => Set<CustomerEntity>();
+    public DbSet<SupplierEntity> Suppliers => Set<SupplierEntity>();
+    public DbSet<StockMovementEntity> StockMovements => Set<StockMovementEntity>();
+    public DbSet<CashTransactionEntity> CashTransactions => Set<CashTransactionEntity>();
+    public DbSet<ExchangeRateEntity> ExchangeRates => Set<ExchangeRateEntity>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<SaleItemEntity>()
+            .HasOne(i => i.Sale).WithMany(s => s.SaleItems).HasForeignKey(i => i.SaleId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<SaleItemEntity>()
+            .HasOne(i => i.Product).WithMany().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ProductEntity>()
+            .HasOne(p => p.Category).WithMany(c => c.Products).HasForeignKey(p => p.CategoryId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<SaleEntity>()
+            .HasOne(s => s.Accountant).WithMany().HasForeignKey(s => s.AccountantId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
