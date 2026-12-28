@@ -11,8 +11,10 @@ object PosFormatters {
     private val usdFmt = DecimalFormat("#,##0.00", usSymbols)
     private val usdCompactFmt = DecimalFormat("#,##0", usSymbols)
     private val sypFmt = DecimalFormat("#,##0", usSymbols)
+    private val percentFmt = DecimalFormat("0.0", usSymbols)
     private val dateTimeFmt = SimpleDateFormat("yyyy/MM/dd  HH:mm", Locale.US)
     private val dateOnlyFmt = SimpleDateFormat("yyyy/MM/dd", Locale.US)
+    private val isoParseFmt = ThreadLocal.withInitial { SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US) }
 
     /** Wrap LTR numeric/code spans in Unicode Left-to-Right Isolate so BiDi never flips signs or symbols. */
     fun ltr(text: String): String = "\u2066$text\u2069"
@@ -36,7 +38,7 @@ object PosFormatters {
 
     fun intCount(value: Int): String = ltr(sypFmt.format(value))
 
-    fun percent(value: Double): String = ltr("${DecimalFormat("0.0", usSymbols).format(value)}%")
+    fun percent(value: Double): String = ltr("${percentFmt.format(value)}%")
 
     fun dateTime(date: Date): String = ltr(dateTimeFmt.format(date))
 
@@ -46,7 +48,7 @@ object PosFormatters {
         if (raw.isNullOrBlank()) return Date()
         val cleaned = raw.substringBefore('.').substringBefore('Z').substringBefore('+')
         return try {
-            SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).parse(cleaned) ?: Date()
+            isoParseFmt.get()?.parse(cleaned) ?: Date()
         } catch (_: Exception) {
             Date()
         }

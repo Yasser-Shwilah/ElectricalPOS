@@ -18,12 +18,14 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -302,11 +304,24 @@ private fun RetainedTabSlot(
 ) {
     if (!mounted) return
 
+    // Keep the outgoing tab opaque underneath (NO offscreen alpha saveLayer!) until the
+    // incoming tab finishes fading in on top at zIndex = 2f -> zero blank dip, half GPU cost.
+    var keepBehind by remember { mutableStateOf(active) }
+    LaunchedEffect(active) {
+        if (active) {
+            keepBehind = true
+        } else {
+            delay(130L)
+            keepBehind = false
+        }
+    }
+
     val alpha by animateFloatAsState(
         targetValue = if (active) 1f else 0f,
-        animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = if (active) 115 else 1, easing = FastOutSlowInEasing),
         label = "tab_alpha",
     )
+    val isVisible = active || keepBehind
 
     Box(
         modifier = Modifier
@@ -315,7 +330,7 @@ private fun RetainedTabSlot(
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
                 layout(placeable.width, placeable.height) {
-                    if (active || alpha > 0.01f) {
+                    if (isVisible) {
                         placeable.place(0, 0)
                     } else {
                         placeable.place(-placeable.width * 2, 0)
@@ -323,11 +338,11 @@ private fun RetainedTabSlot(
                 }
             }
             .graphicsLayer {
-                this.alpha = alpha
-                translationY = (1f - alpha) * 12f
+                this.alpha = if (active) alpha else 1f
+                translationY = if (active) (1f - alpha) * 10f else 0f
             }
             .drawWithContent {
-                if (active || alpha > 0.01f) drawContent()
+                if (isVisible) drawContent()
             },
     ) {
         content()

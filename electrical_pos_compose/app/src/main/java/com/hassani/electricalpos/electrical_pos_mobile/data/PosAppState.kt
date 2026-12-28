@@ -93,6 +93,17 @@ class PosAppState(
         toastMessage = message
     }
 
+    fun showToastAfter(message: String, delayMs: Long = 170L) {
+        if (delayMs <= 0L) {
+            toastMessage = message
+            return
+        }
+        scope.launch {
+            kotlinx.coroutines.delay(delayMs)
+            toastMessage = message
+        }
+    }
+
     fun clearToast() {
         toastMessage = null
     }
@@ -364,7 +375,7 @@ class PosAppState(
         }
     }
 
-    suspend fun adjustProductStock(productId: Int, newQuantity: Int): Boolean {
+    suspend fun adjustProductStock(productId: Int, newQuantity: Int, toastDelayMs: Long = 0L): Boolean {
         val safeQty = newQuantity.coerceAtLeast(0)
         return try {
             if (isDemoMode) {
@@ -377,7 +388,7 @@ class PosAppState(
                         outOfStockCount = products.count { it.isOutOfStock },
                     )
                 }
-                showToast("تم تحديث الكمية بنجاح")
+                showToastAfter("تم تحديث الكمية بنجاح", toastDelayMs)
                 true
             } else {
                 val updated = api.adjustStock(productId, safeQty)
@@ -386,16 +397,16 @@ class PosAppState(
                     products[idx] = updated
                     productsRevision++
                 }
-                showToast("تم تحديث المخزون في قاعدة البيانات")
+                showToastAfter("تم تحديث المخزون في قاعدة البيانات", toastDelayMs)
                 true
             }
         } catch (e: Exception) {
-            showToast(e.message ?: "تعذر تحديث المخزون")
+            showToastAfter(e.message ?: "تعذر تحديث المخزون", toastDelayMs)
             false
         }
     }
 
-    suspend fun saveExchangeRate(newRate: Double): Boolean {
+    suspend fun saveExchangeRate(newRate: Double, toastDelayMs: Long = 0L): Boolean {
         if (newRate <= 0) {
             showToast("سعر الصرف يجب أن يكون أكبر من صفر")
             return false
@@ -406,10 +417,10 @@ class PosAppState(
             }
             exchangeRate = newRate
             dashboard = dashboard?.copy(activeExchangeRate = newRate)
-            showToast("تم تحديث سعر الصرف إلى ${newRate.toLong()} ل.س")
+            showToastAfter("تم تحديث سعر الصرف إلى ${newRate.toLong()} ل.س", toastDelayMs)
             true
         } catch (e: Exception) {
-            showToast(e.message ?: "فشل تحديث سعر الصرف")
+            showToastAfter(e.message ?: "فشل تحديث سعر الصرف", toastDelayMs)
             false
         }
     }

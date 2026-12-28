@@ -34,11 +34,11 @@ import io.github.neoruaa.glasmio.ui.GlasmioTextSelectionHost
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        requestHighestRefreshRate()
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
         )
+        requestHighestRefreshRate()
         setContent {
             val scope = rememberCoroutineScope()
             val appState = remember { PosAppState(applicationContext, scope) }
@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize()) {
                     Crossfade(
                         targetState = appState.isAuthenticated,
-                        animationSpec = tween(durationMillis = 190, easing = FastOutSlowInEasing),
+                        animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
                         label = "auth_switch",
                     ) { authenticated ->
                         if (authenticated) {
@@ -94,18 +94,28 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        requestHighestRefreshRate()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        requestHighestRefreshRate()
+    }
+
     /**
      * Requests the highest native display refresh rate (120Hz / 144Hz) matching the
      * current resolution so ColorOS/OxygenOS/HyperOS/One UI do not throttle the app to 60Hz.
      */
     private fun requestHighestRefreshRate() {
         try {
-            val activeDisplay: Display = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                display ?: return
+            val activeDisplay: Display = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                display
             } else {
-                @Suppress("DEPRECATION")
-                windowManager.defaultDisplay ?: return
-            }
+                null
+            }) ?: @Suppress("DEPRECATION") windowManager.defaultDisplay ?: return
+
             val currentMode = activeDisplay.mode ?: return
             val bestMode = activeDisplay.supportedModes
                 .filter { it.physicalWidth == currentMode.physicalWidth && it.physicalHeight == currentMode.physicalHeight }
@@ -113,9 +123,11 @@ class MainActivity : ComponentActivity() {
                 ?: return
 
             val attrs = window.attributes
-            attrs.preferredDisplayModeId = bestMode.modeId
-            attrs.preferredRefreshRate = bestMode.refreshRate
-            window.attributes = attrs
+            if (attrs.preferredDisplayModeId != bestMode.modeId || attrs.preferredRefreshRate != bestMode.refreshRate) {
+                attrs.preferredDisplayModeId = bestMode.modeId
+                attrs.preferredRefreshRate = bestMode.refreshRate
+                window.attributes = attrs
+            }
         } catch (_: Exception) {
             // Leave system default refresh rate if device restricts mode switching.
         }

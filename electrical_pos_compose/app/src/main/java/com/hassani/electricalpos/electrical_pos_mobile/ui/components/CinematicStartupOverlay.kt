@@ -120,7 +120,6 @@ fun CinematicStartupOverlay(
     }
 
     val primaryText = if (isDark) Color(0xFFF5F8FD) else Color(0xFF0E1726)
-    val secondaryText = if (isDark) Color(0xFF9FB2CC) else Color(0xFF475569)
     val accent = semantic.accent
 
     Box(
@@ -268,14 +267,6 @@ fun CinematicStartupOverlay(
                             )
                             onDrawBehind { drawRect(lineBrush) }
                         },
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = "\u2066ElectricalPOS  •  Liquid Glass\u2069",
-                    fontFamily = CairoFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 13.sp,
-                    color = secondaryText,
                 )
             }
         }

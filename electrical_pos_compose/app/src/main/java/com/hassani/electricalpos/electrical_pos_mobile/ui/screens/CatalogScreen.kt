@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,6 +42,7 @@ import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassIconBa
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassStatusPill
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosLazyGroupedCardItem
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosPinnedGlassListPage
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.WateryCircleIconButton
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlassEmphasis
 import io.github.neoruaa.glasmio.glass.GlasmioToolbarActionStyle
@@ -108,9 +112,11 @@ fun CatalogScreen(
         }
     }
 
+    val lowStockCount by remember { derivedStateOf { state.lowStockProductsCount } }
+
     PosPinnedGlassListPage(
         title = "المنتجات والمخزون",
-        subtitle = "${filtered.size} صنف • ${state.lowStockProductsCount} تنبيه مخزون",
+        subtitle = "${filtered.size} صنف • $lowStockCount تنبيه مخزون",
         listState = listState,
         bottomPadding = bottomPadding,
         actionsStyle = GlasmioToolbarActionStyle.Separated,
@@ -304,7 +310,7 @@ fun CatalogScreen(
                                 background = statusBg,
                             )
                             if (product.quantity > 0) {
-                                GlasmioIconButton(
+                                WateryCircleIconButton(
                                     onClick = { state.addToCart(product) },
                                     size = 34.dp,
                                 ) {
@@ -339,6 +345,8 @@ private fun StockAuditSheet(
     val colors = GlasmioTheme.colors
     val semantic = LocalPosSemanticColors.current
     val scope = rememberCoroutineScope()
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     var qty by remember(product?.id) { mutableIntStateOf(product?.quantity ?: 0) }
     var saving by remember { mutableStateOf(false) }
 
@@ -423,9 +431,11 @@ private fun StockAuditSheet(
                     }
                     GlasmioButton(
                         onClick = {
+                            focusManager.clearFocus()
+                            keyboard?.hide()
                             scope.launch {
                                 saving = true
-                                val ok = state.adjustProductStock(p.id, qty)
+                                val ok = state.adjustProductStock(p.id, qty, toastDelayMs = 200L)
                                 saving = false
                                 if (ok) onDismiss()
                             }

@@ -23,6 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -369,6 +371,8 @@ fun ExchangeRateSheet(
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     var input by remember(visible, state.exchangeRate) { mutableStateOf(state.exchangeRate.toLong().toString()) }
     var saving by remember { mutableStateOf(false) }
 
@@ -403,9 +407,11 @@ fun ExchangeRateSheet(
             GlasmioButton(
                 onClick = {
                     val value = input.toDoubleOrNull() ?: 0.0
+                    focusManager.clearFocus()
+                    keyboard?.hide()
                     scope.launch {
                         saving = true
-                        val ok = state.saveExchangeRate(value)
+                        val ok = state.saveExchangeRate(value, toastDelayMs = 220L)
                         saving = false
                         if (ok) onDismiss()
                     }

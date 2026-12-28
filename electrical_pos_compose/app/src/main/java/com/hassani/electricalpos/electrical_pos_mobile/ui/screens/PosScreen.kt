@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -93,6 +94,9 @@ fun PosScreen(
     val subtotalUsd = state.cartSubtotalUsd
     val subtotalDisplay = if (isSyp) PosFormatters.syp(subtotalUsd * state.exchangeRate) else PosFormatters.usd(subtotalUsd)
     val altDisplay = if (isSyp) PosFormatters.usd(subtotalUsd) else PosFormatters.syp(subtotalUsd * state.exchangeRate)
+    val cartQtyMap by remember {
+        derivedStateOf { state.cart.associate { it.product.id to it.quantity } }
+    }
 
     val filteredProducts = remember(state.productsRevision, state.products.size, query.text) {
         val q = query.text.trim().lowercase()
@@ -318,7 +322,7 @@ fun PosScreen(
                 items = filteredProducts,
                 key = { _, p -> "pos_${p.id}" },
             ) { idx, p ->
-                val inCartQty = state.cart.firstOrNull { it.product.id == p.id }?.quantity ?: 0
+                val inCartQty = cartQtyMap[p.id] ?: 0
                 PosLazyGroupedCardItem(
                     isFirst = idx == 0,
                     isLast = idx == filteredProducts.lastIndex,

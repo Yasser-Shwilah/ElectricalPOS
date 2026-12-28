@@ -25,6 +25,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -255,7 +257,7 @@ fun LoginScreen(state: PosAppState) {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = PosFormatters.ltr("USD / SYP  •  ElectricalPOS v3.4"),
+                text = PosFormatters.ltr("USD / SYP  •  ElectricalPOS v3.5"),
                 style = semantic.tabularStyle.copy(
                     fontSize = 11.sp,
                     color = colors.tertiaryContent,
@@ -280,6 +282,8 @@ fun ServerConfigSheet(
     val colors = GlasmioTheme.colors
     val semantic = LocalPosSemanticColors.current
     val scope = rememberCoroutineScope()
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
 
     var draftUrl by remember(visible, state.settings.serverUrl) { mutableStateOf(state.settings.serverUrl) }
     var testing by remember { mutableStateOf(false) }
@@ -350,8 +354,10 @@ fun ServerConfigSheet(
 
                 GlasmioButton(
                     onClick = {
+                        focusManager.clearFocus()
+                        keyboard?.hide()
                         state.updateSettings { it.copy(serverUrl = draftUrl.trim().trimEnd('/')) }
-                        state.showToast("تم حفظ عنوان السيرفر")
+                        state.showToastAfter("تم حفظ عنوان السيرفر", 200L)
                         onDismiss()
                     },
                     modifier = Modifier.weight(1f),
