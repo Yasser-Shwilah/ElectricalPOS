@@ -38,6 +38,7 @@ import com.hassani.electricalpos.electrical_pos_mobile.theme.LocalPosSemanticCol
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassIconBadge
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassStatusPill
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosFrostedCard
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosPinnedGlassListPage
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.SummaryMetricRow
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlassEmphasis
@@ -47,7 +48,6 @@ import io.github.neoruaa.glasmio.preference.GlasmioPreferenceGroupTitle
 import io.github.neoruaa.glasmio.preference.GlasmioSwitchPreference
 import io.github.neoruaa.glasmio.scaffold.GlasmioContentUnavailableConfiguration
 import io.github.neoruaa.glasmio.scaffold.GlasmioContentUnavailableView
-import io.github.neoruaa.glasmio.scaffold.GlasmioPinnedListPage
 import io.github.neoruaa.glasmio.scaffold.rememberGlasmioHeaderScrollEdge
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec
@@ -89,12 +89,11 @@ fun MoreScreen(
     var showLogoutDialog by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
 
-    GlasmioPinnedListPage(
+    PosPinnedGlassListPage(
         title = "الإعدادات والمزيد",
         subtitle = state.currentUser?.fullName ?: "مركز الحاج حساني",
         listState = listState,
         bottomPadding = bottomPadding,
-        backgroundColor = Color.Transparent,
         actionsStyle = GlasmioToolbarActionStyle.Separated,
         verticalArrangement = Arrangement.spacedBy(18.dp),
         actions = {

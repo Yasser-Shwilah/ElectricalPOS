@@ -40,6 +40,7 @@ import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassIconBa
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassStatusPill
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosFrostedCard
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosLazyGroupedCardItem
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosPinnedGlassListPage
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.SummaryMetricRow
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlassEmphasis
@@ -47,7 +48,6 @@ import io.github.neoruaa.glasmio.glass.GlasmioToolbarActionStyle
 import io.github.neoruaa.glasmio.icons.SfIcon
 import io.github.neoruaa.glasmio.scaffold.GlasmioContentUnavailableConfiguration
 import io.github.neoruaa.glasmio.scaffold.GlasmioContentUnavailableView
-import io.github.neoruaa.glasmio.scaffold.GlasmioPinnedListPage
 import io.github.neoruaa.glasmio.scaffold.rememberGlasmioHeaderScrollEdge
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec
@@ -94,7 +94,7 @@ fun PosScreen(
     val subtotalDisplay = if (isSyp) PosFormatters.syp(subtotalUsd * state.exchangeRate) else PosFormatters.usd(subtotalUsd)
     val altDisplay = if (isSyp) PosFormatters.usd(subtotalUsd) else PosFormatters.syp(subtotalUsd * state.exchangeRate)
 
-    val filteredProducts = remember(state.products.size, state.products.hashCode(), query.text) {
+    val filteredProducts = remember(state.productsRevision, state.products.size, query.text) {
         val q = query.text.trim().lowercase()
         state.products.filter { p ->
             p.quantity > 0 && (
@@ -105,12 +105,11 @@ fun PosScreen(
         }
     }
 
-    GlasmioPinnedListPage(
+    PosPinnedGlassListPage(
         title = "نقطة البيع",
         subtitle = PosFormatters.exchangeRateLabel(state.exchangeRate),
         listState = listState,
         bottomPadding = bottomPadding,
-        backgroundColor = Color.Transparent,
         actionsStyle = GlasmioToolbarActionStyle.Separated,
         verticalArrangement = Arrangement.spacedBy(0.dp),
         actions = {

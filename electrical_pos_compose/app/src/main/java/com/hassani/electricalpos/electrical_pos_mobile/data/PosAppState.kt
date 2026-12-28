@@ -57,6 +57,8 @@ class PosAppState(
 
     var dashboard by mutableStateOf<DashboardData?>(null)
         private set
+    var productsRevision by androidx.compose.runtime.mutableIntStateOf(0)
+        private set
     val categories = mutableStateListOf<CategoryModel>()
     val products = mutableStateListOf<ProductModel>()
     val invoices = mutableStateListOf<SaleRecord>()
@@ -116,6 +118,7 @@ class PosAppState(
         categories.addAll(DemoData.categories)
         products.clear()
         products.addAll(DemoData.createProducts())
+        productsRevision++
         invoices.clear()
         invoices.addAll(DemoData.createInvoices())
         customers.clear()
@@ -198,6 +201,7 @@ class PosAppState(
             dashboard = dash
             categories.clear(); categories.addAll(cats)
             products.clear(); products.addAll(prods)
+            productsRevision++
             if (rate > 0) exchangeRate = rate
             invoices.clear(); invoices.addAll(sales)
 
@@ -296,6 +300,7 @@ class PosAppState(
                         products[pIdx] = p.copy(quantity = max(0, p.quantity - line.quantity))
                     }
                 }
+                productsRevision++
 
                 val record = SaleRecord(
                     id = invoices.size + 1,
@@ -366,6 +371,7 @@ class PosAppState(
                 val idx = products.indexOfFirst { it.id == productId }
                 if (idx >= 0) {
                     products[idx] = products[idx].copy(quantity = safeQty)
+                    productsRevision++
                     dashboard = dashboard?.copy(
                         lowStockCount = products.count { it.isLowStock },
                         outOfStockCount = products.count { it.isOutOfStock },
@@ -376,7 +382,10 @@ class PosAppState(
             } else {
                 val updated = api.adjustStock(productId, safeQty)
                 val idx = products.indexOfFirst { it.id == productId }
-                if (idx >= 0) products[idx] = updated
+                if (idx >= 0) {
+                    products[idx] = updated
+                    productsRevision++
+                }
                 showToast("تم تحديث المخزون في قاعدة البيانات")
                 true
             }

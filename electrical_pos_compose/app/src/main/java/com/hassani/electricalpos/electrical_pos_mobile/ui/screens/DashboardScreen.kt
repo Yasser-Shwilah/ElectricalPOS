@@ -37,6 +37,7 @@ import com.hassani.electricalpos.electrical_pos_mobile.ui.charts.GlassSplineChar
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassIconBadge
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassStatusPill
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosFrostedCard
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosPinnedGlassListPage
 import com.kyant.capsule.ContinuousRoundedRectangle
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlassEmphasis
@@ -45,7 +46,6 @@ import io.github.neoruaa.glasmio.glass.GlasmioToolbarActionStyle
 import io.github.neoruaa.glasmio.icons.SfIcon
 import io.github.neoruaa.glasmio.scaffold.GlasmioContentUnavailableConfiguration
 import io.github.neoruaa.glasmio.scaffold.GlasmioContentUnavailableView
-import io.github.neoruaa.glasmio.scaffold.GlasmioPinnedListPage
 import io.github.neoruaa.glasmio.scaffold.GlasmioPullToRefreshBox
 import io.github.neoruaa.glasmio.ui.GlasmioCardTitle
 import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
@@ -75,12 +75,11 @@ fun DashboardScreen(
         indicatorPadding = PaddingValues(top = 64.dp),
         modifier = modifier.fillMaxSize(),
     ) {
-        GlasmioPinnedListPage(
+        PosPinnedGlassListPage(
             title = "الحاج حساني",
             subtitle = if (state.isDemoMode) "وضع التجربة • بيانات محاكية" else "لوحة الإدارة والمؤشرات",
             listState = listState,
             bottomPadding = bottomPadding,
-            backgroundColor = Color.Transparent,
             actionsStyle = GlasmioToolbarActionStyle.Separated,
             verticalArrangement = Arrangement.spacedBy(16.dp),
             actions = {
@@ -163,7 +162,7 @@ fun DashboardScreen(
                         )
                     }
                 }
-                return@GlasmioPinnedListPage
+                return@PosPinnedGlassListPage
             }
 
             item(key = "hero") {

@@ -1,6 +1,8 @@
 package com.hassani.electricalpos.electrical_pos_mobile
 
+import android.os.Build
 import android.os.Bundle
+import android.view.Display
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -11,14 +13,18 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import com.hassani.electricalpos.electrical_pos_mobile.data.PosAppState
 import com.hassani.electricalpos.electrical_pos_mobile.theme.ElectricalPosGlasmioTheme
 import com.hassani.electricalpos.electrical_pos_mobile.theme.LiquidGlassAmbientBackdrop
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.CinematicStartupOverlay
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassFloatingToast
 import com.hassani.electricalpos.electrical_pos_mobile.ui.screens.LoginScreen
 import com.hassani.electricalpos.electrical_pos_mobile.ui.screens.MainShell
@@ -28,6 +34,7 @@ import io.github.neoruaa.glasmio.ui.GlasmioTextSelectionHost
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestHighestRefreshRate()
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
@@ -36,6 +43,7 @@ class MainActivity : ComponentActivity() {
             val scope = rememberCoroutineScope()
             val appState = remember { PosAppState(applicationContext, scope) }
             val s = appState.settings
+            var showStartup by remember { mutableStateOf(true) }
 
             SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -50,34 +58,66 @@ class MainActivity : ComponentActivity() {
                 reduceTransparency = s.reduceTransparency,
                 glassDiffusion = s.glassDiffusion,
             ) {
-                Crossfade(
-                    targetState = appState.isAuthenticated,
-                    animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-                    label = "auth_switch",
-                ) { authenticated ->
-                    if (authenticated) {
-                        // MainShell provides LocalGlassBackdrop, LocalBlurBackdrop, AND GlasmioTextSelectionHost
-                        MainShell(state = appState)
-                    } else {
-                        GlasmioBackdropHost(
-                            modifier = Modifier.fillMaxSize(),
-                            sampledContent = { LiquidGlassAmbientBackdrop() },
-                            overlayContent = {
-                                GlasmioTextSelectionHost {
-                                    Box(Modifier.fillMaxSize()) {
-                                        LoginScreen(state = appState)
-                                        GlassFloatingToast(
-                                            message = appState.toastMessage,
-                                            onDismiss = { appState.clearToast() },
-                                            modifier = Modifier.align(Alignment.TopCenter),
-                                        )
+                Box(Modifier.fillMaxSize()) {
+                    Crossfade(
+                        targetState = appState.isAuthenticated,
+                        animationSpec = tween(durationMillis = 190, easing = FastOutSlowInEasing),
+                        label = "auth_switch",
+                    ) { authenticated ->
+                        if (authenticated) {
+                            MainShell(state = appState)
+                        } else {
+                            GlasmioBackdropHost(
+                                modifier = Modifier.fillMaxSize(),
+                                sampledContent = { LiquidGlassAmbientBackdrop() },
+                                overlayContent = {
+                                    GlasmioTextSelectionHost {
+                                        Box(Modifier.fillMaxSize()) {
+                                            LoginScreen(state = appState)
+                                            GlassFloatingToast(
+                                                message = appState.toastMessage,
+                                                onDismiss = { appState.clearToast() },
+                                                modifier = Modifier.align(Alignment.TopCenter),
+                                            )
+                                        }
                                     }
-                                }
-                            },
-                        )
+                                },
+                            )
+                        }
+                    }
+
+                    if (showStartup) {
+                        CinematicStartupOverlay(onFinished = { showStartup = false })
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Requests the highest native display refresh rate (120Hz / 144Hz) matching the
+     * current resolution so ColorOS/OxygenOS/HyperOS/One UI do not throttle the app to 60Hz.
+     */
+    private fun requestHighestRefreshRate() {
+        try {
+            val activeDisplay: Display = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                display ?: return
+            } else {
+                @Suppress("DEPRECATION")
+                windowManager.defaultDisplay ?: return
+            }
+            val currentMode = activeDisplay.mode ?: return
+            val bestMode = activeDisplay.supportedModes
+                .filter { it.physicalWidth == currentMode.physicalWidth && it.physicalHeight == currentMode.physicalHeight }
+                .maxByOrNull { it.refreshRate }
+                ?: return
+
+            val attrs = window.attributes
+            attrs.preferredDisplayModeId = bestMode.modeId
+            attrs.preferredRefreshRate = bestMode.refreshRate
+            window.attributes = attrs
+        } catch (_: Exception) {
+            // Leave system default refresh rate if device restricts mode switching.
         }
     }
 }

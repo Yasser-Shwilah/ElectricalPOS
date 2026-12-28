@@ -12,42 +12,59 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hassani.electricalpos.electrical_pos_mobile.theme.LiquidGlassAmbientBackdrop
 import com.hassani.electricalpos.electrical_pos_mobile.theme.LocalPosSemanticColors
 import com.kyant.capsule.ContinuousRoundedRectangle
 import io.github.neoruaa.glasmio.core.GlasmioTheme
+import io.github.neoruaa.glasmio.core.IosTypography
 import io.github.neoruaa.glasmio.glass.GlassEmphasis
 import io.github.neoruaa.glasmio.glass.GlassSurface
+import io.github.neoruaa.glasmio.glass.GlasmioToolbarActionStyle
 import io.github.neoruaa.glasmio.icons.SfIcon
+import io.github.neoruaa.glasmio.scaffold.GlasmioPinnedPage
+import io.github.neoruaa.glasmio.scaffold.rememberGlasmioFlingBehavior
+import io.github.neoruaa.glasmio.scaffold.rememberGlasmioHeaderCollapseState
+import io.github.neoruaa.glasmio.scaffold.rememberGlasmioHeaderScrollEdgeState
 import kotlinx.coroutines.delay
 
 /**
- * Lightweight frosted card designed for scrolling content inside LazyColumn.
- * Visually mirrors Glasmio's Liquid Glass material (continuous corners, top-lit
- * specular hairline rim, subtle translucent surface) while avoiding per-frame
- * nested AGSL offscreen render-target passes during 120Hz scrolling.
+ * Watery translucent Liquid Glass card for scrolling KPIs, charts, summaries, and forms.
+ * Allows sculpted satin ribbons & ambient light behind the card to shine cleanly through
+ * with a top-lit specular crystal rim — matching Glasmio's Hero GlassSurface aesthetic
+ * while maintaining locked 120fps scrolling (zero per-card offscreen AGSL mip passes).
  */
 @Composable
 fun PosFrostedCard(
@@ -61,28 +78,27 @@ fun PosFrostedCard(
     val shape = remember(cornerRadius) { ContinuousRoundedRectangle(cornerRadius) }
 
     val fillBrush = remember(isDark, reduce) {
-        if (reduce) {
-            val solid = if (isDark) Color(0xFF1A1E26) else Color.White
-            Brush.verticalGradient(listOf(solid, solid))
-        } else if (isDark) {
-            Brush.verticalGradient(
-                listOf(Color(0xD8202631), Color(0xC8141820)),
+        when {
+            reduce && isDark -> Brush.verticalGradient(listOf(Color(0xFF1A1E26), Color(0xFF171B22)))
+            reduce -> Brush.verticalGradient(listOf(Color.White, Color(0xFFF9FBFE)))
+            isDark -> Brush.verticalGradient(
+                listOf(Color(0x7026364F), Color(0x46131C2B), Color(0x5E1B2940)),
             )
-        } else {
-            Brush.verticalGradient(
-                listOf(Color(0xF0FFFFFF), Color(0xDCF6F8FC)),
+            else -> Brush.verticalGradient(
+                listOf(Color(0x9EFFFFFF), Color(0x52EBF3FF), Color(0x7CF4F8FF)),
             )
         }
     }
 
-    val borderBrush = remember(isDark) {
-        if (isDark) {
-            Brush.verticalGradient(
-                listOf(Color(0x36FFFFFF), Color(0x10FFFFFF), Color(0x18FFFFFF)),
+    val borderBrush = remember(isDark, reduce) {
+        when {
+            reduce && isDark -> Brush.verticalGradient(listOf(Color(0x28FFFFFF), Color(0x14FFFFFF)))
+            reduce -> Brush.verticalGradient(listOf(Color(0x1A0F172A), Color(0x100F172A)))
+            isDark -> Brush.verticalGradient(
+                listOf(Color(0x58DBEAFE), Color(0x1E93C5FD), Color(0x30FFFFFF)),
             )
-        } else {
-            Brush.verticalGradient(
-                listOf(Color(0xCCFFFFFF), Color(0x1E0F172A), Color(0x140F172A)),
+            else -> Brush.verticalGradient(
+                listOf(Color(0xEEFFFFFF), Color(0x3893C5FD), Color(0x88FFFFFF)),
             )
         }
     }
@@ -91,15 +107,14 @@ fun PosFrostedCard(
         modifier = modifier
             .clip(shape)
             .background(fillBrush)
-            .border(0.75.dp, borderBrush, shape),
+            .border(0.9.dp, borderBrush, shape),
         content = content,
     )
 }
 
 /**
- * Grouped-list item card wrapper for lazy lists (itemsIndexed), keeping rounded
- * corners only on top/bottom items with hairline separators between rows so
- * hundreds of products scroll at locked 120fps.
+ * Watery translucent grouped-list item wrapper for lazy lists (itemsIndexed).
+ * Keeps rounded corners strictly on top/bottom items with hairline separators between rows.
  */
 @Composable
 fun PosLazyGroupedCardItem(
@@ -122,18 +137,20 @@ fun PosLazyGroupedCardItem(
             bottomEnd = if (isLast) r else 0.dp,
         )
     }
-    val bgColor = when {
-        reduce && isDark -> Color(0xFF1A1E26)
-        reduce -> Color.White
-        isDark -> Color(0xD2181C24)
-        else -> Color(0xEBFFFFFF)
+    val bgBrush = remember(isDark, reduce) {
+        when {
+            reduce && isDark -> Brush.verticalGradient(listOf(Color(0xFF1A1E26), Color(0xFF1A1E26)))
+            reduce -> Brush.verticalGradient(listOf(Color.White, Color.White))
+            isDark -> Brush.verticalGradient(listOf(Color(0x661E293B), Color(0x52121A26)))
+            else -> Brush.verticalGradient(listOf(Color(0x8CFFFFFF), Color(0x70F3F7FD)))
+        }
     }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(bgColor)
+            .background(bgBrush)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
         if (!isFirst) {
@@ -142,10 +159,109 @@ fun PosLazyGroupedCardItem(
                     .fillMaxWidth()
                     .padding(start = 68.dp, end = 16.dp)
                     .height(0.6.dp)
-                    .background(colors.separator.copy(alpha = if (isDark) 0.55f else 0.45f)),
+                    .background(colors.separator.copy(alpha = if (isDark) 0.50f else 0.42f)),
             )
         }
         content()
+    }
+}
+
+/**
+ * Official GlasmioPinnedPage wrapper that embeds [LiquidGlassAmbientBackdrop] directly
+ * inside the page's own background slot!
+ *
+ * WHY: Glasmio's pinned top toolbar buttons sample ONLY their own page's background + body.
+ * Passing Color.Transparent caused transparent-black (0x00000000) dark/flickering buttons
+ * in Light Mode. Embedding the sculpted satin wallpaper here guarantees crystal-clear,
+ * stable, luminous Liquid Glass toolbar circles in both Light & Dark Mode with 0 flicker!
+ */
+@Composable
+fun PosPinnedGlassListPage(
+    title: String,
+    subtitle: String? = null,
+    listState: LazyListState,
+    bottomPadding: Dp,
+    horizontalContentPadding: Dp = 16.dp,
+    modifier: Modifier = Modifier,
+    verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(10.dp),
+    actionsStyle: GlasmioToolbarActionStyle = GlasmioToolbarActionStyle.Separated,
+    actions: @Composable RowScope.() -> Unit = {},
+    content: LazyListScope.() -> Unit,
+) {
+    val colors = GlasmioTheme.colors
+    val animatedCollapseState = rememberGlasmioHeaderCollapseState(state = listState)
+    val collapseProvider = remember(animatedCollapseState) { { animatedCollapseState.value } }
+    val scrollEdgeState = rememberGlasmioHeaderScrollEdgeState(listState)
+    val scrollEdgeProvider = remember(scrollEdgeState) { { scrollEdgeState.value } }
+
+    GlasmioPinnedPage(
+        title = title,
+        scrollBarState = listState,
+        subtitle = subtitle,
+        bottomPadding = bottomPadding,
+        modifier = modifier.fillMaxSize(),
+        actions = actions,
+        actionsStyle = actionsStyle,
+        collapseProgressProvider = collapseProvider,
+        topBarBlurProgressProvider = scrollEdgeProvider,
+        background = { LiquidGlassAmbientBackdrop() },
+        showScrollBar = true,
+    ) { contentPadding ->
+        val listContentPadding = remember(contentPadding, horizontalContentPadding) {
+            object : PaddingValues by contentPadding {
+                override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = horizontalContentPadding
+                override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = horizontalContentPadding
+            }
+        }
+        key(listState) {
+            LazyColumn(
+                state = listState,
+                flingBehavior = rememberGlasmioFlingBehavior(),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = listContentPadding,
+                verticalArrangement = verticalArrangement,
+            ) {
+                item(key = "pos-large-title:$title") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                val collapse = animatedCollapseState.value.coerceIn(0f, 1f)
+                                alpha = 1f - collapse
+                                val s = 1f - 0.04f * collapse
+                                scaleX = s
+                                scaleY = s
+                            }
+                            .offset(y = (-8).dp)
+                            .padding(horizontal = 4.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = title,
+                            style = IosTypography.largeTitle.copy(
+                                fontFamily = GlasmioTheme.typography.displayLarge.fontFamily,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.content,
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        subtitle?.let {
+                            Text(
+                                text = it,
+                                style = IosTypography.subheadline.copy(
+                                    fontFamily = GlasmioTheme.typography.bodyMedium.fontFamily,
+                                    color = colors.secondaryContent,
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
+                    }
+                }
+                content()
+            }
+        }
     }
 }
 
@@ -191,13 +307,23 @@ fun GlassCategoryChip(
 ) {
     val colors = GlasmioTheme.colors
     val semantic = LocalPosSemanticColors.current
-    val bg = if (selected) semantic.accent else if (semantic.isDark) Color.White.copy(alpha = 0.09f) else Color(0x14747480)
+    val bg = when {
+        selected -> semantic.accent
+        semantic.isDark -> Color(0x52FFFFFF).copy(alpha = 0.14f)
+        else -> Color(0x88FFFFFF)
+    }
     val fg = if (selected) Color.White else colors.content
+    val borderColor = when {
+        selected -> Color.Transparent
+        semantic.isDark -> Color(0x28FFFFFF)
+        else -> Color(0x66FFFFFF)
+    }
 
     Box(
         modifier = modifier
             .clip(CircleShape)
             .background(bg)
+            .border(0.7.dp, borderColor, CircleShape)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,

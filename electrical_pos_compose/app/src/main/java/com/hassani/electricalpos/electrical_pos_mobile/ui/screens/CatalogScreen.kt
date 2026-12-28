@@ -38,13 +38,13 @@ import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassCatego
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassIconBadge
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassStatusPill
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosLazyGroupedCardItem
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosPinnedGlassListPage
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlassEmphasis
 import io.github.neoruaa.glasmio.glass.GlasmioToolbarActionStyle
 import io.github.neoruaa.glasmio.icons.SfIcon
 import io.github.neoruaa.glasmio.scaffold.GlasmioContentUnavailableConfiguration
 import io.github.neoruaa.glasmio.scaffold.GlasmioContentUnavailableView
-import io.github.neoruaa.glasmio.scaffold.GlasmioPinnedListPage
 import io.github.neoruaa.glasmio.ui.GlasmioBottomSheet
 import io.github.neoruaa.glasmio.ui.GlasmioButton
 import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
@@ -85,7 +85,7 @@ fun CatalogScreen(
         onSearchConsumed()
     }
 
-    val filtered = remember(state.products.size, state.products.hashCode(), query.text, selectedCategoryId, stockFilter, sortOrder) {
+    val filtered = remember(state.productsRevision, state.products.size, query.text, selectedCategoryId, stockFilter, sortOrder) {
         val q = query.text.trim().lowercase()
         val list = state.products.filter { p ->
             val catOk = selectedCategoryId == 0 || p.categoryId == selectedCategoryId
@@ -108,12 +108,11 @@ fun CatalogScreen(
         }
     }
 
-    GlasmioPinnedListPage(
+    PosPinnedGlassListPage(
         title = "المنتجات والمخزون",
         subtitle = "${filtered.size} صنف • ${state.lowStockProductsCount} تنبيه مخزون",
         listState = listState,
         bottomPadding = bottomPadding,
-        backgroundColor = Color.Transparent,
         actionsStyle = GlasmioToolbarActionStyle.Separated,
         verticalArrangement = Arrangement.spacedBy(0.dp),
         actions = {
