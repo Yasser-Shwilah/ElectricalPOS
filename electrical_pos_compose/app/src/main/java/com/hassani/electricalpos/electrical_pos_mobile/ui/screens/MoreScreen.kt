@@ -93,7 +93,7 @@ fun MoreScreen(
 
     PosPinnedGlassListPage(
         title = "الإعدادات والمزيد",
-        subtitle = state.currentUser?.fullName ?: "مركز الحاج حساني",
+        subtitle = state.currentUser?.fullName ?: "الحاج حساني للتجارة",
         listState = listState,
         bottomPadding = bottomPadding,
         actionsStyle = GlasmioToolbarActionStyle.Separated,
@@ -146,7 +146,7 @@ fun MoreScreen(
                     HassaniLogoEmblem(size = 58.dp, cornerRadius = 17.dp, useGlassFrame = true)
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = state.currentUser?.fullName ?: "مركز الحاج حساني",
+                            text = state.currentUser?.fullName ?: "الحاج حساني للتجارة",
                             style = GlasmioTheme.typography.titleMedium.copy(
                                 color = colors.content,
                                 fontWeight = FontWeight.Bold,

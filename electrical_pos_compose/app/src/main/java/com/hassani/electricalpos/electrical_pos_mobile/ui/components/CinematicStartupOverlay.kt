@@ -223,7 +223,7 @@ fun CinematicStartupOverlay(
             ) {
                 Image(
                     painter = painterResource(logoRes),
-                    contentDescription = "مركز الحاج حساني",
+                    contentDescription = "الحاج حساني للتجارة",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
@@ -241,7 +241,7 @@ fun CinematicStartupOverlay(
                 },
             ) {
                 Text(
-                    text = "مركز الحاج حساني",
+                    text = "الحاج حساني للتجارة",
                     fontFamily = CairoFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 26.sp,

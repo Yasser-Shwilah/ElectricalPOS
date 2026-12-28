@@ -363,7 +363,7 @@ fun HassaniLogoEmblem(
             ) {
                 Image(
                     painter = painterResource(logoRes),
-                    contentDescription = "شعار مركز الحاج حساني",
+                    contentDescription = "شعار الحاج حساني للتجارة",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -372,7 +372,7 @@ fun HassaniLogoEmblem(
     } else {
         Image(
             painter = painterResource(logoRes),
-            contentDescription = "شعار مركز الحاج حساني",
+            contentDescription = "شعار الحاج حساني للتجارة",
             contentScale = ContentScale.Fit,
             modifier = modifier.size(size),
         )

@@ -198,7 +198,7 @@ fun DashboardScreen(
                                         maxLines = 1,
                                     )
                                     Text(
-                                        text = state.currentUser?.fullName ?: "مركز الحاج حساني",
+                                        text = state.currentUser?.fullName ?: "الحاج حساني للتجارة",
                                         style = GlasmioTheme.typography.labelSmall.copy(color = colors.tertiaryContent, lineHeight = 16.sp),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,

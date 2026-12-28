@@ -123,7 +123,7 @@ fun LoginScreen(state: PosAppState) {
             Spacer(Modifier.height(20.dp))
 
             Text(
-                text = "مركز الحاج حساني",
+                text = "الحاج حساني للتجارة",
                 style = GlasmioTheme.typography.displaySmall.copy(
                     color = colors.content,
                     fontWeight = FontWeight.Bold,
@@ -257,7 +257,7 @@ fun LoginScreen(state: PosAppState) {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = PosFormatters.ltr("USD / SYP  •  ElectricalPOS v3.6"),
+                text = PosFormatters.ltr("USD / SYP  •  ElectricalPOS v3.7"),
                 style = semantic.tabularStyle.copy(
                     fontSize = 11.sp,
                     color = colors.tertiaryContent,
