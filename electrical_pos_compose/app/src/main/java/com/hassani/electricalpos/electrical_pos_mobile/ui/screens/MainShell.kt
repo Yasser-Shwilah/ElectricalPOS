@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,6 +92,18 @@ fun MainShell(state: PosAppState) {
     val visitedTabs = remember { mutableStateMapOf(AppTab.Dashboard to true) }
     if (visitedTabs[state.activeTab] != true) {
         visitedTabs[state.activeTab] = true
+    }
+    // Pre-mount & warm inactive tabs staggered right after launch so the very first tap
+    // on any bottom-bar tab glides at locked 120fps without inflating a screen mid-animation.
+    LaunchedEffect(Unit) {
+        delay(220L)
+        val preloadOrder = listOf(AppTab.Catalog, AppTab.Pos, AppTab.More)
+        for (tab in preloadOrder) {
+            if (visitedTabs[tab] != true) {
+                visitedTabs[tab] = true
+            }
+            delay(110L)
+        }
     }
 
     val navBarBottomInset = WindowInsets.navigationBars
@@ -304,6 +317,18 @@ private fun RetainedTabSlot(
 ) {
     if (!mounted) return
 
+    // Pre-draw newly mounted hidden tabs behind the opaque active tab for 2 frames so their
+    // glyphs, SF symbols, and Glasmio RenderNodes compile before the user taps them, then park
+    // offscreen with zero ongoing overdraw!
+    var warmDraw by remember { mutableStateOf(!active) }
+    LaunchedEffect(Unit) {
+        if (warmDraw) {
+            withFrameNanos { }
+            withFrameNanos { }
+            warmDraw = false
+        }
+    }
+
     // Keep the outgoing tab opaque underneath (NO offscreen alpha saveLayer!) until the
     // incoming tab finishes fading in on top at zIndex = 2f -> zero blank dip, half GPU cost.
     var keepBehind by remember { mutableStateOf(active) }
@@ -321,12 +346,17 @@ private fun RetainedTabSlot(
         animationSpec = tween(durationMillis = if (active) 115 else 1, easing = FastOutSlowInEasing),
         label = "tab_alpha",
     )
-    val isVisible = active || keepBehind
+    val isVisible = active || keepBehind || warmDraw
+    val slotZ = when {
+        active -> 2f
+        keepBehind -> 1f
+        else -> 0f
+    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .zIndex(if (active) 2f else 1f)
+            .zIndex(slotZ)
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
                 layout(placeable.width, placeable.height) {

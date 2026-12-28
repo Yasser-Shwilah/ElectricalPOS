@@ -257,7 +257,7 @@ fun LoginScreen(state: PosAppState) {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = PosFormatters.ltr("USD / SYP  •  ElectricalPOS v3.5"),
+                text = PosFormatters.ltr("USD / SYP  •  ElectricalPOS v3.6"),
                 style = semantic.tabularStyle.copy(
                     fontSize = 11.sp,
                     color = colors.tertiaryContent,

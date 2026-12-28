@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,7 +66,6 @@ fun CinematicStartupOverlay(
     val sheenProgress = remember { Animatable(-0.5f) }
     val textAlpha = remember { Animatable(0f) }
     val textLift = remember { Animatable(18f) }
-    val accentLine = remember { Animatable(0f) }
     val exitAlpha = remember { Animatable(1f) }
     val exitScale = remember { Animatable(1f) }
 
@@ -98,7 +96,7 @@ fun CinematicStartupOverlay(
             sheenProgress.animateTo(1.5f, tween(640, easing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)))
         }
 
-        // Phase 3: Brand typography & expanding sapphire hairline
+        // Phase 3: Brand typography reveal
         launch {
             delay(430)
             textAlpha.animateTo(1f, tween(420, easing = FastOutSlowInEasing))
@@ -106,10 +104,6 @@ fun CinematicStartupOverlay(
         launch {
             delay(430)
             textLift.animateTo(0f, spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow))
-        }
-        launch {
-            delay(540)
-            accentLine.animateTo(1f, tween(460, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)))
         }
 
         // Phase 4: Silky forward portal dissolve revealing live app
@@ -120,7 +114,6 @@ fun CinematicStartupOverlay(
     }
 
     val primaryText = if (isDark) Color(0xFFF5F8FD) else Color(0xFF0E1726)
-    val accent = semantic.accent
 
     Box(
         modifier = modifier
@@ -254,19 +247,6 @@ fun CinematicStartupOverlay(
                     fontSize = 26.sp,
                     lineHeight = 36.sp,
                     color = primaryText,
-                )
-                Spacer(Modifier.height(10.dp))
-                Box(
-                    modifier = Modifier
-                        .width(120.dp)
-                        .height(2.dp)
-                        .graphicsLayer { scaleX = accentLine.value }
-                        .drawWithCache {
-                            val lineBrush = Brush.horizontalGradient(
-                                listOf(Color.Transparent, accent, Color.Transparent),
-                            )
-                            onDrawBehind { drawRect(lineBrush) }
-                        },
                 )
             }
         }
