@@ -273,6 +273,7 @@ fun MainShell(state: PosAppState) {
                                     }
                                 }
                                 if (nextTab != state.activeTab) {
+                                    state.haptics.tabSwitch()
                                     navScrollState.expand()
                                     state.activeTab = nextTab
                                 }

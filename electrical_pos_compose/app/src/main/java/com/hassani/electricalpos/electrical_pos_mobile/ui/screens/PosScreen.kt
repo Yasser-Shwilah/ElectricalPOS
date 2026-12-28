@@ -188,7 +188,12 @@ fun PosScreen(
                             "SYP" to "ليرة سورية (SYP)",
                         ),
                         selected = state.invoiceCurrency,
-                        onSelected = { state.invoiceCurrency = it },
+                        onSelected = {
+                            if (it != state.invoiceCurrency) {
+                                state.haptics.tap()
+                                state.invoiceCurrency = it
+                            }
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         height = 36.dp,
                     )

@@ -335,18 +335,19 @@ fun LiquidGlassAmbientBackdrop(modifier: Modifier = Modifier) {
 }
 
 /**
- * Official Al-Hajj Hassani logo framed inside a Glasmio GlassSurface or clean badge.
- * Uses crisp frosted-white ink on dark glass and original deep-navy ink on light surfaces.
+ * Official AL-HAJ HASSNI TRADING living geometric emblem ("Apex Prism").
+ * Renders directly as native Compose vector paths with crisp Light/Dark palette
+ * adaptation, optional subtle ambient pulse, and interactive spring tap feedback.
  */
 @Composable
 fun HassaniLogoEmblem(
     size: Dp = 76.dp,
     cornerRadius: Dp = 22.dp,
     useGlassFrame: Boolean = true,
+    ambientPulse: Boolean = false,
+    onTap: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val isDark = LocalPosSemanticColors.current.isDark
-    val logoRes = if (isDark) R.drawable.brand_logo_light else R.drawable.brand_logo
     val shape = remember(cornerRadius) { ContinuousRoundedRectangle(cornerRadius) }
 
     if (useGlassFrame) {
@@ -361,20 +362,19 @@ fun HassaniLogoEmblem(
                     .padding(size * 0.16f),
                 contentAlignment = Alignment.Center,
             ) {
-                Image(
-                    painter = painterResource(logoRes),
-                    contentDescription = "شعار الحاج حساني للتجارة",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize(),
+                com.hassani.electricalpos.electrical_pos_mobile.ui.components.ApexPrismMark(
+                    size = size * 0.68f,
+                    ambientPulse = ambientPulse,
+                    onTap = onTap,
                 )
             }
         }
     } else {
-        Image(
-            painter = painterResource(logoRes),
-            contentDescription = "شعار الحاج حساني للتجارة",
-            contentScale = ContentScale.Fit,
-            modifier = modifier.size(size),
+        com.hassani.electricalpos.electrical_pos_mobile.ui.components.ApexPrismMark(
+            size = size,
+            ambientPulse = ambientPulse,
+            onTap = onTap,
+            modifier = modifier,
         )
     }
 }

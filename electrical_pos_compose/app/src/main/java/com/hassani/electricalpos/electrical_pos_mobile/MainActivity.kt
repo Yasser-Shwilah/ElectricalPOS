@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,7 +44,7 @@ class MainActivity : ComponentActivity() {
             val scope = rememberCoroutineScope()
             val appState = remember { PosAppState(applicationContext, scope) }
             val s = appState.settings
-            var showStartup by remember { mutableStateOf(true) }
+            var showStartup by rememberSaveable { mutableStateOf(true) }
 
             SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).apply {

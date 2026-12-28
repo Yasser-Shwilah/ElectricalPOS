@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.hassani.electricalpos.electrical_pos_mobile.core.PosHaptics
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -28,9 +29,10 @@ class PosAppState(
     private val scope: CoroutineScope,
 ) {
     private val prefs = PreferencesStore(context)
+    val haptics = PosHaptics(context)
     val api = PosApiClient(prefs.load().serverUrl)
 
-    var settings by mutableStateOf(prefs.load())
+    var settings by mutableStateOf(prefs.load().also { haptics.enabled = it.hapticsEnabled })
         private set
 
     var isAuthenticated by mutableStateOf(false)
@@ -85,6 +87,7 @@ class PosAppState(
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
         val next = transform(settings)
         settings = next
+        haptics.enabled = next.hapticsEnabled
         prefs.save(next)
         api.updateBaseUrl(next.serverUrl)
     }
@@ -142,12 +145,14 @@ class PosAppState(
         cart.clear()
         activeTab = AppTab.Dashboard
         errorMessage = null
+        haptics.success()
         showToast("تم الدخول إلى وضع التجربة (بيانات محاكية كاملة)")
     }
 
     suspend fun login(username: String, password: String): Boolean {
         if (username.isBlank() || password.isBlank()) {
             errorMessage = "يرجى إدخال اسم المستخدم وكلمة المرور"
+            haptics.warning()
             return false
         }
         isLoading = true
@@ -158,10 +163,12 @@ class PosAppState(
             isDemoMode = false
             isAuthenticated = true
             activeTab = AppTab.Dashboard
+            haptics.success()
             refreshAll()
             true
         } catch (e: Exception) {
             errorMessage = e.message ?: "تعذر الاتصال بالسيرفر — تحقق من العنوان والشبكة"
+            haptics.warning()
             false
         } finally {
             isLoading = false
@@ -236,6 +243,7 @@ class PosAppState(
 
     fun addToCart(product: ProductModel) {
         if (product.quantity <= 0) {
+            haptics.warning()
             showToast("المنتج غير متوفر حالياً في المخزون")
             return
         }
@@ -243,6 +251,7 @@ class PosAppState(
         if (idx >= 0) {
             val line = cart[idx]
             if (line.quantity >= product.quantity) {
+                haptics.warning()
                 showToast("وصلت للحد الأقصى المتوفر (${product.quantity})")
                 return
             }
@@ -250,6 +259,7 @@ class PosAppState(
         } else {
             cart.add(CartLine(product = product, quantity = 1, unitPriceUsd = product.salePrice))
         }
+        haptics.addItem()
         showToast("أُضيف ${product.name} إلى السلة")
     }
 
@@ -258,15 +268,18 @@ class PosAppState(
         if (idx < 0) return
         if (newQty <= 0) {
             cart.removeAt(idx)
+            haptics.tap()
             return
         }
         val line = cart[idx]
         val clamped = newQty.coerceAtMost(max(1, line.product.quantity))
         cart[idx] = line.copy(quantity = clamped)
+        haptics.stepper()
     }
 
     fun clearCart() {
         cart.clear()
+        haptics.tap()
     }
 
     suspend fun completeSale(
@@ -277,6 +290,7 @@ class PosAppState(
         if (cart.isEmpty()) return null
         val isSyp = invoiceCurrency.equals("SYP", ignoreCase = true)
         if (isSyp && exchangeRate <= 0) {
+            haptics.warning()
             showToast("يرجى ضبط سعر الصرف أولاً قبل البيع بالليرة السورية")
             return null
         }
@@ -353,6 +367,7 @@ class PosAppState(
                     )
                 }
                 cart.clear()
+                haptics.success()
                 record
             } else {
                 val record = api.createSale(
@@ -364,10 +379,12 @@ class PosAppState(
                     customerPhone = customerPhone,
                 )
                 cart.clear()
+                haptics.success()
                 refreshAll()
                 record
             }
         } catch (e: Exception) {
+            haptics.warning()
             showToast(e.message ?: "فشل حفظ الفاتورة")
             null
         } finally {
@@ -388,6 +405,7 @@ class PosAppState(
                         outOfStockCount = products.count { it.isOutOfStock },
                     )
                 }
+                haptics.success()
                 showToastAfter("تم تحديث الكمية بنجاح", toastDelayMs)
                 true
             } else {
@@ -397,10 +415,12 @@ class PosAppState(
                     products[idx] = updated
                     productsRevision++
                 }
+                haptics.success()
                 showToastAfter("تم تحديث المخزون في قاعدة البيانات", toastDelayMs)
                 true
             }
         } catch (e: Exception) {
+            haptics.warning()
             showToastAfter(e.message ?: "تعذر تحديث المخزون", toastDelayMs)
             false
         }
@@ -408,6 +428,7 @@ class PosAppState(
 
     suspend fun saveExchangeRate(newRate: Double, toastDelayMs: Long = 0L): Boolean {
         if (newRate <= 0) {
+            haptics.warning()
             showToast("سعر الصرف يجب أن يكون أكبر من صفر")
             return false
         }
@@ -417,9 +438,11 @@ class PosAppState(
             }
             exchangeRate = newRate
             dashboard = dashboard?.copy(activeExchangeRate = newRate)
+            haptics.success()
             showToastAfter("تم تحديث سعر الصرف إلى ${newRate.toLong()} ل.س", toastDelayMs)
             true
         } catch (e: Exception) {
+            haptics.warning()
             showToastAfter(e.message ?: "فشل تحديث سعر الصرف", toastDelayMs)
             false
         }
@@ -427,6 +450,7 @@ class PosAppState(
 
     suspend fun addCashEntry(type: String, amount: Double, currency: String, description: String): Boolean {
         if (amount <= 0) {
+            haptics.warning()
             showToast("المبلغ يجب أن يكون أكبر من صفر")
             return false
         }
@@ -451,9 +475,11 @@ class PosAppState(
                 val entry = api.addCashTransaction(type, amount, currency, description)
                 cashTransactions.add(0, entry)
             }
+            haptics.success()
             showToast("تم تسجيل الحركة المالية")
             true
         } catch (e: Exception) {
+            haptics.warning()
             showToast(e.message ?: "تعذر تسجيل الحركة المالية")
             false
         }

@@ -123,7 +123,11 @@ fun MoreScreen(
                 GlasmioMenuItem("تسجيل الخروج", { showLogoutDialog = true; close() }, systemName = "rectangle.portrait.and.arrow.right", destructive = true, backdrop = backdrop)
             }
             Spacer(Modifier.width(8.dp))
-            GlasmioIconButton(onClick = { state.updateSettings { it.copy(isDark = !it.isDark) } }) {
+            GlasmioIconButton(onClick = {
+                val nextDark = !state.settings.isDark
+                state.haptics.toggle(nextDark)
+                state.updateSettings { it.copy(isDark = nextDark) }
+            }) {
                 SfIcon(
                     systemName = if (semantic.isDark) "sun.max.fill" else "moon.fill",
                     contentDescription = "تبديل المظهر",
@@ -143,7 +147,13 @@ fun MoreScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    HassaniLogoEmblem(size = 58.dp, cornerRadius = 17.dp, useGlassFrame = true)
+                    HassaniLogoEmblem(
+                        size = 60.dp,
+                        cornerRadius = 18.dp,
+                        useGlassFrame = true,
+                        ambientPulse = true,
+                        onTap = { state.haptics.logoPulse() },
+                    )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = state.currentUser?.fullName ?: "الحاج حساني للتجارة",
@@ -253,17 +263,35 @@ fun MoreScreen(
                         description = "خلفية أحادية اللون عميقة مع انعكاسات زجاجية",
                         icon = { GlassIconBadge("moon.stars.fill", semantic.accent, semantic.accentSoft, sizeDp = 32) },
                         checked = state.settings.isDark,
-                        onCheckedChange = { enabled -> state.updateSettings { it.copy(isDark = enabled) } },
+                        onCheckedChange = { enabled ->
+                            state.haptics.toggle(enabled)
+                            state.updateSettings { it.copy(isDark = enabled) }
+                        },
                         rowClickable = true,
                         switchContentDescription = "المظهر الداكن",
                         showTopSeparator = false,
+                    )
+                    GlasmioSwitchPreference(
+                        title = { Text("الاهتزاز التفاعلي الذكي (Haptics)") },
+                        description = "اهتزاز متدرج عند البيع وإضافة المنتجات والتنقل",
+                        icon = { GlassIconBadge("waveform.path", semantic.success, semantic.successSoft, sizeDp = 32) },
+                        checked = state.settings.hapticsEnabled,
+                        onCheckedChange = { enabled ->
+                            state.updateSettings { it.copy(hapticsEnabled = enabled) }
+                            if (enabled) state.haptics.success()
+                        },
+                        rowClickable = true,
+                        switchContentDescription = "الاهتزاز التفاعلي",
                     )
                     GlasmioSwitchPreference(
                         title = { Text("تفعيل الانكسار الزجاجي السائل") },
                         description = "AGSL Optical Refraction على Android 13+",
                         icon = { GlassIconBadge("sparkles", semantic.accent, semantic.accentSoft, sizeDp = 32) },
                         checked = state.settings.liquidGlassEnabled,
-                        onCheckedChange = { enabled -> state.updateSettings { it.copy(liquidGlassEnabled = enabled) } },
+                        onCheckedChange = { enabled ->
+                            state.haptics.toggle(enabled)
+                            state.updateSettings { it.copy(liquidGlassEnabled = enabled) }
+                        },
                         rowClickable = true,
                         switchContentDescription = "الانكسار الزجاجي",
                     )
@@ -272,7 +300,10 @@ fun MoreScreen(
                         description = "أسطح أوضح مع تباين أعلى وتوفير للطاقة",
                         icon = { GlassIconBadge("eye.fill", semantic.warning, semantic.warningSoft, sizeDp = 32) },
                         checked = state.settings.reduceTransparency,
-                        onCheckedChange = { enabled -> state.updateSettings { it.copy(reduceTransparency = enabled) } },
+                        onCheckedChange = { enabled ->
+                            state.haptics.toggle(enabled)
+                            state.updateSettings { it.copy(reduceTransparency = enabled) }
+                        },
                         rowClickable = true,
                         switchContentDescription = "تقليل الشفافية",
                     )

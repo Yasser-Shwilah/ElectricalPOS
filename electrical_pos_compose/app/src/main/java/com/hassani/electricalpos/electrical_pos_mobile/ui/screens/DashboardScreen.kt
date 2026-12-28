@@ -138,7 +138,11 @@ fun DashboardScreen(
                 }
                 Spacer(Modifier.width(8.dp))
                 GlasmioIconButton(
-                    onClick = { state.updateSettings { it.copy(isDark = !it.isDark) } },
+                    onClick = {
+                        val nextDark = !state.settings.isDark
+                        state.haptics.toggle(nextDark)
+                        state.updateSettings { it.copy(isDark = nextDark) }
+                    },
                 ) {
                     SfIcon(
                         systemName = if (semantic.isDark) "sun.max.fill" else "moon.fill",
@@ -187,9 +191,11 @@ fun DashboardScreen(
                                 modifier = Modifier.weight(1f),
                             ) {
                                 HassaniLogoEmblem(
-                                    size = 44.dp,
-                                    cornerRadius = 13.dp,
+                                    size = 46.dp,
+                                    cornerRadius = 14.dp,
                                     useGlassFrame = false,
+                                    ambientPulse = true,
+                                    onTap = { state.haptics.logoPulse() },
                                 )
                                 Column {
                                     Text(
