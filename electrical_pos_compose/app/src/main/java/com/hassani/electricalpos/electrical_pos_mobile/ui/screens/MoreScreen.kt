@@ -22,17 +22,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hassani.electricalpos.electrical_pos_mobile.core.InvoicePrinter
 import com.hassani.electricalpos.electrical_pos_mobile.core.PosFormatters
-import com.hassani.electricalpos.electrical_pos_mobile.data.PartnerModel
+import com.hassani.electricalpos.electrical_pos_mobile.data.CashTransactionModel
 import com.hassani.electricalpos.electrical_pos_mobile.data.PosAppState
 import com.hassani.electricalpos.electrical_pos_mobile.data.SaleRecord
 import com.hassani.electricalpos.electrical_pos_mobile.theme.HassaniLogoEmblem
@@ -64,6 +66,7 @@ import io.github.neoruaa.glasmio.ui.GlasmioListRow
 import io.github.neoruaa.glasmio.ui.GlasmioMenu
 import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
 import io.github.neoruaa.glasmio.ui.GlasmioMenuSeparator
+import io.github.neoruaa.glasmio.ui.GlasmioSearchBar
 import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
 import io.github.neoruaa.glasmio.ui.GlasmioSheetCardList
 import io.github.neoruaa.glasmio.ui.GlasmioSheetTopToolbar
@@ -84,9 +87,15 @@ fun MoreScreen(
     val colors = GlasmioTheme.colors
     val semantic = LocalPosSemanticColors.current
 
+    var showPurchasesSheet by remember { mutableStateOf(false) }
+    var showCategoriesSheet by remember { mutableStateOf(false) }
+    var showMovementsSheet by remember { mutableStateOf(false) }
     var showCustomersSheet by remember { mutableStateOf(false) }
     var showSuppliersSheet by remember { mutableStateOf(false) }
     var showCashSheet by remember { mutableStateOf(false) }
+    var showReportsSheet by remember { mutableStateOf(false) }
+    var showUsersSheet by remember { mutableStateOf(false) }
+    var showBackupsSheet by remember { mutableStateOf(false) }
     var showServerSheet by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
@@ -167,12 +176,12 @@ fun MoreScreen(
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "الصلاحية: ${state.currentUser?.role ?: "User"}",
+                            text = "الصلاحية: ${if (state.isAdmin) "مدير النظام (Admin)" else "محاسب"}",
                             style = GlasmioTheme.typography.bodySmall.copy(color = colors.secondaryContent, lineHeight = 18.sp),
                         )
                         Spacer(Modifier.height(6.dp))
                         GlassStatusPill(
-                            text = if (state.isDemoMode) "وضع التجربة (Demo)" else "متصل بالسيرفر الرسمي",
+                            text = if (state.isDemoMode) "وضع التجربة (كافة الوظائف)" else "متصل بالسيرفر الرسمي",
                             tint = if (state.isDemoMode) semantic.warning else semantic.success,
                             background = if (state.isDemoMode) semantic.warningSoft else semantic.successSoft,
                             systemName = if (state.isDemoMode) "sparkles" else "checkmark.seal.fill",
@@ -220,36 +229,101 @@ fun MoreScreen(
             }
         }
 
-        item(key = "ops_group") {
+        item(key = "ops_inventory_group") {
             Column {
-                GlasmioCardTitle("العمليات والحسابات")
+                GlasmioCardTitle("العمليات والمخزون")
                 GlasmioGroupedList {
                     GlasmioListRow(
-                        title = "سجل الفواتير",
-                        subtitle = "استعراض آخر المبيعات والإيصالات",
+                        title = "سجل الفواتير والطباعة",
+                        subtitle = "استعراض، طباعة حرارية/PDF، دفعات وحذف",
                         detail = PosFormatters.intCount(state.invoices.size),
                         leading = { GlassIconBadge("doc.text.fill", semantic.accent, semantic.accentSoft, sizeDp = 34) },
                         showTopSeparator = false,
                         onClick = onOpenInvoicesSheet,
                     )
+                    if (state.isAdmin) {
+                        GlasmioListRow(
+                            title = "المشتريات والتوريد",
+                            subtitle = "فواتير الشراء وتوريد المخزون للموردين",
+                            detail = PosFormatters.intCount(state.purchases.size),
+                            leading = { GlassIconBadge("shippingbox.and.arrow.backward.fill", semantic.warning, semantic.warningSoft, sizeDp = 34) },
+                            onClick = { showPurchasesSheet = true },
+                        )
+                    }
+                    GlasmioListRow(
+                        title = "إدارة التصنيفات",
+                        subtitle = "إضافة وتعديل وحذف فئات الأجهزة",
+                        detail = PosFormatters.intCount(state.categories.size),
+                        leading = { GlassIconBadge("folder.fill", semantic.accent, semantic.accentSoft, sizeDp = 34) },
+                        onClick = { showCategoriesSheet = true },
+                    )
+                    GlasmioListRow(
+                        title = "سجل حركات المخزون",
+                        subtitle = "تتبع البيع والشراء والجرد التفصيلي",
+                        detail = PosFormatters.intCount(state.stockMovements.size),
+                        leading = { GlassIconBadge("clock.arrow.circlepath", semantic.success, semantic.successSoft, sizeDp = 34) },
+                        onClick = { showMovementsSheet = true },
+                    )
+                }
+            }
+        }
+
+        item(key = "accounts_reports_group") {
+            Column {
+                GlasmioCardTitle("الحسابات والتقارير")
+                GlasmioGroupedList {
                     GlasmioListRow(
                         title = "العملاء والذمم المدينة",
-                        detail = PosFormatters.intCount(state.customers.size),
+                        subtitle = "إضافة، تعديل، حذف، وتسديد ذمم",
+                        detail = PosFormatters.usdCompact(state.totalCustomerDebtUsd),
                         leading = { GlassIconBadge("person.2.fill", semantic.success, semantic.successSoft, sizeDp = 34) },
+                        showTopSeparator = false,
                         onClick = { showCustomersSheet = true },
                     )
                     GlasmioListRow(
                         title = "الموردون والذمم الدائنة",
-                        detail = PosFormatters.intCount(state.suppliers.size),
+                        subtitle = "إدارة الموردين وسداد المستحقات",
+                        detail = PosFormatters.usdCompact(state.totalSupplierDebtUsd),
                         leading = { GlassIconBadge("shippingbox.fill", semantic.warning, semantic.warningSoft, sizeDp = 34) },
                         onClick = { showSuppliersSheet = true },
                     )
                     GlasmioListRow(
                         title = "الصندوق والحركات المالية",
-                        subtitle = "الرصيد: ${PosFormatters.usdCompact(state.cashBalanceUsd)}",
+                        subtitle = "الرصيد: ${PosFormatters.usdCompact(state.cashBalanceUsd)} (إضافة / تعديل / حذف)",
                         leading = { GlassIconBadge("banknote.fill", semantic.accent, semantic.accentSoft, sizeDp = 34) },
                         onClick = { showCashSheet = true },
                     )
+                    GlasmioListRow(
+                        title = "التقارير المالية المفصّلة",
+                        subtitle = "اليوم / الأسبوع / الشهر / السنة + طباعة PDF",
+                        leading = { GlassIconBadge("chart.bar.xaxis", semantic.accent, semantic.accentSoft, sizeDp = 34) },
+                        onClick = { showReportsSheet = true },
+                    )
+                }
+            }
+        }
+
+        if (state.isAdmin) {
+            item(key = "admin_system_group") {
+                Column {
+                    GlasmioCardTitle("الإدارة والنظام")
+                    GlasmioGroupedList {
+                        GlasmioListRow(
+                            title = "المستخدمون والصلاحيات",
+                            subtitle = "إضافة حسابات وتغيير كلمات المرور",
+                            detail = PosFormatters.intCount(state.users.size),
+                            leading = { GlassIconBadge("person.badge.key.fill", semantic.accent, semantic.accentSoft, sizeDp = 34) },
+                            showTopSeparator = false,
+                            onClick = { showUsersSheet = true },
+                        )
+                        GlasmioListRow(
+                            title = "النسخ الاحتياطي (SQL Server)",
+                            subtitle = "إنشاء وإدارة نسخ قاعدة البيانات",
+                            detail = PosFormatters.intCount(state.backups.size),
+                            leading = { GlassIconBadge("externaldrive.fill", semantic.success, semantic.successSoft, sizeDp = 34) },
+                            onClick = { showBackupsSheet = true },
+                        )
+                    }
                 }
             }
         }
@@ -259,8 +333,8 @@ fun MoreScreen(
                 GlasmioPreferenceGroupTitle("مظهر Glasmio والزجاج السائل")
                 GlasmioGroupedList {
                     GlasmioSwitchPreference(
-                        title = { Text("المظهر الداكن (Dark Liquid Glass)") },
-                        description = "خلفية أحادية اللون عميقة مع انعكاسات زجاجية",
+                        title = { Text("المظهر الداكن (Obsidian Glass)") },
+                        description = "خلفية معمارية داكنة هادئة مع أسطح زجاجية فاخرة",
                         icon = { GlassIconBadge("moon.stars.fill", semantic.accent, semantic.accentSoft, sizeDp = 32) },
                         checked = state.settings.isDark,
                         onCheckedChange = { enabled ->
@@ -346,35 +420,16 @@ fun MoreScreen(
         }
     }
 
-    PartnersSheet(
-        visible = showCustomersSheet,
-        title = "العملاء والذمم المدينة",
-        partners = state.customers,
-        emptyText = "لا يوجد عملاء مسجّلون",
-        debtLabel = "إجمالي الذمم على العملاء",
-        onDismiss = { showCustomersSheet = false },
-    )
-
-    PartnersSheet(
-        visible = showSuppliersSheet,
-        title = "الموردون والذمم الدائنة",
-        partners = state.suppliers,
-        emptyText = "لا يوجد موردون مسجّلون",
-        debtLabel = "إجمالي المستحقات للموردين",
-        onDismiss = { showSuppliersSheet = false },
-    )
-
-    CashbookSheet(
-        visible = showCashSheet,
-        state = state,
-        onDismiss = { showCashSheet = false },
-    )
-
-    ServerConfigSheet(
-        visible = showServerSheet,
-        state = state,
-        onDismiss = { showServerSheet = false },
-    )
+    PurchasesSheet(visible = showPurchasesSheet, state = state, onDismiss = { showPurchasesSheet = false })
+    CategoriesSheet(visible = showCategoriesSheet, state = state, onDismiss = { showCategoriesSheet = false })
+    StockMovementsSheet(visible = showMovementsSheet, filterProduct = null, state = state, onDismiss = { showMovementsSheet = false })
+    PartnersManagementSheet(visible = showCustomersSheet, isCustomer = true, state = state, onDismiss = { showCustomersSheet = false })
+    PartnersManagementSheet(visible = showSuppliersSheet, isCustomer = false, state = state, onDismiss = { showSuppliersSheet = false })
+    CashbookSheet(visible = showCashSheet, state = state, onDismiss = { showCashSheet = false })
+    ReportsSheet(visible = showReportsSheet, state = state, onDismiss = { showReportsSheet = false })
+    UsersSheet(visible = showUsersSheet, state = state, onDismiss = { showUsersSheet = false })
+    BackupsSheet(visible = showBackupsSheet, state = state, onDismiss = { showBackupsSheet = false })
+    ServerConfigSheet(visible = showServerSheet, state = state, onDismiss = { showServerSheet = false })
 
     GlasmioAlertDialog(
         visible = showLogoutDialog,
@@ -465,14 +520,28 @@ fun InvoicesSheet(
     onDismiss: () -> Unit,
 ) {
     val semantic = LocalPosSemanticColors.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+
+    var searchQuery by remember(visible) { mutableStateOf(TextFieldValue()) }
+    var searchActive by remember(visible) { mutableStateOf(false) }
     var selected by remember { mutableStateOf<SaleRecord?>(null) }
+    var deleteTarget by remember { mutableStateOf<SaleRecord?>(null) }
+
+    val filtered = remember(state.invoices.size, searchQuery.text, state.invoices.toList()) {
+        val q = searchQuery.text.trim().lowercase()
+        if (q.isEmpty()) state.invoices.toList()
+        else state.invoices.filter {
+            it.invoiceNumber.lowercase().contains(q) || (it.customerName?.lowercase()?.contains(q) == true)
+        }
+    }
 
     GlasmioBottomSheet(
         visible = visible,
         onDismissRequest = onDismiss,
-        skipPartiallyExpanded = false,
-        topBar = { GlasmioSheetTopToolbar(title = "سجل الفواتير") },
+        skipPartiallyExpanded = true,
+        topBar = { GlasmioSheetTopToolbar(title = "سجل الفواتير والطباعة") },
         topBarBlurProgress = rememberGlasmioHeaderScrollEdge(listState),
     ) {
         val safePadding = LocalGlasmioSheetContentPadding.current
@@ -488,11 +557,23 @@ fun InvoicesSheet(
                 bottom = safePadding.calculateBottomPadding() + 24.dp,
             ),
         ) {
-            if (state.invoices.isEmpty()) {
+            item(key = "inv_search") {
+                GlasmioSearchBar(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    active = searchActive,
+                    onActiveChange = { searchActive = it },
+                    onClose = { searchQuery = TextFieldValue(); searchActive = false },
+                    placeholder = "ابحث برقم الفاتورة أو اسم العميل...",
+                    closeContentDescription = "إغلاق البحث",
+                )
+            }
+
+            if (filtered.isEmpty()) {
                 item(key = "inv_empty") {
                     GlasmioContentUnavailableView(
                         GlasmioContentUnavailableConfiguration.empty(
-                            text = "لا توجد فواتير بعد",
+                            text = "لا توجد فواتير مطابقة",
                             secondaryText = "ستظهر الفواتير المصدرة من نقطة البيع هنا.",
                         ),
                     )
@@ -500,7 +581,7 @@ fun InvoicesSheet(
             } else {
                 item(key = "inv_group") {
                     GlasmioGroupedList {
-                        state.invoices.forEachIndexed { idx, inv ->
+                        filtered.forEachIndexed { idx, inv ->
                             val amountText = if (inv.currency.equals("SYP", true) && inv.originalSypTotal != null) {
                                 PosFormatters.syp(inv.originalSypTotal)
                             } else {
@@ -529,91 +610,161 @@ fun InvoicesSheet(
     }
 
     selected?.let { inv ->
+        var payAmt by remember(inv.id) { mutableStateOf("") }
+        var payCurrency by remember(inv.id) { mutableStateOf("USD") }
+        var savingPay by remember { mutableStateOf(false) }
+
         val totalText = if (inv.currency.equals("SYP", true) && inv.originalSypTotal != null) {
             PosFormatters.syp(inv.originalSypTotal)
         } else {
             PosFormatters.usd(inv.totalAmount)
         }
-        val itemsSummary = if (inv.items.isNotEmpty()) {
-            "\n\nالأصناف:\n" + inv.items.joinToString("\n") { "• ${it.productName} ${PosFormatters.ltr("(×${it.quantity})")}" }
-        } else ""
-        GlasmioAlertDialog(
+
+        GlasmioBottomSheet(
             visible = true,
             onDismissRequest = { selected = null },
-            title = PosFormatters.ltr(inv.invoiceNumber),
-            message = "العميل: ${inv.customerName ?: "زبون نقدي"}\nالتاريخ: ${PosFormatters.dateTime(inv.date)}\nالعملة: ${inv.currency}\nالإجمالي: $totalText\nالربح: ${PosFormatters.usd(inv.profit)}$itemsSummary",
-            buttons = listOf(GlasmioAlertButtonSpec("إغلاق", { selected = null })),
-        )
-    }
-}
-
-@Composable
-private fun PartnersSheet(
-    visible: Boolean,
-    title: String,
-    partners: List<PartnerModel>,
-    emptyText: String,
-    debtLabel: String,
-    onDismiss: () -> Unit,
-) {
-    val semantic = LocalPosSemanticColors.current
-    val listState = rememberLazyListState()
-    val totalDebt = partners.sumOf { it.totalDebt }
-
-    GlasmioBottomSheet(
-        visible = visible,
-        onDismissRequest = onDismiss,
-        skipPartiallyExpanded = false,
-        topBar = { GlasmioSheetTopToolbar(title = title) },
-        topBarBlurProgress = rememberGlasmioHeaderScrollEdge(listState),
-    ) {
-        val safePadding = LocalGlasmioSheetContentPadding.current
-        GlasmioSheetCardList(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            state = listState,
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = safePadding.calculateTopPadding() + 10.dp,
-                bottom = safePadding.calculateBottomPadding() + 24.dp,
-            ),
+            skipPartiallyExpanded = true,
+            topBar = { GlasmioSheetTopToolbar(title = PosFormatters.ltr(inv.invoiceNumber)) },
         ) {
-            item(key = "partners_summary") {
-                PosFrostedCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
-                    Column(Modifier.padding(16.dp)) {
-                        SummaryMetricRow(
-                            label = debtLabel,
-                            value = PosFormatters.usd(totalDebt),
-                            valueColor = if (totalDebt > 0) semantic.warning else semantic.success,
-                            bold = true,
-                        )
+            val safe = LocalGlasmioSheetContentPadding.current
+            GlasmioSheetCardList(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                state = rememberLazyListState(),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = safe.calculateTopPadding() + 10.dp,
+                    bottom = safe.calculateBottomPadding() + 24.dp,
+                ),
+            ) {
+                item(key = "inv_det_sum") {
+                    PosFrostedCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            SummaryMetricRow("العميل", inv.customerName ?: "زبون نقدي")
+                            SummaryMetricRow("التاريخ", PosFormatters.dateTime(inv.date))
+                            SummaryMetricRow("العملة", inv.currency)
+                            if (inv.discount > 0) SummaryMetricRow("الخصم", PosFormatters.usd(inv.discount))
+                            SummaryMetricRow("الإجمالي", totalText, semantic.accent, bold = true)
+                            SummaryMetricRow("صافي الربح", PosFormatters.usd(inv.profit), semantic.success)
+                        }
                     }
                 }
-            }
-            if (partners.isEmpty()) {
-                item(key = "partners_empty") {
-                    GlasmioContentUnavailableView(
-                        GlasmioContentUnavailableConfiguration.empty(text = emptyText),
-                    )
-                }
-            } else {
-                item(key = "partners_list") {
-                    GlasmioGroupedList {
-                        partners.forEachIndexed { idx, p ->
-                            GlasmioListRow(
-                                title = p.name,
-                                subtitle = if (p.contactInfo.isBlank()) "بدون رقم هاتف" else PosFormatters.ltr(p.contactInfo),
-                                detail = PosFormatters.usd(p.totalDebt),
-                                showTopSeparator = idx > 0,
-                                showDisclosure = false,
-                            )
+
+                if (inv.items.isNotEmpty()) {
+                    item(key = "inv_det_items") {
+                        Column {
+                            GlasmioCardTitle("الأصناف")
+                            GlasmioGroupedList {
+                                inv.items.forEachIndexed { idx, it ->
+                                    GlasmioListRow(
+                                        title = it.productName,
+                                        subtitle = "${it.quantity} × ${PosFormatters.usd(it.unitPrice)}",
+                                        detail = PosFormatters.usd(it.totalPrice),
+                                        showTopSeparator = idx > 0,
+                                        showDisclosure = false,
+                                    )
+                                }
+                            }
                         }
+                    }
+                }
+
+                item(key = "inv_det_actions") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        GlasmioButton(
+                            onClick = {
+                                state.haptics.success()
+                                InvoicePrinter.printSaleInvoice(context, inv, state.exchangeRate)
+                            },
+                            modifier = Modifier.weight(1f),
+                            size = GlasmioButtonSize.Medium,
+                            emphasis = GlassEmphasis.Prominent,
+                        ) {
+                            SfIcon("printer.fill", null, tint = GlasmioTheme.colors.content, size = 15.dp)
+                            Spacer(Modifier.width(6.dp))
+                            Text("طباعة / PDF")
+                        }
+                        GlasmioButton(
+                            onClick = {
+                                state.haptics.tap()
+                                InvoicePrinter.shareSaleText(context, inv, state.exchangeRate)
+                            },
+                            modifier = Modifier.weight(1f),
+                            size = GlasmioButtonSize.Medium,
+                        ) {
+                            SfIcon("square.and.arrow.up", null, tint = GlasmioTheme.colors.content, size = 15.dp)
+                            Spacer(Modifier.width(6.dp))
+                            Text("مشاركة")
+                        }
+                    }
+                }
+
+                item(key = "inv_det_pay") {
+                    PosFrostedCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                "تسجيل دفعة عميل على الفاتورة",
+                                style = GlasmioTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = GlasmioTheme.colors.content),
+                            )
+                            GlasmioSegmentedControl(
+                                items = listOf("USD" to "USD", "SYP" to "SYP"),
+                                selected = payCurrency,
+                                onSelected = { payCurrency = it },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            GlasmioTextField(
+                                value = payAmt,
+                                onValueChange = { payAmt = it },
+                                placeholder = "مبلغ الدفعة",
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            )
+                            GlasmioButton(
+                                onClick = {
+                                    scope.launch {
+                                        savingPay = true
+                                        val ok = state.recordSalePayment(inv, payAmt.toDoubleOrNull() ?: 0.0, payCurrency)
+                                        savingPay = false
+                                        if (ok) payAmt = ""
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                size = GlasmioButtonSize.Medium,
+                                enabled = !savingPay,
+                            ) { Text(if (savingPay) "جارٍ التسجيل..." else "حفظ الدفعة") }
+                        }
+                    }
+                }
+
+                if (state.isAdmin) {
+                    item(key = "inv_det_del") {
+                        GlasmioButton(
+                            onClick = { deleteTarget = inv; selected = null },
+                            modifier = Modifier.fillMaxWidth(),
+                            size = GlasmioButtonSize.Medium,
+                        ) { Text("حذف الفاتورة وإرجاع المخزون", color = semantic.danger) }
                     }
                 }
             }
         }
+    }
+
+    deleteTarget?.let { inv ->
+        GlasmioAlertDialog(
+            visible = true,
+            onDismissRequest = { deleteTarget = null },
+            title = "حذف ${inv.invoiceNumber}؟",
+            message = "سيتم إرجاع الكميات إلى المخزون وحذف حركة الصندوق المرتبطة.",
+            buttons = listOf(
+                GlasmioAlertButtonSpec("إلغاء", { deleteTarget = null }, role = GlasmioAlertButtonRole.Cancel),
+                GlasmioAlertButtonSpec(
+                    label = "حذف",
+                    onClick = { scope.launch { state.deleteInvoice(inv) }; deleteTarget = null },
+                    role = GlasmioAlertButtonRole.Destructive,
+                ),
+            ),
+        )
     }
 }
 
@@ -627,10 +778,12 @@ private fun CashbookSheet(
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
-    var txType by remember(visible) { mutableStateOf("Expense") }
-    var txCurrency by remember(visible) { mutableStateOf("USD") }
-    var txAmount by remember(visible) { mutableStateOf("") }
-    var txDesc by remember(visible) { mutableStateOf("") }
+    var editingTx by remember(visible) { mutableStateOf<CashTransactionModel?>(null) }
+    var txType by remember(visible, editingTx?.id) { mutableStateOf(editingTx?.type ?: "Expense") }
+    var txCurrency by remember(visible, editingTx?.id) { mutableStateOf(editingTx?.currency ?: "USD") }
+    var txAmount by remember(visible, editingTx?.id) { mutableStateOf(editingTx?.originalAmount?.toString().orEmpty()) }
+    var txDesc by remember(visible, editingTx?.id) { mutableStateOf(editingTx?.description.orEmpty()) }
+    var deleteTarget by remember { mutableStateOf<CashTransactionModel?>(null) }
     var saving by remember { mutableStateOf(false) }
 
     GlasmioBottomSheet(
@@ -679,7 +832,7 @@ private fun CashbookSheet(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
-                            text = "تسجيل حركة جديدة",
+                            text = if (editingTx == null) "تسجيل حركة جديدة" else "تعديل الحركة المالية",
                             style = GlasmioTheme.typography.titleSmall.copy(
                                 color = GlasmioTheme.colors.content,
                                 fontWeight = FontWeight.Bold,
@@ -708,27 +861,43 @@ private fun CashbookSheet(
                             onValueChange = { txDesc = it },
                             placeholder = "البيان / الوصف",
                         )
-                        GlasmioButton(
-                            onClick = {
-                                val amt = txAmount.toDoubleOrNull() ?: 0.0
-                                scope.launch {
-                                    saving = true
-                                    val ok = state.addCashEntry(txType, amt, txCurrency, txDesc)
-                                    saving = false
-                                    if (ok) {
-                                        txAmount = ""
-                                        txDesc = ""
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (editingTx != null) {
+                                GlasmioButton(
+                                    onClick = { editingTx = null },
+                                    modifier = Modifier.weight(0.55f),
+                                    size = GlasmioButtonSize.Medium,
+                                ) { Text("إلغاء") }
+                                GlasmioButton(
+                                    onClick = {
+                                        deleteTarget = editingTx
+                                        editingTx = null
+                                    },
+                                    modifier = Modifier.weight(0.55f),
+                                    size = GlasmioButtonSize.Medium,
+                                ) { Text("حذف", color = semantic.danger) }
+                            }
+                            GlasmioButton(
+                                onClick = {
+                                    val amt = txAmount.toDoubleOrNull() ?: 0.0
+                                    scope.launch {
+                                        saving = true
+                                        val ok = state.saveCashEntry(editingTx?.id, txType, amt, txCurrency, txDesc)
+                                        saving = false
+                                        if (ok) {
+                                            editingTx = null
+                                            txAmount = ""
+                                            txDesc = ""
+                                        }
                                     }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            size = GlasmioButtonSize.Medium,
-                            emphasis = GlassEmphasis.Prominent,
-                            enabled = !saving,
-                        ) {
-                            SfIcon("plus.circle.fill", null, tint = GlasmioTheme.colors.content, size = 16.dp)
-                            Spacer(Modifier.width(6.dp))
-                            Text(if (saving) "جارٍ الحفظ..." else "حفظ الحركة المالية")
+                                },
+                                modifier = Modifier.weight(1f),
+                                size = GlasmioButtonSize.Medium,
+                                emphasis = GlassEmphasis.Prominent,
+                                enabled = !saving,
+                            ) {
+                                Text(if (saving) "جارٍ الحفظ..." else if (editingTx == null) "حفظ الحركة" else "تحديث")
+                            }
                         }
                     }
                 }
@@ -737,9 +906,9 @@ private fun CashbookSheet(
             if (state.cashTransactions.isNotEmpty()) {
                 item(key = "cash_history") {
                     Column {
-                        GlasmioCardTitle("آخر الحركات")
+                        GlasmioCardTitle("آخر الحركات (اضغط للتعديل أو الحذف)")
                         GlasmioGroupedList {
-                            state.cashTransactions.take(25).forEachIndexed { idx, tx ->
+                            state.cashTransactions.take(40).forEachIndexed { idx, tx ->
                                 val isIncome = tx.type.equals("Income", true)
                                 val sign = if (isIncome) "+" else "-"
                                 val display = if (tx.currency.equals("SYP", true)) PosFormatters.syp(tx.originalAmount) else PosFormatters.usd(tx.originalAmount)
@@ -756,7 +925,7 @@ private fun CashbookSheet(
                                         )
                                     },
                                     showTopSeparator = idx > 0,
-                                    showDisclosure = false,
+                                    onClick = { editingTx = tx },
                                 )
                             }
                         }
@@ -764,5 +933,22 @@ private fun CashbookSheet(
                 }
             }
         }
+    }
+
+    deleteTarget?.let { tx ->
+        GlasmioAlertDialog(
+            visible = true,
+            onDismissRequest = { deleteTarget = null },
+            title = "حذف الحركة المالية؟",
+            message = "هل تريد حذف «${tx.description}»؟",
+            buttons = listOf(
+                GlasmioAlertButtonSpec("إلغاء", { deleteTarget = null }, role = GlasmioAlertButtonRole.Cancel),
+                GlasmioAlertButtonSpec(
+                    label = "حذف",
+                    onClick = { scope.launch { state.deleteCashEntry(tx) }; deleteTarget = null },
+                    role = GlasmioAlertButtonRole.Destructive,
+                ),
+            ),
+        )
     }
 }

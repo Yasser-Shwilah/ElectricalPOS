@@ -62,6 +62,49 @@ data class SaleRecord(
     val items: List<SaleItemDetail> = emptyList(),
 )
 
+data class CustomerPaymentModel(
+    val id: Int,
+    val saleId: Int,
+    val originalAmount: Double,
+    val currency: String,
+    val exchangeRateAtPayment: Double,
+    val amountInUsd: Double,
+    val paymentDate: Date,
+    val paymentMethod: String,
+    val accountantName: String,
+)
+
+data class PurchaseItemModel(
+    val productId: Int,
+    val productName: String,
+    val quantity: Int,
+    val unitPrice: Double,
+    val totalPrice: Double,
+)
+
+data class PurchaseRecord(
+    val id: Int,
+    val date: Date,
+    val supplierId: Int,
+    val supplierName: String,
+    val totalAmount: Double,
+    val paidAmount: Double,
+    val debt: Double,
+    val isPaid: Boolean,
+    val itemsCount: Int,
+    val items: List<PurchaseItemModel> = emptyList(),
+)
+
+data class StockMovementModel(
+    val id: Int,
+    val productId: Int,
+    val productName: String,
+    val movementType: String, // Sale, Purchase, Adjustment, Initial, Return
+    val quantity: Int,
+    val date: Date,
+    val relatedDocument: String,
+)
+
 data class PartnerModel(
     val id: Int,
     val name: String,
@@ -77,6 +120,38 @@ data class CashTransactionModel(
     val currency: String,
     val originalAmount: Double,
     val description: String,
+)
+
+data class BackupRecord(
+    val id: Int,
+    val fileName: String,
+    val filePath: String,
+    val fileSize: Long,
+    val backupType: String,
+    val status: String,
+    val description: String,
+    val createdAt: Date,
+    val createdBy: String,
+    val errorMessage: String? = null,
+)
+
+data class ReportSummaryModel(
+    val fromDate: Date,
+    val toDate: Date,
+    val invoicesCount: Int,
+    val purchasesCount: Int,
+    val totalSales: Double,
+    val totalDiscount: Double,
+    val totalProfit: Double,
+    val totalPurchases: Double,
+    val totalExpenses: Double,
+    val totalIncome: Double,
+    val netCashFlow: Double,
+    val marginPercent: Double,
+    val totalCustomerDebt: Double,
+    val totalSupplierDebt: Double,
+    val topProducts: List<NameValuePoint>,
+    val categorySales: List<NameValuePoint>,
 )
 
 data class ChartPoint(

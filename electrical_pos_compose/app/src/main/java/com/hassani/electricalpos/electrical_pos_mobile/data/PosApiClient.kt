@@ -18,8 +18,8 @@ class PosApiClient(initialBaseUrl: String) {
     private val jsonMedia = "application/json; charset=utf-8".toMediaType()
     private val client = OkHttpClient.Builder()
         .connectTimeout(7, TimeUnit.SECONDS)
-        .readTimeout(12, TimeUnit.SECONDS)
-        .writeTimeout(12, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .writeTimeout(15, TimeUnit.SECONDS)
         .build()
 
     @Volatile
@@ -77,14 +77,7 @@ class PosApiClient(initialBaseUrl: String) {
         val obj = JSONObject(executeJson(req))
         val jwt = obj.optString("token")
         token = jwt
-        val u = obj.getJSONObject("user")
-        val user = UserModel(
-            id = u.optInt("id"),
-            username = u.optString("username"),
-            fullName = u.optString("fullName"),
-            role = u.optString("role"),
-        )
-        jwt to user
+        jwt to obj.getJSONObject("user").toUser()
     }
 
     suspend fun fetchDashboard(year: Int? = null): DashboardData = withContext(Dispatchers.IO) {
@@ -112,18 +105,102 @@ class PosApiClient(initialBaseUrl: String) {
         )
     }
 
+    // ─── Categories CRUD ──────────────────────────────────────────────────────
+
     suspend fun fetchCategories(): List<CategoryModel> = withContext(Dispatchers.IO) {
         val arr = JSONArray(executeJson(requestBuilder("/api/categories").get().build()))
-        List(arr.length()) { i ->
-            val o = arr.getJSONObject(i)
-            CategoryModel(o.optInt("id"), o.optString("name"), o.optInt("productCount"))
-        }
+        List(arr.length()) { i -> arr.getJSONObject(i).toCategory() }
     }
+
+    suspend fun createCategory(name: String): CategoryModel = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("name", name.trim())
+        JSONObject(executeJson(requestBuilder("/api/categories").post(payload.toString().toRequestBody(jsonMedia)).build())).toCategory()
+    }
+
+    suspend fun updateCategory(id: Int, name: String): CategoryModel = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("name", name.trim())
+        JSONObject(executeJson(requestBuilder("/api/categories/$id").put(payload.toString().toRequestBody(jsonMedia)).build())).toCategory()
+    }
+
+    suspend fun deleteCategory(id: Int): Unit = withContext(Dispatchers.IO) {
+        executeJson(requestBuilder("/api/categories/$id").delete().build())
+    }
+
+    // ─── Products CRUD & Stock Movements ──────────────────────────────────────
 
     suspend fun fetchProducts(): List<ProductModel> = withContext(Dispatchers.IO) {
         val arr = JSONArray(executeJson(requestBuilder("/api/products").get().build()))
         List(arr.length()) { i -> arr.getJSONObject(i).toProduct() }
     }
+
+    suspend fun createProduct(
+        name: String,
+        categoryId: Int,
+        purchasePrice: Double,
+        salePrice: Double,
+        modelNumber: String?,
+        quantity: Int,
+    ): ProductModel = withContext(Dispatchers.IO) {
+        val payload = JSONObject()
+            .put("name", name.trim())
+            .put("categoryId", categoryId)
+            .put("purchasePrice", purchasePrice)
+            .put("salePrice", salePrice)
+            .put("modelNumber", modelNumber?.trim()?.takeIf { it.isNotEmpty() })
+            .put("quantity", quantity)
+        JSONObject(executeJson(requestBuilder("/api/products").post(payload.toString().toRequestBody(jsonMedia)).build())).toProduct()
+    }
+
+    suspend fun updateProduct(
+        id: Int,
+        name: String,
+        categoryId: Int,
+        purchasePrice: Double,
+        salePrice: Double,
+        modelNumber: String?,
+        quantity: Int,
+    ): ProductModel = withContext(Dispatchers.IO) {
+        val payload = JSONObject()
+            .put("name", name.trim())
+            .put("categoryId", categoryId)
+            .put("purchasePrice", purchasePrice)
+            .put("salePrice", salePrice)
+            .put("modelNumber", modelNumber?.trim()?.takeIf { it.isNotEmpty() })
+            .put("quantity", quantity)
+        JSONObject(executeJson(requestBuilder("/api/products/$id").put(payload.toString().toRequestBody(jsonMedia)).build())).toProduct()
+    }
+
+    suspend fun deleteProduct(id: Int): Unit = withContext(Dispatchers.IO) {
+        executeJson(requestBuilder("/api/products/$id").delete().build())
+    }
+
+    suspend fun adjustStock(productId: Int, newQuantity: Int, reason: String? = null): ProductModel = withContext(Dispatchers.IO) {
+        val payload = JSONObject()
+            .put("productId", productId)
+            .put("newQuantity", newQuantity)
+            .put("reason", reason?.trim()?.takeIf { it.isNotEmpty() } ?: "جرد عبر تطبيق الأندرويد")
+        val body = executeJson(requestBuilder("/api/inventory/adjust").post(payload.toString().toRequestBody(jsonMedia)).build())
+        JSONObject(body).toProduct()
+    }
+
+    suspend fun fetchStockMovements(productId: Int? = null, take: Int = 100): List<StockMovementModel> = withContext(Dispatchers.IO) {
+        val q = if (productId != null) "/api/inventory/movements?productId=$productId&take=$take" else "/api/inventory/movements?take=$take"
+        val arr = JSONArray(executeJson(requestBuilder(q).get().build()))
+        List(arr.length()) { i ->
+            val o = arr.getJSONObject(i)
+            StockMovementModel(
+                id = o.optInt("id"),
+                productId = o.optInt("productId"),
+                productName = o.optString("productName"),
+                movementType = o.optString("movementType"),
+                quantity = o.optInt("quantity"),
+                date = PosFormatters.parseIsoDate(o.optString("date")),
+                relatedDocument = o.optString("relatedDocument"),
+            )
+        }
+    }
+
+    // ─── Exchange Rates ───────────────────────────────────────────────────────
 
     suspend fun fetchActiveExchangeRate(): Double = withContext(Dispatchers.IO) {
         val body = executeJson(requestBuilder("/api/exchange-rates/active").get().build())
@@ -137,18 +214,7 @@ class PosApiClient(initialBaseUrl: String) {
         executeJson(requestBuilder("/api/exchange-rates").post(payload.toString().toRequestBody(jsonMedia)).build())
     }
 
-    suspend fun adjustStock(productId: Int, newQuantity: Int): ProductModel = withContext(Dispatchers.IO) {
-        val payload = JSONObject()
-            .put("productId", productId)
-            .put("newQuantity", newQuantity)
-            .put("reason", "جرد عبر تطبيق الأندرويد (Glasmio)")
-        val body = executeJson(
-            requestBuilder("/api/inventory/adjust")
-                .post(payload.toString().toRequestBody(jsonMedia))
-                .build(),
-        )
-        JSONObject(body).toProduct()
-    }
+    // ─── Sales, Delete & Customer Payments ────────────────────────────────────
 
     suspend fun createSale(
         items: List<CartLine>,
@@ -161,7 +227,6 @@ class PosApiClient(initialBaseUrl: String) {
         val isSyp = currency.equals("SYP", ignoreCase = true)
         val itemsArr = JSONArray()
         items.forEach { line ->
-            // SalesController expects unitPrice in the invoice's currency!
             val unitPriceForApi = if (isSyp && rate > 0) line.unitPriceUsd * rate else line.unitPriceUsd
             itemsArr.put(
                 JSONObject()
@@ -176,22 +241,97 @@ class PosApiClient(initialBaseUrl: String) {
             .put("invoiceCurrency", currency)
             .put("customerName", customerName?.trim()?.takeIf { it.isNotEmpty() })
             .put("customerPhone", customerPhone?.trim()?.takeIf { it.isNotEmpty() })
-        val body = executeJson(
-            requestBuilder("/api/sales")
-                .post(payload.toString().toRequestBody(jsonMedia))
-                .build(),
-        )
+        val body = executeJson(requestBuilder("/api/sales").post(payload.toString().toRequestBody(jsonMedia)).build())
         JSONObject(body).toSaleRecord()
     }
 
-    suspend fun fetchSales(take: Int = 50): List<SaleRecord> = withContext(Dispatchers.IO) {
+    suspend fun fetchSales(take: Int = 60): List<SaleRecord> = withContext(Dispatchers.IO) {
         val arr = JSONArray(executeJson(requestBuilder("/api/sales?take=$take").get().build()))
         List(arr.length()) { i -> arr.getJSONObject(i).toSaleRecord() }
     }
 
+    suspend fun deleteSale(id: Int): Unit = withContext(Dispatchers.IO) {
+        executeJson(requestBuilder("/api/sales/$id").delete().build())
+    }
+
+    suspend fun recordSalePayment(saleId: Int, amount: Double, currency: String, method: String): CustomerPaymentModel = withContext(Dispatchers.IO) {
+        val payload = JSONObject()
+            .put("amount", amount)
+            .put("currency", currency)
+            .put("paymentMethod", method)
+        val o = JSONObject(executeJson(requestBuilder("/api/sales/$saleId/payments").post(payload.toString().toRequestBody(jsonMedia)).build()))
+        CustomerPaymentModel(
+            id = o.optInt("id"),
+            saleId = o.optInt("saleId"),
+            originalAmount = o.optDouble("originalAmount"),
+            currency = o.optString("paymentCurrency", currency),
+            exchangeRateAtPayment = o.optDouble("exchangeRateAtPayment"),
+            amountInUsd = o.optDouble("amountInUSD"),
+            paymentDate = PosFormatters.parseIsoDate(o.optString("paymentDate")),
+            paymentMethod = o.optString("paymentMethod", method),
+            accountantName = o.optString("accountantName"),
+        )
+    }
+
+    // ─── Purchases & Supplier Debt ────────────────────────────────────────────
+
+    suspend fun fetchPurchases(take: Int = 80): List<PurchaseRecord> = withContext(Dispatchers.IO) {
+        val arr = JSONArray(executeJson(requestBuilder("/api/purchases?take=$take").get().build()))
+        List(arr.length()) { i -> arr.getJSONObject(i).toPurchase() }
+    }
+
+    suspend fun createPurchase(
+        supplierId: Int,
+        items: List<PurchaseItemModel>,
+        paidAmount: Double,
+    ): PurchaseRecord = withContext(Dispatchers.IO) {
+        val arr = JSONArray()
+        items.forEach {
+            arr.put(JSONObject().put("productId", it.productId).put("quantity", it.quantity).put("unitPrice", it.unitPrice))
+        }
+        val payload = JSONObject()
+            .put("supplierId", supplierId)
+            .put("items", arr)
+            .put("paidAmount", paidAmount)
+        JSONObject(executeJson(requestBuilder("/api/purchases").post(payload.toString().toRequestBody(jsonMedia)).build())).toPurchase()
+    }
+
+    suspend fun payPurchaseDebt(purchaseId: Int, amount: Double, currency: String, notes: String?): PurchaseRecord = withContext(Dispatchers.IO) {
+        val payload = JSONObject()
+            .put("amount", amount)
+            .put("currency", currency)
+            .put("notes", notes?.trim()?.takeIf { it.isNotEmpty() })
+        JSONObject(executeJson(requestBuilder("/api/purchases/$purchaseId/pay").post(payload.toString().toRequestBody(jsonMedia)).build())).toPurchase()
+    }
+
+    suspend fun deletePurchase(id: Int): Unit = withContext(Dispatchers.IO) {
+        executeJson(requestBuilder("/api/purchases/$id").delete().build())
+    }
+
+    // ─── Customers & Suppliers CRUD + Debt ────────────────────────────────────
+
     suspend fun fetchCustomers(): List<PartnerModel> = withContext(Dispatchers.IO) {
         val arr = JSONArray(executeJson(requestBuilder("/api/customers").get().build()))
         List(arr.length()) { i -> arr.getJSONObject(i).toPartner() }
+    }
+
+    suspend fun createCustomer(name: String, contactInfo: String, totalDebt: Double): PartnerModel = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("name", name.trim()).put("contactInfo", contactInfo.trim()).put("totalDebt", totalDebt)
+        JSONObject(executeJson(requestBuilder("/api/customers").post(payload.toString().toRequestBody(jsonMedia)).build())).toPartner()
+    }
+
+    suspend fun updateCustomer(id: Int, name: String, contactInfo: String, totalDebt: Double): PartnerModel = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("name", name.trim()).put("contactInfo", contactInfo.trim()).put("totalDebt", totalDebt)
+        JSONObject(executeJson(requestBuilder("/api/customers/$id").put(payload.toString().toRequestBody(jsonMedia)).build())).toPartner()
+    }
+
+    suspend fun deleteCustomer(id: Int): Unit = withContext(Dispatchers.IO) {
+        executeJson(requestBuilder("/api/customers/$id").delete().build())
+    }
+
+    suspend fun payCustomerDebt(id: Int, amount: Double, currency: String, notes: String?): PartnerModel = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("amount", amount).put("currency", currency).put("notes", notes)
+        JSONObject(executeJson(requestBuilder("/api/customers/$id/pay-debt").post(payload.toString().toRequestBody(jsonMedia)).build())).toPartner()
     }
 
     suspend fun fetchSuppliers(): List<PartnerModel> = withContext(Dispatchers.IO) {
@@ -199,29 +339,136 @@ class PosApiClient(initialBaseUrl: String) {
         List(arr.length()) { i -> arr.getJSONObject(i).toPartner() }
     }
 
-    suspend fun fetchCashTransactions(take: Int = 60): List<CashTransactionModel> = withContext(Dispatchers.IO) {
+    suspend fun createSupplier(name: String, contactInfo: String, totalDebt: Double): PartnerModel = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("name", name.trim()).put("contactInfo", contactInfo.trim()).put("totalDebt", totalDebt)
+        JSONObject(executeJson(requestBuilder("/api/suppliers").post(payload.toString().toRequestBody(jsonMedia)).build())).toPartner()
+    }
+
+    suspend fun updateSupplier(id: Int, name: String, contactInfo: String, totalDebt: Double): PartnerModel = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("name", name.trim()).put("contactInfo", contactInfo.trim()).put("totalDebt", totalDebt)
+        JSONObject(executeJson(requestBuilder("/api/suppliers/$id").put(payload.toString().toRequestBody(jsonMedia)).build())).toPartner()
+    }
+
+    suspend fun deleteSupplier(id: Int): Unit = withContext(Dispatchers.IO) {
+        executeJson(requestBuilder("/api/suppliers/$id").delete().build())
+    }
+
+    suspend fun paySupplierDebt(id: Int, amount: Double, currency: String, notes: String?): PartnerModel = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("amount", amount).put("currency", currency).put("notes", notes)
+        JSONObject(executeJson(requestBuilder("/api/suppliers/$id/pay-debt").post(payload.toString().toRequestBody(jsonMedia)).build())).toPartner()
+    }
+
+    // ─── Cashbook CRUD ────────────────────────────────────────────────────────
+
+    suspend fun fetchCashTransactions(take: Int = 80): List<CashTransactionModel> = withContext(Dispatchers.IO) {
         val arr = JSONArray(executeJson(requestBuilder("/api/cash?take=$take").get().build()))
         List(arr.length()) { i -> arr.getJSONObject(i).toCashTx() }
     }
 
-    suspend fun addCashTransaction(
-        type: String,
-        amount: Double,
-        currency: String,
-        description: String,
-    ): CashTransactionModel = withContext(Dispatchers.IO) {
+    suspend fun addCashTransaction(type: String, amount: Double, currency: String, description: String): CashTransactionModel = withContext(Dispatchers.IO) {
         val payload = JSONObject()
             .put("type", type)
             .put("amount", amount)
             .put("currency", currency)
             .put("description", description.trim())
-        val body = executeJson(
-            requestBuilder("/api/cash")
-                .post(payload.toString().toRequestBody(jsonMedia))
-                .build(),
-        )
-        JSONObject(body).toCashTx()
+        JSONObject(executeJson(requestBuilder("/api/cash").post(payload.toString().toRequestBody(jsonMedia)).build())).toCashTx()
     }
+
+    suspend fun updateCashTransaction(id: Int, type: String, amount: Double, currency: String, description: String): CashTransactionModel = withContext(Dispatchers.IO) {
+        val payload = JSONObject()
+            .put("type", type)
+            .put("amount", amount)
+            .put("currency", currency)
+            .put("description", description.trim())
+        JSONObject(executeJson(requestBuilder("/api/cash/$id").put(payload.toString().toRequestBody(jsonMedia)).build())).toCashTx()
+    }
+
+    suspend fun deleteCashTransaction(id: Int): Unit = withContext(Dispatchers.IO) {
+        executeJson(requestBuilder("/api/cash/$id").delete().build())
+    }
+
+    // ─── Users CRUD ───────────────────────────────────────────────────────────
+
+    suspend fun fetchUsers(): List<UserModel> = withContext(Dispatchers.IO) {
+        val arr = JSONArray(executeJson(requestBuilder("/api/users").get().build()))
+        List(arr.length()) { i -> arr.getJSONObject(i).toUser() }
+    }
+
+    suspend fun createUser(username: String, password: String, fullName: String, role: String): UserModel = withContext(Dispatchers.IO) {
+        val payload = JSONObject()
+            .put("username", username.trim())
+            .put("password", password)
+            .put("fullName", fullName.trim())
+            .put("role", role)
+        JSONObject(executeJson(requestBuilder("/api/users").post(payload.toString().toRequestBody(jsonMedia)).build())).toUser()
+    }
+
+    suspend fun updateUser(id: Int, fullName: String, role: String): UserModel = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("fullName", fullName.trim()).put("role", role)
+        JSONObject(executeJson(requestBuilder("/api/users/$id").put(payload.toString().toRequestBody(jsonMedia)).build())).toUser()
+    }
+
+    suspend fun resetUserPassword(id: Int, newPassword: String): Unit = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("newPassword", newPassword)
+        executeJson(requestBuilder("/api/users/$id/reset-password").post(payload.toString().toRequestBody(jsonMedia)).build())
+    }
+
+    suspend fun deleteUser(id: Int): Unit = withContext(Dispatchers.IO) {
+        executeJson(requestBuilder("/api/users/$id").delete().build())
+    }
+
+    // ─── Reports & Backups ────────────────────────────────────────────────────
+
+    suspend fun fetchReportSummary(fromIso: String, toIso: String): ReportSummaryModel = withContext(Dispatchers.IO) {
+        val o = JSONObject(executeJson(requestBuilder("/api/reports/summary?from=$fromIso&to=$toIso").get().build()))
+        ReportSummaryModel(
+            fromDate = PosFormatters.parseIsoDate(o.optString("fromDate")),
+            toDate = PosFormatters.parseIsoDate(o.optString("toDate")),
+            invoicesCount = o.optInt("invoicesCount"),
+            purchasesCount = o.optInt("purchasesCount"),
+            totalSales = o.optDouble("totalSales"),
+            totalDiscount = o.optDouble("totalDiscount"),
+            totalProfit = o.optDouble("totalProfit"),
+            totalPurchases = o.optDouble("totalPurchases"),
+            totalExpenses = o.optDouble("totalExpenses"),
+            totalIncome = o.optDouble("totalOtherIncome"),
+            netCashFlow = o.optDouble("netCashFlow"),
+            marginPercent = o.optDouble("marginPercent"),
+            totalCustomerDebt = o.optDouble("totalCustomerDebt"),
+            totalSupplierDebt = o.optDouble("totalSupplierDebt"),
+            topProducts = o.optJSONArray("topSellingProducts").toProductQtyPoints(),
+            categorySales = o.optJSONArray("categorySales").toNameValuePoints(),
+        )
+    }
+
+    suspend fun fetchBackups(): List<BackupRecord> = withContext(Dispatchers.IO) {
+        val arr = JSONArray(executeJson(requestBuilder("/api/backups").get().build()))
+        List(arr.length()) { i -> arr.getJSONObject(i).toBackup() }
+    }
+
+    suspend fun createBackup(description: String): BackupRecord = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("description", description.trim())
+        JSONObject(executeJson(requestBuilder("/api/backups").post(payload.toString().toRequestBody(jsonMedia)).build())).toBackup()
+    }
+
+    suspend fun deleteBackup(id: Int): Unit = withContext(Dispatchers.IO) {
+        executeJson(requestBuilder("/api/backups/$id").delete().build())
+    }
+
+    // ─── Mappers ──────────────────────────────────────────────────────────────
+
+    private fun JSONObject.toUser(): UserModel = UserModel(
+        id = optInt("id"),
+        username = optString("username"),
+        fullName = optString("fullName"),
+        role = optString("role"),
+    )
+
+    private fun JSONObject.toCategory(): CategoryModel = CategoryModel(
+        id = optInt("id"),
+        name = optString("name"),
+        productCount = optInt("productCount"),
+    )
 
     private fun JSONObject.toProduct(): ProductModel = ProductModel(
         id = optInt("id"),
@@ -263,6 +510,32 @@ class PosApiClient(initialBaseUrl: String) {
         )
     }
 
+    private fun JSONObject.toPurchase(): PurchaseRecord {
+        val itemsArr = optJSONArray("items")
+        val items = if (itemsArr == null) emptyList() else List(itemsArr.length()) { i ->
+            val o = itemsArr.getJSONObject(i)
+            PurchaseItemModel(
+                productId = o.optInt("productId"),
+                productName = o.optString("productName"),
+                quantity = o.optInt("quantity"),
+                unitPrice = o.optDouble("unitPrice"),
+                totalPrice = o.optDouble("totalPrice"),
+            )
+        }
+        return PurchaseRecord(
+            id = optInt("id"),
+            date = PosFormatters.parseIsoDate(optString("date")),
+            supplierId = optInt("supplierId"),
+            supplierName = optString("supplierName"),
+            totalAmount = optDouble("totalAmount"),
+            paidAmount = optDouble("paidAmount"),
+            debt = optDouble("debt"),
+            isPaid = optBoolean("isPaid", false),
+            itemsCount = optInt("itemsCount", items.size),
+            items = items,
+        )
+    }
+
     private fun JSONObject.toPartner(): PartnerModel = PartnerModel(
         id = optInt("id"),
         name = optString("name"),
@@ -280,6 +553,19 @@ class PosApiClient(initialBaseUrl: String) {
         description = optString("description"),
     )
 
+    private fun JSONObject.toBackup(): BackupRecord = BackupRecord(
+        id = optInt("id"),
+        fileName = optString("fileName"),
+        filePath = optString("filePath"),
+        fileSize = optLong("fileSize"),
+        backupType = optString("backupType", "Manual"),
+        status = optString("status", "Completed"),
+        description = optString("description"),
+        createdAt = PosFormatters.parseIsoDate(optString("createdAt")),
+        createdBy = optString("createdBy"),
+        errorMessage = if (isNull("errorMessage")) null else optString("errorMessage"),
+    )
+
     private fun JSONArray?.toChartPoints(labelKey: String): List<ChartPoint> {
         if (this == null) return emptyList()
         return List(length()) { i ->
@@ -293,6 +579,14 @@ class PosApiClient(initialBaseUrl: String) {
         return List(length()) { i ->
             val o = getJSONObject(i)
             NameValuePoint(o.optString("name"), o.optDouble("value"))
+        }
+    }
+
+    private fun JSONArray?.toProductQtyPoints(): List<NameValuePoint> {
+        if (this == null) return emptyList()
+        return List(length()) { i ->
+            val o = getJSONObject(i)
+            NameValuePoint(o.optString("name"), o.optDouble("quantity"))
         }
     }
 }

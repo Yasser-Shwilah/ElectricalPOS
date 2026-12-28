@@ -3,8 +3,12 @@ namespace ElectricalPOS.Api.Dtos;
 public record LoginRequest(string Username, string Password);
 public record UserDto(int Id, string Username, string FullName, string Role);
 public record LoginResponse(string Token, DateTime ExpiresAt, UserDto User);
+public record CreateUserRequest(string Username, string Password, string FullName, string Role);
+public record UpdateUserRequest(string FullName, string Role);
+public record ResetPasswordRequest(string NewPassword);
 
 public record CategoryDto(int Id, string Name, int ProductCount);
+public record UpsertCategoryRequest(string Name);
 
 public record ProductDto(
     int Id,
@@ -17,7 +21,23 @@ public record ProductDto(
     int Quantity,
     DateTime? LastSaleDate);
 
+public record UpsertProductRequest(
+    string Name,
+    int CategoryId,
+    decimal PurchasePrice,
+    decimal SalePrice,
+    string? ModelNumber,
+    int Quantity);
+
 public record AdjustStockRequest(int ProductId, int NewQuantity, string? Reason);
+public record StockMovementDto(
+    int Id,
+    int ProductId,
+    string ProductName,
+    string MovementType,
+    int Quantity,
+    DateTime Date,
+    string RelatedDocument);
 
 public record CreateSaleItemRequest(int ProductId, int Quantity, decimal UnitPrice);
 public record CreateSaleRequest(
@@ -44,13 +64,53 @@ public record SaleSummaryDto(
     int ItemsCount,
     List<SaleItemDto> Items);
 
+public record CustomerPaymentDto(
+    int Id,
+    int SaleId,
+    decimal OriginalAmount,
+    string PaymentCurrency,
+    decimal ExchangeRateAtPayment,
+    decimal AmountInUSD,
+    DateTime PaymentDate,
+    string? PaymentMethod,
+    string? AccountantName);
+
+public record RecordCustomerPaymentRequest(
+    decimal Amount,
+    string Currency,
+    string? PaymentMethod);
+
+public record PurchaseItemDto(int ProductId, string ProductName, int Quantity, decimal UnitPrice, decimal TotalPrice);
+public record PurchaseDto(
+    int Id,
+    DateTime Date,
+    int SupplierId,
+    string SupplierName,
+    decimal TotalAmount,
+    decimal PaidAmount,
+    decimal Debt,
+    bool IsPaid,
+    int ItemsCount,
+    List<PurchaseItemDto> Items);
+
+public record CreatePurchaseItemRequest(int ProductId, int Quantity, decimal UnitPrice);
+public record CreatePurchaseRequest(
+    int SupplierId,
+    List<CreatePurchaseItemRequest> Items,
+    decimal PaidAmount);
+
+public record PayPurchaseDebtRequest(decimal Amount, string Currency, string? Notes);
+
 public record ExchangeRateDto(int Id, decimal USDToSYP, DateTime EffectiveAt, bool IsActive, string? CreatedBy);
 public record SetExchangeRateRequest(decimal Rate);
 
 public record CashTransactionDto(int Id, DateTime Date, string Type, decimal Amount, string Currency, decimal OriginalAmount, string Description);
 public record CreateCashTransactionRequest(string Type, decimal Amount, string Currency, string Description);
+public record UpdateCashTransactionRequest(string Type, decimal Amount, string Currency, string Description);
 
 public record PartnerDto(int Id, string Name, string ContactInfo, decimal TotalDebt);
+public record UpsertPartnerRequest(string Name, string ContactInfo, decimal TotalDebt);
+public record RecordDebtPaymentRequest(decimal Amount, string Currency, string? Notes);
 
 public record DayPointDto(string DayName, decimal Sales, decimal Profit);
 public record MonthPointDto(string MonthName, decimal Sales, decimal Profit);
@@ -83,3 +143,35 @@ public record DashboardDto(
     List<ProductQtyDto> TopSellingProducts,
     List<NameValueDto> TopProfitableProducts,
     List<NameValueDto> InventoryByCategory);
+
+public record ReportSummaryDto(
+    DateTime FromDate,
+    DateTime ToDate,
+    int InvoicesCount,
+    int PurchasesCount,
+    decimal TotalSales,
+    decimal TotalDiscount,
+    decimal TotalProfit,
+    decimal TotalPurchases,
+    decimal TotalExpenses,
+    decimal TotalOtherIncome,
+    decimal NetCashFlow,
+    decimal MarginPercent,
+    decimal TotalCustomerDebt,
+    decimal TotalSupplierDebt,
+    List<ProductQtyDto> TopSellingProducts,
+    List<NameValueDto> CategorySales);
+
+public record BackupDto(
+    int Id,
+    string FileName,
+    string FilePath,
+    long FileSize,
+    string BackupType,
+    string Status,
+    string? Description,
+    DateTime CreatedAt,
+    string? CreatedBy,
+    string? ErrorMessage);
+
+public record CreateBackupRequest(string? Description);

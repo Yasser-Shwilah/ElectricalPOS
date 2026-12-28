@@ -3,7 +3,9 @@ using ElectricalPOS.Api.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Net;
 using System.Security.Claims;
+using System.Text;
 
 namespace ElectricalPOS.Api.Controllers;
 
@@ -153,7 +155,7 @@ public sealed class SalesController(PosDbContext db) : ControllerBase
             Currency = sale.InvoiceCurrency,
             OriginalAmount = isSyp ? (sale.OriginalSYPTotal ?? finalUsd * activeRate) : finalUsd,
             ExchangeRateAtTransaction = activeRate > 0 ? activeRate : null,
-            Description = $"مبيعات فاتورة {invoiceNumber} (تطبيق الجوال)"
+            Description = $"مبيعات فاتورة {invoiceNumber}"
         });
 
         await db.SaveChangesAsync();
@@ -166,5 +168,154 @@ public sealed class SalesController(PosDbContext db) : ControllerBase
             saleItems.Select(i => new SaleItemDto(i.ProductId, products[i.ProductId].Name, i.Quantity, i.UnitPrice, i.TotalPrice)).ToList());
 
         return CreatedAtAction(nameof(GetSales), new { id = sale.Id }, dto);
+    }
+
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> DeleteSale(int id)
+    {
+        var sale = await db.Sales
+            .Include(s => s.SaleItems)
+            .FirstOrDefaultAsync(s => s.Id == id);
+        if (sale == null)
+            return NotFound(new { message = "الفاتورة غير موجودة" });
+
+        await using var tx = await db.Database.BeginTransactionAsync();
+
+        var productIds = sale.SaleItems.Select(i => i.ProductId).Distinct().ToList();
+        var products = await db.Products.Where(p => productIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id);
+
+        foreach (var item in sale.SaleItems)
+        {
+            if (products.TryGetValue(item.ProductId, out var prod))
+            {
+                prod.Quantity += item.Quantity;
+                db.StockMovements.Add(new StockMovementEntity
+                {
+                    ProductId = prod.Id,
+                    MovementType = "Return",
+                    Quantity = item.Quantity,
+                    Date = DateTime.Now,
+                    RelatedDocument = $"حذف {sale.InvoiceNumber}"
+                });
+            }
+        }
+
+        var cashRows = await db.CashTransactions
+            .Where(t => t.Description.Contains(sale.InvoiceNumber))
+            .ToListAsync();
+        if (cashRows.Count > 0)
+            db.CashTransactions.RemoveRange(cashRows);
+
+        db.Sales.Remove(sale);
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return NoContent();
+    }
+
+    [HttpGet("{id:int}/payments")]
+    public async Task<ActionResult<List<CustomerPaymentDto>>> GetSalePayments(int id)
+    {
+        var list = await db.CustomerPayments.AsNoTracking()
+            .Include(p => p.Accountant)
+            .Where(p => p.SaleId == id)
+            .OrderByDescending(p => p.PaymentDate)
+            .Select(p => new CustomerPaymentDto(
+                p.Id, p.SaleId, p.OriginalAmount, p.PaymentCurrency,
+                p.ExchangeRateAtPayment, p.AmountInUSD, p.PaymentDate,
+                p.PaymentMethod, p.Accountant.FullName ?? p.Accountant.Username))
+            .ToListAsync();
+        return Ok(list);
+    }
+
+    [HttpPost("{id:int}/payments")]
+    public async Task<ActionResult<CustomerPaymentDto>> AddSalePayment(int id, [FromBody] RecordCustomerPaymentRequest request)
+    {
+        if (request.Amount <= 0)
+            return BadRequest(new { message = "مبلغ الدفعة يجب أن يكون أكبر من صفر" });
+
+        var sale = await db.Sales.FirstOrDefaultAsync(s => s.Id == id);
+        if (sale == null)
+            return NotFound(new { message = "الفاتورة غير موجودة" });
+
+        var userId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var uid) ? uid : 0;
+        if (userId <= 0)
+            return Unauthorized(new { message = "تعذر تحديد المستخدم الحالي" });
+
+        var isSyp = string.Equals(request.Currency, "SYP", StringComparison.OrdinalIgnoreCase);
+        var rate = await db.ExchangeRates.AsNoTracking()
+            .Where(r => r.IsActive)
+            .OrderByDescending(r => r.EffectiveAt)
+            .Select(r => r.USDToSYP)
+            .FirstOrDefaultAsync();
+        if (rate <= 0) rate = sale.ExchangeRateAtSale ?? 1m;
+
+        var amountUsd = isSyp ? decimal.Round(request.Amount / rate, 2, MidpointRounding.AwayFromZero) : decimal.Round(request.Amount, 2);
+
+        var payment = new CustomerPaymentEntity
+        {
+            SaleId = sale.Id,
+            OriginalAmount = decimal.Round(request.Amount, 2),
+            PaymentCurrency = isSyp ? "SYP" : "USD",
+            ExchangeRateAtPayment = rate,
+            AmountInUSD = amountUsd,
+            PaymentDate = DateTime.Now,
+            AccountantId = userId,
+            PaymentMethod = string.IsNullOrWhiteSpace(request.PaymentMethod) ? "نقدي" : request.PaymentMethod.Trim()
+        };
+
+        db.CustomerPayments.Add(payment);
+        db.CashTransactions.Add(new CashTransactionEntity
+        {
+            Date = payment.PaymentDate,
+            Type = "Income",
+            Amount = amountUsd,
+            Currency = payment.PaymentCurrency,
+            OriginalAmount = payment.OriginalAmount,
+            ExchangeRateAtTransaction = rate,
+            Description = $"دفعة على فاتورة {sale.InvoiceNumber}"
+        });
+
+        await db.SaveChangesAsync();
+        var accName = User.FindFirstValue("fullName") ?? User.FindFirstValue(ClaimTypes.Name);
+        return Ok(new CustomerPaymentDto(
+            payment.Id, payment.SaleId, payment.OriginalAmount, payment.PaymentCurrency,
+            payment.ExchangeRateAtPayment, payment.AmountInUSD, payment.PaymentDate,
+            payment.PaymentMethod, accName));
+    }
+
+    [HttpGet("{id:int}/receipt-html")]
+    [Produces("text/html")]
+    public async Task<IActionResult> GetReceiptHtml(int id)
+    {
+        var sale = await db.Sales.AsNoTracking()
+            .Include(s => s.SaleItems).ThenInclude(i => i.Product)
+            .FirstOrDefaultAsync(s => s.Id == id);
+        if (sale == null)
+            return NotFound("الفاتورة غير موجودة");
+
+        var sb = new StringBuilder();
+        sb.Append("""<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><style>""");
+        sb.Append("body{font-family:sans-serif;max-width:420px;margin:0 auto;padding:18px;color:#0B1F3A}");
+        sb.Append("h2{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:12px}");
+        sb.Append("th,td{border-bottom:1px solid #ddd;padding:6px 4px;text-align:right;font-size:13px}");
+        sb.Append(".tot{font-size:16px;font-weight:700;margin-top:12px;text-align:left}");
+        sb.Append("</style></head><body>");
+        sb.Append($"<h2>الحاج حساني للتجارة</h2><div>فاتورة: {WebUtility.HtmlEncode(sale.InvoiceNumber)}</div>");
+        sb.Append($"<div>التاريخ: {sale.Date:yyyy-MM-dd HH:mm}</div>");
+        sb.Append($"<div>العميل: {WebUtility.HtmlEncode(sale.CustomerName ?? "زبون نقدي")}</div>");
+        sb.Append("<table><thead><tr><th>الصنف</th><th>الكمية</th><th>الإجمالي</th></tr></thead><tbody>");
+        foreach (var item in sale.SaleItems)
+        {
+            sb.Append($"<tr><td>{WebUtility.HtmlEncode(item.Product.Name)}</td><td>{item.Quantity}</td><td>${item.TotalPrice:F2}</td></tr>");
+        }
+        sb.Append("</tbody></table>");
+        if (sale.Discount > 0)
+            sb.Append($"<div>الخصم: ${sale.Discount:F2}</div>");
+        sb.Append($"<div class='tot'>الإجمالي: ${sale.TotalAmount:F2}</div>");
+        if (sale.OriginalSYPTotal.HasValue)
+            sb.Append($"<div class='tot'>{sale.OriginalSYPTotal:N0} ل.س</div>");
+        sb.Append("</body></html>");
+        return Content(sb.ToString(), "text/html; charset=utf-8");
     }
 }

@@ -82,9 +82,9 @@ fun posSemanticColors(isDark: Boolean): PosSemanticColors = if (isDark) {
         warningSoft = Color(0x24FBBF24),
         danger = Color(0xFFFF6B6B),
         dangerSoft = Color(0x26FF6B6B),
-        canvasTop = Color(0xFF0A0D14),
-        canvasMid = Color(0xFF101521),
-        canvasBottom = Color(0xFF090C12),
+        canvasTop = Color(0xFF07090D),
+        canvasMid = Color(0xFF0D1118),
+        canvasBottom = Color(0xFF080B10),
         chartPalette = listOf(
             Color(0xFF4EA1FF),
             Color(0xFF34D399),
@@ -101,19 +101,19 @@ fun posSemanticColors(isDark: Boolean): PosSemanticColors = if (isDark) {
 } else {
     PosSemanticColors(
         isDark = false,
-        accent = Color(0xFF0066D6),
-        accentSoft = Color(0x1A0066D6),
+        accent = Color(0xFF0B5CD6),
+        accentSoft = Color(0x160B5CD6),
         success = Color(0xFF059669),
-        successSoft = Color(0x1A059669),
+        successSoft = Color(0x16059669),
         warning = Color(0xFFD97706),
-        warningSoft = Color(0x1ED97706),
+        warningSoft = Color(0x1AD97706),
         danger = Color(0xFFDC2626),
-        dangerSoft = Color(0x1ADC2626),
-        canvasTop = Color(0xFFEEF2F8),
-        canvasMid = Color(0xFFE3EAF4),
-        canvasBottom = Color(0xFFEDF1F7),
+        dangerSoft = Color(0x16DC2626),
+        canvasTop = Color(0xFFF6F8FB),
+        canvasMid = Color(0xFFEDF1F6),
+        canvasBottom = Color(0xFFF4F6FA),
         chartPalette = listOf(
-            Color(0xFF0066D6),
+            Color(0xFF0B5CD6),
             Color(0xFF059669),
             Color(0xFF3B82F6),
             Color(0xFFD97706),
@@ -173,13 +173,13 @@ fun ElectricalPosGlasmioTheme(
             primary = semantic.accent,
             secondary = semantic.accent,
             background = semantic.canvasTop,
-            surface = if (isDark) Color(0xFF141820) else Color.White,
+            surface = if (isDark) Color(0xFF11161F) else Color.White,
         )
     }
     val glassColors = remember(isDark, semantic.accent) {
         defaultGlassColors(isDark, semantic.accent).copy(
-            groupedBackground = if (isDark) Color(0xFF0A0D14) else Color(0xFFEEF2F8),
-            elevatedBackground = if (isDark) Color(0xFF171C26) else Color.White,
+            groupedBackground = if (isDark) Color(0xFF07090D) else Color(0xFFF6F8FB),
+            elevatedBackground = if (isDark) Color(0xFF151B25) else Color.White,
         )
     }
     val typography = remember { electricalPosTypography() }
@@ -207,11 +207,10 @@ fun ElectricalPosGlasmioTheme(
 }
 
 /**
- * Sculpted satin-ribbon monochrome wallpaper inspired by Glasmio's official iOS 27 demo.
- * Provides crisp luminous contours and soft cool-slate curves so real AGSL Liquid Glass
- * surfaces (navigation bar, search button, top toolbar circles, hero card, menus, sheets)
- * display authentic optical refraction and specular edge bends.
- * Cached once per screen size via drawWithCache for locked 120fps performance.
+ * Executive architectural backdrop — "Obsidian Precision" (Dark) & "Alabaster Silk" (Light).
+ * Replaces noisy blue ribbons/glows with serene matte-graphite / pearl-alabaster depth,
+ * restrained overhead studio lighting, and ultra-fine 45° Apex Prism geometric facets
+ * so Liquid Glass surfaces refract crisp high-end structure at locked 120fps.
  */
 @Composable
 fun LiquidGlassAmbientBackdrop(modifier: Modifier = Modifier) {
@@ -224,111 +223,107 @@ fun LiquidGlassAmbientBackdrop(modifier: Modifier = Modifier) {
                 val w = size.width
                 val h = size.height
 
-                val baseBrush = Brush.linearGradient(
+                val baseBrush = Brush.verticalGradient(
                     colors = if (isDark) {
-                        listOf(Color(0xFF070A10), Color(0xFF101829), Color(0xFF0A101B))
+                        listOf(Color(0xFF080A0E), Color(0xFF0E131B), Color(0xFF090C12))
                     } else {
-                        listOf(Color(0xFFF3F6FB), Color(0xFFDDE7F5), Color(0xFFEAF0F8))
+                        listOf(Color(0xFFF7F9FC), Color(0xFFECEFF5), Color(0xFFF3F6FA))
                     },
-                    start = Offset(0f, 0f),
-                    end = Offset(w, h),
                 )
 
-                val glow1Center = Offset(w * 0.88f, h * 0.14f)
-                val glow1Radius = w * 0.85f
-                val glow1 = Brush.radialGradient(
+                // Soft overhead diffused studio wash (neutral titanium / daylight)
+                val topLightCenter = Offset(w * 0.50f, -h * 0.04f)
+                val topLightRadius = w * 1.15f
+                val topLight = Brush.radialGradient(
                     colors = if (isDark) {
-                        listOf(Color(0x663B82F6), Color(0x281D4ED8), Color.Transparent)
+                        listOf(Color(0x1EE2E8F0), Color(0x0B94A3B8), Color.Transparent)
                     } else {
-                        listOf(Color(0x7060A5FA), Color(0x2693C5FD), Color.Transparent)
+                        listOf(Color(0xE6FFFFFF), Color(0x66FFFFFF), Color.Transparent)
                     },
-                    center = glow1Center,
-                    radius = glow1Radius,
+                    center = topLightCenter,
+                    radius = topLightRadius,
                 )
 
-                val glow2Center = Offset(w * 0.14f, h * 0.56f)
-                val glow2Radius = w * 0.78f
-                val glow2 = Brush.radialGradient(
+                // Whisper-deep brand anchor (Apex Prism Deep Navy, never loud neon!)
+                val anchorCenter = Offset(w * 0.16f, h * 0.88f)
+                val anchorRadius = w * 0.92f
+                val anchorGlow = Brush.radialGradient(
                     colors = if (isDark) {
-                        listOf(Color(0x5264748B), Color(0x22334155), Color.Transparent)
+                        listOf(Color(0x22154B9E), Color(0x0E0B1F3A), Color.Transparent)
                     } else {
-                        listOf(Color(0x90FFFFFF), Color(0x30BFDBFE), Color.Transparent)
+                        listOf(Color(0x120B1F3A), Color(0x06154B9E), Color.Transparent)
                     },
-                    center = glow2Center,
-                    radius = glow2Radius,
+                    center = anchorCenter,
+                    radius = anchorRadius,
                 )
 
-                val glow3Center = Offset(w * 0.62f, h * 0.90f)
-                val glow3Radius = w * 0.72f
-                val glow3 = Brush.radialGradient(
-                    colors = if (isDark) {
-                        listOf(Color(0x552563EB), Color(0x1C1E3A5F), Color.Transparent)
-                    } else {
-                        listOf(Color(0x503B82F6), Color(0x1A60A5FA), Color.Transparent)
-                    },
-                    center = glow3Center,
-                    radius = glow3Radius,
-                )
-
-                // Sculpted curved satin ribbons (refract dramatically along Liquid Glass edges!)
-                val ribbon1 = Path().apply {
-                    moveTo(-w * 0.15f, h * 0.24f)
-                    cubicTo(w * 0.25f, h * 0.08f, w * 0.72f, h * 0.36f, w * 1.18f, h * 0.16f)
-                    lineTo(w * 1.18f, h * 0.36f)
-                    cubicTo(w * 0.70f, h * 0.54f, w * 0.22f, h * 0.24f, -w * 0.15f, h * 0.44f)
+                // Subtle architectural 45-degree prism planes (matches AL-HAJ HASSNI Apex Prism DNA)
+                val plane1 = Path().apply {
+                    moveTo(w * 0.30f, 0f)
+                    lineTo(w, 0f)
+                    lineTo(w, h * 0.42f)
+                    lineTo(w * 0.18f, h * 0.42f)
                     close()
                 }
-                val ribbon1Brush = Brush.linearGradient(
+                val plane1Brush = Brush.linearGradient(
                     colors = if (isDark) {
-                        listOf(Color(0x0AFFFFFF), Color(0x3893C5FD), Color(0x14E2E8F0), Color(0x04FFFFFF))
+                        listOf(Color(0x0BFFFFFF), Color(0x00FFFFFF))
                     } else {
-                        listOf(Color(0x15FFFFFF), Color(0x88FFFFFF), Color(0x4593C5FD), Color(0x10FFFFFF))
+                        listOf(Color(0x4DFFFFFF), Color(0x00FFFFFF))
                     },
-                    start = Offset(0f, h * 0.12f),
-                    end = Offset(w, h * 0.48f),
+                    start = Offset(w * 0.65f, 0f),
+                    end = Offset(w * 0.25f, h * 0.42f),
                 )
-                val ribbon1Edge = Path().apply {
-                    moveTo(-w * 0.15f, h * 0.24f)
-                    cubicTo(w * 0.25f, h * 0.08f, w * 0.72f, h * 0.36f, w * 1.18f, h * 0.16f)
-                }
 
-                val ribbon2 = Path().apply {
-                    moveTo(-w * 0.18f, h * 0.68f)
-                    cubicTo(w * 0.28f, h * 0.48f, w * 0.70f, h * 0.80f, w * 1.20f, h * 0.58f)
-                    lineTo(w * 1.20f, h * 0.78f)
-                    cubicTo(w * 0.72f, h * 0.96f, w * 0.26f, h * 0.64f, -w * 0.18f, h * 0.86f)
+                val plane2 = Path().apply {
+                    moveTo(0f, h * 0.56f)
+                    lineTo(w * 0.78f, h * 0.32f)
+                    lineTo(w * 0.92f, h * 1.0f)
+                    lineTo(0f, h * 1.0f)
                     close()
                 }
-                val ribbon2Brush = Brush.linearGradient(
+                val plane2Brush = Brush.linearGradient(
                     colors = if (isDark) {
-                        listOf(Color(0x08FFFFFF), Color(0x2ECBD5E1), Color(0x2C60A5FA), Color(0x06FFFFFF))
+                        listOf(Color(0x07CBD5E1), Color(0x00000000))
                     } else {
-                        listOf(Color(0x10FFFFFF), Color(0x78FFFFFF), Color(0x4060A5FA), Color(0x10FFFFFF))
+                        listOf(Color(0x36FFFFFF), Color(0x00DCE4F0))
                     },
-                    start = Offset(0f, h * 0.55f),
-                    end = Offset(w, h * 0.90f),
+                    start = Offset(0f, h * 0.50f),
+                    end = Offset(w * 0.85f, h * 0.92f),
                 )
-                val ribbon2Edge = Path().apply {
-                    moveTo(-w * 0.18f, h * 0.68f)
-                    cubicTo(w * 0.28f, h * 0.48f, w * 0.70f, h * 0.80f, w * 1.20f, h * 0.58f)
-                }
 
-                val edgeColor = if (isDark) Color(0x48DBEAFE) else Color(0xB8FFFFFF)
-                val edgeStroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
-                val softEdgeColor = if (isDark) Color(0x2493C5FD) else Color(0x663B82F6)
-                val softEdgeStroke = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
+                // Crisp architectural hairline guides (very delicate, high-precision feel)
+                val line1 = Path().apply {
+                    moveTo(-w * 0.08f, h * 0.38f)
+                    lineTo(w * 0.52f, -h * 0.02f)
+                }
+                val line2 = Path().apply {
+                    moveTo(w * 0.32f, h * 1.02f)
+                    lineTo(w * 1.08f, h * 0.54f)
+                }
+                val hairlineColor = if (isDark) Color(0x14E2E8F0) else Color(0x140B1F3A)
+                val hairlineStroke = Stroke(width = 0.8.dp.toPx(), cap = StrokeCap.Round)
+
+                // Edge sheen vignette for deep monitor-grade framing
+                val vignette = Brush.radialGradient(
+                    colors = if (isDark) {
+                        listOf(Color.Transparent, Color(0x48000000))
+                    } else {
+                        listOf(Color.Transparent, Color(0x0C0B1F3A))
+                    },
+                    center = Offset(w * 0.5f, h * 0.45f),
+                    radius = maxOf(w, h) * 0.80f,
+                )
 
                 onDrawBehind {
                     drawRect(baseBrush)
-                    drawCircle(glow1, radius = glow1Radius, center = glow1Center)
-                    drawCircle(glow2, radius = glow2Radius, center = glow2Center)
-                    drawCircle(glow3, radius = glow3Radius, center = glow3Center)
-                    drawPath(ribbon1, ribbon1Brush)
-                    drawPath(ribbon1Edge, softEdgeColor, style = softEdgeStroke)
-                    drawPath(ribbon1Edge, edgeColor, style = edgeStroke)
-                    drawPath(ribbon2, ribbon2Brush)
-                    drawPath(ribbon2Edge, softEdgeColor, style = softEdgeStroke)
-                    drawPath(ribbon2Edge, edgeColor, style = edgeStroke)
+                    drawPath(plane1, plane1Brush)
+                    drawPath(plane2, plane2Brush)
+                    drawCircle(topLight, radius = topLightRadius, center = topLightCenter)
+                    drawCircle(anchorGlow, radius = anchorRadius, center = anchorCenter)
+                    drawPath(line1, hairlineColor, style = hairlineStroke)
+                    drawPath(line2, hairlineColor, style = hairlineStroke)
+                    drawRect(vignette)
                 }
             },
     )

@@ -83,6 +83,11 @@ fun CatalogScreen(
     var sortOrder by remember { mutableIntStateOf(0) } // 0=Default, 1=Price desc, 2=Qty asc, 3=Name
     var menuExpanded by remember { mutableStateOf(false) }
     var auditProduct by remember { mutableStateOf<ProductModel?>(null) }
+    var showProductForm by remember { mutableStateOf(false) }
+    var editingProduct by remember { mutableStateOf<ProductModel?>(null) }
+    var showCategoriesSheet by remember { mutableStateOf(false) }
+    var showMovementsSheet by remember { mutableStateOf(false) }
+    var movementsFilterProduct by remember { mutableStateOf<ProductModel?>(null) }
 
     if (initialSearchActive && !searchActive) {
         searchActive = true
@@ -122,11 +127,25 @@ fun CatalogScreen(
         actionsStyle = GlasmioToolbarActionStyle.Separated,
         verticalArrangement = Arrangement.spacedBy(0.dp),
         actions = {
+            if (state.isAdmin) {
+                GlasmioIconButton(onClick = {
+                    editingProduct = null
+                    showProductForm = true
+                }) {
+                    SfIcon(
+                        systemName = "plus",
+                        contentDescription = "إضافة منتج جديد",
+                        tint = colors.content,
+                        size = 18.dp,
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+            }
             GlasmioMenu(
                 expanded = menuExpanded,
                 onExpandedChange = { menuExpanded = it },
-                itemCount = 6,
-                separatorCount = 1,
+                itemCount = 8,
+                separatorCount = 2,
                 reserveCheckmarkSpace = true,
                 anchor = { open ->
                     GlasmioIconButton(onClick = open) {
@@ -146,6 +165,9 @@ fun CatalogScreen(
                 GlasmioMenuItem("ترتيب: الأعلى سعراً", { sortOrder = 1; close() }, checked = sortOrder == 1, systemName = "arrow.up.circle", backdrop = backdrop)
                 GlasmioMenuItem("ترتيب: الأقل كمية", { sortOrder = 2; close() }, checked = sortOrder == 2, systemName = "arrow.down.circle", backdrop = backdrop)
                 GlasmioMenuItem("ترتيب: الاسم", { sortOrder = 3; close() }, checked = sortOrder == 3, systemName = "textformat", backdrop = backdrop)
+                GlasmioMenuSeparator()
+                GlasmioMenuItem("إدارة التصنيفات", { showCategoriesSheet = true; close() }, systemName = "folder.fill", backdrop = backdrop)
+                GlasmioMenuItem("سجل حركات المخزون", { movementsFilterProduct = null; showMovementsSheet = true; close() }, systemName = "clock.arrow.circlepath", backdrop = backdrop)
             }
         },
         modifier = modifier.fillMaxSize(),
@@ -333,6 +355,36 @@ fun CatalogScreen(
         product = auditProduct,
         state = state,
         onDismiss = { auditProduct = null },
+        onEditProduct = { p ->
+            editingProduct = p
+            auditProduct = null
+            showProductForm = true
+        },
+        onShowMovements = { p ->
+            movementsFilterProduct = p
+            auditProduct = null
+            showMovementsSheet = true
+        },
+    )
+
+    ProductFormSheet(
+        visible = showProductForm,
+        editingProduct = editingProduct,
+        state = state,
+        onDismiss = { showProductForm = false },
+    )
+
+    CategoriesSheet(
+        visible = showCategoriesSheet,
+        state = state,
+        onDismiss = { showCategoriesSheet = false },
+    )
+
+    StockMovementsSheet(
+        visible = showMovementsSheet,
+        filterProduct = movementsFilterProduct,
+        state = state,
+        onDismiss = { showMovementsSheet = false },
     )
 }
 
@@ -341,6 +393,8 @@ private fun StockAuditSheet(
     product: ProductModel?,
     state: PosAppState,
     onDismiss: () -> Unit,
+    onEditProduct: (ProductModel) -> Unit,
+    onShowMovements: (ProductModel) -> Unit,
 ) {
     val colors = GlasmioTheme.colors
     val semantic = LocalPosSemanticColors.current
@@ -349,12 +403,13 @@ private fun StockAuditSheet(
     val focusManager = LocalFocusManager.current
     var qty by remember(product?.id) { mutableIntStateOf(product?.quantity ?: 0) }
     var saving by remember { mutableStateOf(false) }
+    var deleteConfirm by remember { mutableStateOf(false) }
 
     GlasmioBottomSheet(
         visible = product != null,
         onDismissRequest = onDismiss,
         fitContent = true,
-        topBar = { GlasmioSheetTopToolbar(title = "جرد وتعديل الكمية") },
+        topBar = { GlasmioSheetTopToolbar(title = "تفاصيل المنتج والجرد") },
     ) {
         val safePadding = LocalGlasmioSheetContentPadding.current
         product?.let { p ->
@@ -367,7 +422,7 @@ private fun StockAuditSheet(
                         top = safePadding.calculateTopPadding() + 10.dp,
                         bottom = safePadding.calculateBottomPadding() + 16.dp,
                     ),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Column {
                     Text(
@@ -380,7 +435,7 @@ private fun StockAuditSheet(
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "${p.categoryName} • ${PosFormatters.usd(p.salePrice)} • ${PosFormatters.syp(p.salePrice * state.exchangeRate)}",
+                        text = "${p.categoryName} • شراء ${PosFormatters.usd(p.purchasePrice)} • بيع ${PosFormatters.usd(p.salePrice)}",
                         style = semantic.tabularStyle.copy(fontSize = 12.5.sp, color = colors.secondaryContent, lineHeight = 19.sp),
                     )
                 }
@@ -448,7 +503,52 @@ private fun StockAuditSheet(
                         Text(if (saving) "جارٍ الحفظ..." else "حفظ الجرد")
                     }
                 }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    GlasmioButton(
+                        onClick = { onShowMovements(p) },
+                        modifier = Modifier.weight(1f),
+                        size = GlasmioButtonSize.Small,
+                    ) { Text("حركات الصنف") }
+                    if (state.isAdmin) {
+                        GlasmioButton(
+                            onClick = { onEditProduct(p) },
+                            modifier = Modifier.weight(1f),
+                            size = GlasmioButtonSize.Small,
+                        ) { Text("تعديل المنتج") }
+                        GlasmioButton(
+                            onClick = { deleteConfirm = true },
+                            modifier = Modifier.weight(0.7f),
+                            size = GlasmioButtonSize.Small,
+                        ) { Text("حذف", color = semantic.danger) }
+                    }
+                }
             }
         }
+    }
+
+    if (deleteConfirm && product != null) {
+        io.github.neoruaa.glasmio.ui.GlasmioAlertDialog(
+            visible = true,
+            onDismissRequest = { deleteConfirm = false },
+            title = "حذف المنتج؟",
+            message = "هل تريد حذف «${product.name}» من الكتالوج؟",
+            buttons = listOf(
+                io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec("إلغاء", { deleteConfirm = false }, role = io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole.Cancel),
+                io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec(
+                    label = "حذف",
+                    onClick = {
+                        deleteConfirm = false
+                        scope.launch {
+                            if (state.deleteProduct(product)) onDismiss()
+                        }
+                    },
+                    role = io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole.Destructive,
+                ),
+            ),
+        )
     }
 }

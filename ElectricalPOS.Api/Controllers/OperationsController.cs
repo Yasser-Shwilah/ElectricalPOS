@@ -11,6 +11,14 @@ namespace ElectricalPOS.Api.Controllers;
 [Authorize(Roles = "Admin")]
 public sealed class OperationsController(PosDbContext db) : ControllerBase
 {
+    private async Task<decimal> GetActiveRateAsync() => await db.ExchangeRates.AsNoTracking()
+        .Where(r => r.IsActive)
+        .OrderByDescending(r => r.EffectiveAt)
+        .Select(r => r.USDToSYP)
+        .FirstOrDefaultAsync();
+
+    // ─── Customers CRUD & Debt Payments ───────────────────────────────────────
+
     [HttpGet("customers")]
     public async Task<ActionResult<List<PartnerDto>>> GetCustomers()
     {
@@ -21,6 +29,91 @@ public sealed class OperationsController(PosDbContext db) : ControllerBase
             .ToListAsync();
         return Ok(items);
     }
+
+    [HttpPost("customers")]
+    public async Task<ActionResult<PartnerDto>> CreateCustomer([FromBody] UpsertPartnerRequest request)
+    {
+        var name = request.Name?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(name))
+            return BadRequest(new { message = "اسم العميل مطلوب" });
+
+        var entity = new CustomerEntity
+        {
+            Name = name,
+            ContactInfo = request.ContactInfo?.Trim() ?? string.Empty,
+            TotalDebt = Math.Max(0, decimal.Round(request.TotalDebt, 2))
+        };
+        db.Customers.Add(entity);
+        await db.SaveChangesAsync();
+        return Ok(new PartnerDto(entity.Id, entity.Name, entity.ContactInfo, entity.TotalDebt));
+    }
+
+    [HttpPut("customers/{id:int}")]
+    public async Task<ActionResult<PartnerDto>> UpdateCustomer(int id, [FromBody] UpsertPartnerRequest request)
+    {
+        var entity = await db.Customers.FirstOrDefaultAsync(c => c.Id == id);
+        if (entity == null)
+            return NotFound(new { message = "العميل غير موجود" });
+
+        var name = request.Name?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(name))
+            return BadRequest(new { message = "اسم العميل مطلوب" });
+
+        entity.Name = name;
+        entity.ContactInfo = request.ContactInfo?.Trim() ?? string.Empty;
+        entity.TotalDebt = Math.Max(0, decimal.Round(request.TotalDebt, 2));
+        await db.SaveChangesAsync();
+        return Ok(new PartnerDto(entity.Id, entity.Name, entity.ContactInfo, entity.TotalDebt));
+    }
+
+    [HttpDelete("customers/{id:int}")]
+    public async Task<IActionResult> DeleteCustomer(int id)
+    {
+        var entity = await db.Customers.FirstOrDefaultAsync(c => c.Id == id);
+        if (entity == null)
+            return NotFound(new { message = "العميل غير موجود" });
+
+        db.Customers.Remove(entity);
+        await db.SaveChangesAsync();
+        return NoContent();
+    }
+
+    [HttpPost("customers/{id:int}/pay-debt")]
+    public async Task<ActionResult<PartnerDto>> PayCustomerDebt(int id, [FromBody] RecordDebtPaymentRequest request)
+    {
+        if (request.Amount <= 0)
+            return BadRequest(new { message = "مبلغ الدفعة يجب أن يكون أكبر من صفر" });
+
+        var entity = await db.Customers.FirstOrDefaultAsync(c => c.Id == id);
+        if (entity == null)
+            return NotFound(new { message = "العميل غير موجود" });
+
+        var isSyp = string.Equals(request.Currency, "SYP", StringComparison.OrdinalIgnoreCase);
+        var rate = await GetActiveRateAsync();
+        if (isSyp && rate <= 0)
+            return BadRequest(new { message = "يجب تحديد سعر الصرف أولاً للدفع بالليرة السورية" });
+
+        var amountUsd = isSyp ? decimal.Round(request.Amount / rate, 2, MidpointRounding.AwayFromZero) : decimal.Round(request.Amount, 2);
+        entity.TotalDebt = Math.Max(0, entity.TotalDebt - amountUsd);
+
+        db.CashTransactions.Add(new CashTransactionEntity
+        {
+            Date = DateTime.Now,
+            Type = "Income",
+            Amount = amountUsd,
+            Currency = isSyp ? "SYP" : "USD",
+            OriginalAmount = request.Amount,
+            ExchangeRateAtTransaction = rate > 0 ? rate : null,
+            Description = string.IsNullOrWhiteSpace(request.Notes)
+                ? $"تسديد ذمة من العميل: {entity.Name}"
+                : $"دفعة عميل ({entity.Name}): {request.Notes.Trim()}"
+        });
+
+        await db.SaveChangesAsync();
+        return Ok(new PartnerDto(entity.Id, entity.Name, entity.ContactInfo, entity.TotalDebt));
+    }
+
+    // ─── Suppliers CRUD & Debt Payments ───────────────────────────────────────
 
     [HttpGet("suppliers")]
     public async Task<ActionResult<List<PartnerDto>>> GetSuppliers()
@@ -33,10 +126,99 @@ public sealed class OperationsController(PosDbContext db) : ControllerBase
         return Ok(items);
     }
 
+    [HttpPost("suppliers")]
+    public async Task<ActionResult<PartnerDto>> CreateSupplier([FromBody] UpsertPartnerRequest request)
+    {
+        var name = request.Name?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(name))
+            return BadRequest(new { message = "اسم المورد مطلوب" });
+
+        var entity = new SupplierEntity
+        {
+            Name = name,
+            ContactInfo = request.ContactInfo?.Trim() ?? string.Empty,
+            TotalDebt = Math.Max(0, decimal.Round(request.TotalDebt, 2))
+        };
+        db.Suppliers.Add(entity);
+        await db.SaveChangesAsync();
+        return Ok(new PartnerDto(entity.Id, entity.Name, entity.ContactInfo, entity.TotalDebt));
+    }
+
+    [HttpPut("suppliers/{id:int}")]
+    public async Task<ActionResult<PartnerDto>> UpdateSupplier(int id, [FromBody] UpsertPartnerRequest request)
+    {
+        var entity = await db.Suppliers.FirstOrDefaultAsync(s => s.Id == id);
+        if (entity == null)
+            return NotFound(new { message = "المورد غير موجود" });
+
+        var name = request.Name?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(name))
+            return BadRequest(new { message = "اسم المورد مطلوب" });
+
+        entity.Name = name;
+        entity.ContactInfo = request.ContactInfo?.Trim() ?? string.Empty;
+        entity.TotalDebt = Math.Max(0, decimal.Round(request.TotalDebt, 2));
+        await db.SaveChangesAsync();
+        return Ok(new PartnerDto(entity.Id, entity.Name, entity.ContactInfo, entity.TotalDebt));
+    }
+
+    [HttpDelete("suppliers/{id:int}")]
+    public async Task<IActionResult> DeleteSupplier(int id)
+    {
+        var entity = await db.Suppliers.FirstOrDefaultAsync(s => s.Id == id);
+        if (entity == null)
+            return NotFound(new { message = "المورد غير موجود" });
+
+        var hasPurchases = await db.Purchases.AnyAsync(p => p.SupplierId == id);
+        if (hasPurchases)
+            return BadRequest(new { message = "لا يمكن حذف المورد لأنه مرتبط بفواتير شراء" });
+
+        db.Suppliers.Remove(entity);
+        await db.SaveChangesAsync();
+        return NoContent();
+    }
+
+    [HttpPost("suppliers/{id:int}/pay-debt")]
+    public async Task<ActionResult<PartnerDto>> PaySupplierDebt(int id, [FromBody] RecordDebtPaymentRequest request)
+    {
+        if (request.Amount <= 0)
+            return BadRequest(new { message = "مبلغ الدفعة يجب أن يكون أكبر من صفر" });
+
+        var entity = await db.Suppliers.FirstOrDefaultAsync(s => s.Id == id);
+        if (entity == null)
+            return NotFound(new { message = "المورد غير موجود" });
+
+        var isSyp = string.Equals(request.Currency, "SYP", StringComparison.OrdinalIgnoreCase);
+        var rate = await GetActiveRateAsync();
+        if (isSyp && rate <= 0)
+            return BadRequest(new { message = "يجب تحديد سعر الصرف أولاً للدفع بالليرة السورية" });
+
+        var amountUsd = isSyp ? decimal.Round(request.Amount / rate, 2, MidpointRounding.AwayFromZero) : decimal.Round(request.Amount, 2);
+        entity.TotalDebt = Math.Max(0, entity.TotalDebt - amountUsd);
+
+        db.CashTransactions.Add(new CashTransactionEntity
+        {
+            Date = DateTime.Now,
+            Type = "Expense",
+            Amount = amountUsd,
+            Currency = isSyp ? "SYP" : "USD",
+            OriginalAmount = request.Amount,
+            ExchangeRateAtTransaction = rate > 0 ? rate : null,
+            Description = string.IsNullOrWhiteSpace(request.Notes)
+                ? $"سداد ذمة للمورد: {entity.Name}"
+                : $"دفعة مورد ({entity.Name}): {request.Notes.Trim()}"
+        });
+
+        await db.SaveChangesAsync();
+        return Ok(new PartnerDto(entity.Id, entity.Name, entity.ContactInfo, entity.TotalDebt));
+    }
+
+    // ─── Cashbook CRUD ────────────────────────────────────────────────────────
+
     [HttpGet("cash")]
     public async Task<ActionResult<List<CashTransactionDto>>> GetCashTransactions([FromQuery] int take = 60)
     {
-        var count = Math.Clamp(take, 1, 200);
+        var count = Math.Clamp(take, 1, 250);
         var items = await db.CashTransactions.AsNoTracking()
             .OrderByDescending(t => t.Date)
             .Take(count)
@@ -53,11 +235,7 @@ public sealed class OperationsController(PosDbContext db) : ControllerBase
 
         var type = request.Type.Equals("Expense", StringComparison.OrdinalIgnoreCase) ? "Expense" : "Income";
         var isSyp = string.Equals(request.Currency, "SYP", StringComparison.OrdinalIgnoreCase);
-        var activeRate = await db.ExchangeRates.AsNoTracking()
-            .Where(r => r.IsActive)
-            .OrderByDescending(r => r.EffectiveAt)
-            .Select(r => r.USDToSYP)
-            .FirstOrDefaultAsync();
+        var activeRate = await GetActiveRateAsync();
 
         var amountUsd = isSyp && activeRate > 0
             ? decimal.Round(request.Amount / activeRate, 2, MidpointRounding.AwayFromZero)
@@ -78,5 +256,44 @@ public sealed class OperationsController(PosDbContext db) : ControllerBase
         await db.SaveChangesAsync();
 
         return Ok(new CashTransactionDto(entity.Id, entity.Date, entity.Type, entity.Amount, entity.Currency, entity.OriginalAmount, entity.Description));
+    }
+
+    [HttpPut("cash/{id:int}")]
+    public async Task<ActionResult<CashTransactionDto>> UpdateCashTransaction(int id, [FromBody] UpdateCashTransactionRequest request)
+    {
+        if (request.Amount <= 0)
+            return BadRequest(new { message = "المبلغ يجب أن يكون أكبر من صفر" });
+
+        var entity = await db.CashTransactions.FirstOrDefaultAsync(t => t.Id == id);
+        if (entity == null)
+            return NotFound(new { message = "الحركة المالية غير موجودة" });
+
+        var type = request.Type.Equals("Expense", StringComparison.OrdinalIgnoreCase) ? "Expense" : "Income";
+        var isSyp = string.Equals(request.Currency, "SYP", StringComparison.OrdinalIgnoreCase);
+        var rate = entity.ExchangeRateAtTransaction ?? await GetActiveRateAsync();
+        if (isSyp && rate <= 0)
+            return BadRequest(new { message = "يجب تحديد سعر الصرف للتحويل من الليرة السورية" });
+
+        entity.Type = type;
+        entity.Currency = isSyp ? "SYP" : "USD";
+        entity.OriginalAmount = decimal.Round(request.Amount, 2);
+        entity.Amount = isSyp ? decimal.Round(request.Amount / rate, 2, MidpointRounding.AwayFromZero) : decimal.Round(request.Amount, 2);
+        entity.ExchangeRateAtTransaction = rate > 0 ? rate : null;
+        entity.Description = request.Description?.Trim() ?? string.Empty;
+
+        await db.SaveChangesAsync();
+        return Ok(new CashTransactionDto(entity.Id, entity.Date, entity.Type, entity.Amount, entity.Currency, entity.OriginalAmount, entity.Description));
+    }
+
+    [HttpDelete("cash/{id:int}")]
+    public async Task<IActionResult> DeleteCashTransaction(int id)
+    {
+        var entity = await db.CashTransactions.FirstOrDefaultAsync(t => t.Id == id);
+        if (entity == null)
+            return NotFound(new { message = "الحركة المالية غير موجودة" });
+
+        db.CashTransactions.Remove(entity);
+        await db.SaveChangesAsync();
+        return NoContent();
     }
 }

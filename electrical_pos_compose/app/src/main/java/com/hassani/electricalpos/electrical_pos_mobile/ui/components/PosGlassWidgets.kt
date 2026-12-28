@@ -91,26 +91,26 @@ fun PosFrostedCard(
 
     val fillBrush = remember(isDark, reduce) {
         when {
-            reduce && isDark -> Brush.verticalGradient(listOf(Color(0xFF1A1E26), Color(0xFF171B22)))
-            reduce -> Brush.verticalGradient(listOf(Color.White, Color(0xFFF9FBFE)))
+            reduce && isDark -> Brush.verticalGradient(listOf(Color(0xFF171C24), Color(0xFF141920)))
+            reduce -> Brush.verticalGradient(listOf(Color.White, Color(0xFFFAFBFD)))
             isDark -> Brush.verticalGradient(
-                listOf(Color(0x7026364F), Color(0x46131C2B), Color(0x5E1B2940)),
+                listOf(Color(0xBA1A202B), Color(0xA3121720)),
             )
             else -> Brush.verticalGradient(
-                listOf(Color(0x9EFFFFFF), Color(0x52EBF3FF), Color(0x7CF4F8FF)),
+                listOf(Color(0xE8FFFFFF), Color(0xCEF7F9FC)),
             )
         }
     }
 
     val borderBrush = remember(isDark, reduce) {
         when {
-            reduce && isDark -> Brush.verticalGradient(listOf(Color(0x28FFFFFF), Color(0x14FFFFFF)))
-            reduce -> Brush.verticalGradient(listOf(Color(0x1A0F172A), Color(0x100F172A)))
+            reduce && isDark -> Brush.verticalGradient(listOf(Color(0x22FFFFFF), Color(0x0EFFFFFF)))
+            reduce -> Brush.verticalGradient(listOf(Color(0x180B1F3A), Color(0x0E0B1F3A)))
             isDark -> Brush.verticalGradient(
-                listOf(Color(0x58DBEAFE), Color(0x1E93C5FD), Color(0x30FFFFFF)),
+                listOf(Color(0x2AFFFFFF), Color(0x0EFFFFFF), Color(0x14FFFFFF)),
             )
             else -> Brush.verticalGradient(
-                listOf(Color(0xEEFFFFFF), Color(0x3893C5FD), Color(0x88FFFFFF)),
+                listOf(Color(0xFFFFFFFF), Color(0x140B1F3A), Color(0x220B1F3A)),
             )
         }
     }
@@ -119,13 +119,13 @@ fun PosFrostedCard(
         modifier = modifier
             .clip(shape)
             .background(fillBrush)
-            .border(0.9.dp, borderBrush, shape),
+            .border(0.75.dp, borderBrush, shape),
         content = content,
     )
 }
 
 /**
- * Watery translucent grouped-list item wrapper for lazy lists (itemsIndexed).
+ * Refined translucent grouped-list item wrapper for lazy lists (itemsIndexed).
  * Keeps rounded corners strictly on top/bottom items with hairline separators between rows.
  */
 @Composable
@@ -156,10 +156,10 @@ fun PosLazyGroupedCardItem(
     }
     val bgBrush = remember(isDark, reduce) {
         when {
-            reduce && isDark -> Brush.verticalGradient(listOf(Color(0xFF1A1E26), Color(0xFF1A1E26)))
+            reduce && isDark -> Brush.verticalGradient(listOf(Color(0xFF171C24), Color(0xFF171C24)))
             reduce -> Brush.verticalGradient(listOf(Color.White, Color.White))
-            isDark -> Brush.verticalGradient(listOf(Color(0x661E293B), Color(0x52121A26)))
-            else -> Brush.verticalGradient(listOf(Color(0x8CFFFFFF), Color(0x70F3F7FD)))
+            isDark -> Brush.verticalGradient(listOf(Color(0xB0181E29), Color(0xA6131821)))
+            else -> Brush.verticalGradient(listOf(Color(0xE0FFFFFF), Color(0xD4F9FAFC)))
         }
     }
 
@@ -326,21 +326,21 @@ fun GlassCategoryChip(
     val semantic = LocalPosSemanticColors.current
     val bg = when {
         selected -> semantic.accent
-        semantic.isDark -> Color(0x52FFFFFF).copy(alpha = 0.14f)
-        else -> Color(0x88FFFFFF)
+        semantic.isDark -> Color(0x1CFFFFFF)
+        else -> Color(0xD8FFFFFF)
     }
     val fg = if (selected) Color.White else colors.content
     val borderColor = when {
         selected -> Color.Transparent
-        semantic.isDark -> Color(0x28FFFFFF)
-        else -> Color(0x66FFFFFF)
+        semantic.isDark -> Color(0x1FFFFFFF)
+        else -> Color(0x160B1F3A)
     }
 
     Box(
         modifier = modifier
             .clip(CircleShape)
             .background(bg)
-            .border(0.7.dp, borderColor, CircleShape)
+            .border(0.75.dp, borderColor, CircleShape)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
@@ -382,7 +382,7 @@ fun GlassIconBadge(
 }
 
 /**
- * Ultra-lightweight watery Liquid Glass circular action button for scrolling LazyColumn rows.
+ * Ultra-lightweight translucent circular action button for scrolling LazyColumn rows.
  * Renders at locked 120fps with zero per-row AGSL shader passes while matching Glasmio's
  * specular rim aesthetic and tactile spring press scale.
  */
@@ -403,16 +403,16 @@ fun WateryCircleIconButton(
     )
     val fillBrush = remember(isDark) {
         if (isDark) {
-            Brush.verticalGradient(listOf(Color(0x523B4E6B), Color(0x361E293B)))
+            Brush.verticalGradient(listOf(Color(0x2EFFFFFF), Color(0x16FFFFFF)))
         } else {
-            Brush.verticalGradient(listOf(Color(0xCCFFFFFF), Color(0x90E6F0FF)))
+            Brush.verticalGradient(listOf(Color(0xF0FFFFFF), Color(0xD8F1F5FA)))
         }
     }
     val borderBrush = remember(isDark) {
         if (isDark) {
-            Brush.verticalGradient(listOf(Color(0x66DBEAFE), Color(0x2293C5FD), Color(0x28FFFFFF)))
+            Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x14FFFFFF)))
         } else {
-            Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0x3093C5FD), Color(0x66FFFFFF)))
+            Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0x1A0B1F3A)))
         }
     }
 
@@ -425,7 +425,7 @@ fun WateryCircleIconButton(
             }
             .clip(CircleShape)
             .background(fillBrush)
-            .border(0.85.dp, borderBrush, CircleShape)
+            .border(0.75.dp, borderBrush, CircleShape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -461,16 +461,16 @@ fun GlassFloatingToast(
     val semantic = LocalPosSemanticColors.current
     val fillBrush = remember(isDark) {
         if (isDark) {
-            Brush.verticalGradient(listOf(Color(0xEE1F2B3D), Color(0xE8131B28)))
+            Brush.verticalGradient(listOf(Color(0xF21B212C), Color(0xEC131821)))
         } else {
-            Brush.verticalGradient(listOf(Color(0xF5FFFFFF), Color(0xEEF0F6FF)))
+            Brush.verticalGradient(listOf(Color(0xFAFFFFFF), Color(0xF5F6F8FB)))
         }
     }
     val borderBrush = remember(isDark) {
         if (isDark) {
-            Brush.verticalGradient(listOf(Color(0x70DBEAFE), Color(0x2493C5FD), Color(0x28FFFFFF)))
+            Brush.verticalGradient(listOf(Color(0x38FFFFFF), Color(0x14FFFFFF)))
         } else {
-            Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0x3893C5FD), Color(0x70CBD5E1)))
+            Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0x1E0B1F3A)))
         }
     }
 

@@ -129,6 +129,67 @@ public class ExchangeRateEntity
     public bool IsActive { get; set; }
 }
 
+[Table("Purchases")]
+public class PurchaseEntity
+{
+    [Key] public int Id { get; set; }
+    [Column("PurchaseDate")] public DateTime Date { get; set; }
+    public int SupplierId { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal TotalAmount { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal PaidAmount { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal Debt { get; set; }
+    public bool? IsPaid { get; set; }
+    [ForeignKey(nameof(SupplierId))] public SupplierEntity Supplier { get; set; } = null!;
+    public ICollection<PurchaseItemEntity> PurchaseItems { get; set; } = new List<PurchaseItemEntity>();
+}
+
+[Table("PurchaseItems")]
+public class PurchaseItemEntity
+{
+    [Key] public int Id { get; set; }
+    public int PurchaseId { get; set; }
+    public int ProductId { get; set; }
+    public int Quantity { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal UnitPrice { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal TotalPrice { get; set; }
+    [ForeignKey(nameof(PurchaseId))] public PurchaseEntity Purchase { get; set; } = null!;
+    [ForeignKey(nameof(ProductId))] public ProductEntity Product { get; set; } = null!;
+}
+
+[Table("CustomerPayments")]
+public class CustomerPaymentEntity
+{
+    [Key] public int Id { get; set; }
+    public int SaleId { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal OriginalAmount { get; set; }
+    [Required, MaxLength(3)] public string PaymentCurrency { get; set; } = "USD";
+    [Column(TypeName = "decimal(18,6)")] public decimal ExchangeRateAtPayment { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal AmountInUSD { get; set; }
+    public DateTime PaymentDate { get; set; } = DateTime.Now;
+    public int AccountantId { get; set; }
+    [MaxLength(100)] public string? PaymentMethod { get; set; }
+    [ForeignKey(nameof(SaleId))] public SaleEntity Sale { get; set; } = null!;
+    [ForeignKey(nameof(AccountantId))] public UserEntity Accountant { get; set; } = null!;
+}
+
+[Table("Backups")]
+public class BackupEntity
+{
+    [Key] public int Id { get; set; }
+    [Required, MaxLength(500)] public string FilePath { get; set; } = string.Empty;
+    [Required, MaxLength(200)] public string FileName { get; set; } = string.Empty;
+    public long FileSize { get; set; }
+    [Required, MaxLength(50)] public string BackupType { get; set; } = "Manual";
+    [Required, MaxLength(50)] public string Status { get; set; } = "Completed";
+    [MaxLength(1000)] public string? Description { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    [MaxLength(200)] public string? CreatedBy { get; set; }
+    [MaxLength(500)] public string? ErrorMessage { get; set; }
+    public DateTime? ExpiresAt { get; set; }
+    [MaxLength(50)] public string? CompressionType { get; set; }
+    public bool IsEncrypted { get; set; }
+}
+
 public class PosDbContext(DbContextOptions<PosDbContext> options) : DbContext(options)
 {
     public DbSet<UserEntity> Users => Set<UserEntity>();
@@ -141,6 +202,10 @@ public class PosDbContext(DbContextOptions<PosDbContext> options) : DbContext(op
     public DbSet<StockMovementEntity> StockMovements => Set<StockMovementEntity>();
     public DbSet<CashTransactionEntity> CashTransactions => Set<CashTransactionEntity>();
     public DbSet<ExchangeRateEntity> ExchangeRates => Set<ExchangeRateEntity>();
+    public DbSet<PurchaseEntity> Purchases => Set<PurchaseEntity>();
+    public DbSet<PurchaseItemEntity> PurchaseItems => Set<PurchaseItemEntity>();
+    public DbSet<CustomerPaymentEntity> CustomerPayments => Set<CustomerPaymentEntity>();
+    public DbSet<BackupEntity> Backups => Set<BackupEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -153,5 +218,15 @@ public class PosDbContext(DbContextOptions<PosDbContext> options) : DbContext(op
             .HasOne(p => p.Category).WithMany(c => c.Products).HasForeignKey(p => p.CategoryId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<SaleEntity>()
             .HasOne(s => s.Accountant).WithMany().HasForeignKey(s => s.AccountantId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<PurchaseItemEntity>()
+            .HasOne(i => i.Purchase).WithMany(p => p.PurchaseItems).HasForeignKey(i => i.PurchaseId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<PurchaseItemEntity>()
+            .HasOne(i => i.Product).WithMany().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<PurchaseEntity>()
+            .HasOne(p => p.Supplier).WithMany().HasForeignKey(p => p.SupplierId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<CustomerPaymentEntity>()
+            .HasOne(p => p.Sale).WithMany().HasForeignKey(p => p.SaleId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<CustomerPaymentEntity>()
+            .HasOne(p => p.Accountant).WithMany().HasForeignKey(p => p.AccountantId).OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -13,6 +13,12 @@ object DemoData {
         role = "Admin",
     )
 
+    fun createUsers(): List<UserModel> = listOf(
+        demoAdmin,
+        UserModel(2, "cashier1", "أحمد الخطيب", "Accountant"),
+        UserModel(3, "sales2", "سامر يوسف", "Accountant"),
+    )
+
     val categories = listOf(
         CategoryModel(1, "برادات", 3),
         CategoryModel(2, "غسالات", 3),
@@ -116,6 +122,72 @@ object DemoData {
             originalSypTotal = 830.0 * DEFAULT_EXCHANGE_RATE,
             customerName = "محمود درويش",
             itemsCount = 1,
+        ),
+    )
+
+    fun createPurchases(): List<PurchaseRecord> = listOf(
+        PurchaseRecord(
+            id = 1,
+            date = ago(days = 1),
+            supplierId = 1,
+            supplierName = "شركة المتوسط للتوريدات",
+            totalAmount = 4200.0,
+            paidAmount = 2000.0,
+            debt = 2200.0,
+            isPaid = false,
+            itemsCount = 2,
+            items = listOf(
+                PurchaseItemModel(101, "براد سامسونج إنفرتر 18 قدم", 5, 520.0, 2600.0),
+                PurchaseItemModel(104, "غسالة LG أوتوماتيك 9 كيلو", 4, 400.0, 1600.0),
+            ),
+        ),
+        PurchaseRecord(
+            id = 2,
+            date = ago(days = 4),
+            supplierId = 2,
+            supplierName = "الوكيل المعتمد للأجهزة الحديثة",
+            totalAmount = 1850.0,
+            paidAmount = 1850.0,
+            debt = 0.0,
+            isPaid = true,
+            itemsCount = 1,
+            items = listOf(
+                PurchaseItemModel(109, "مكيف جري إنفرتر 1.5 طن", 4, 462.5, 1850.0),
+            ),
+        ),
+    )
+
+    fun createStockMovements(): List<StockMovementModel> = listOf(
+        StockMovementModel(1, 101, "براد سامسونج إنفرتر 18 قدم", "Sale", -1, ago(minutes = 25), "INV-20261227-0014"),
+        StockMovementModel(2, 104, "غسالة LG أوتوماتيك 9 كيلو", "Sale", -1, ago(minutes = 25), "INV-20261227-0014"),
+        StockMovementModel(3, 109, "مكيف جري إنفرتر 1.5 طن", "Sale", -1, ago(hours = 2), "INV-20261227-0013"),
+        StockMovementModel(4, 101, "براد سامسونج إنفرتر 18 قدم", "Purchase", 5, ago(days = 1), "PUR-1"),
+        StockMovementModel(5, 104, "غسالة LG أوتوماتيك 9 كيلو", "Purchase", 4, ago(days = 1), "PUR-1"),
+        StockMovementModel(6, 108, "شاشة TCL QLED 50 بوصة", "Adjustment", -1, ago(days = 2), "جرد مستودع"),
+    )
+
+    fun createBackups(): List<BackupRecord> = listOf(
+        BackupRecord(
+            id = 1,
+            fileName = "ElectricalPOSDB_20261228_090000.bak",
+            filePath = "C:\\SQLBackups\\ElectricalPOSDB_20261228_090000.bak",
+            fileSize = 14_820_352L,
+            backupType = "Automatic",
+            status = "Completed",
+            description = "نسخة تلقائية صباحية",
+            createdAt = ago(hours = 5),
+            createdBy = "النظام",
+        ),
+        BackupRecord(
+            id = 2,
+            fileName = "ElectricalPOSDB_20261226_213000.bak",
+            filePath = "C:\\SQLBackups\\ElectricalPOSDB_20261226_213000.bak",
+            fileSize = 14_510_080L,
+            backupType = "Manual",
+            status = "Completed",
+            description = "قبل جرد نهاية الأسبوع",
+            createdAt = ago(days = 2),
+            createdBy = "نبيل الحساني",
         ),
     )
 
