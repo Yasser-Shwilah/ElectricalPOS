@@ -39,6 +39,7 @@ namespace ElectricalPOS.Services
 
                 // Calculate totals
                 decimal totalAmount = 0;
+                decimal totalDiscount = 0;
                 decimal totalProfit = 0;
 
                 foreach (var item in saleItems)
@@ -51,15 +52,20 @@ namespace ElectricalPOS.Services
 
                     item.UnitPrice = product.SalePrice;
                     item.TotalPrice = item.Quantity * item.UnitPrice;
+                    if (item.DiscountAmount < 0 || item.DiscountAmount > item.TotalPrice)
+                        return false;
+
                     totalAmount += item.TotalPrice;
-                    totalProfit += (product.SalePrice - product.PurchasePrice) * item.Quantity;
+                    totalDiscount += item.DiscountAmount;
+                    totalProfit += (product.SalePrice - product.PurchasePrice) * item.Quantity - item.DiscountAmount;
 
                     // Update product stock
                     product.Quantity -= item.Quantity;
                 }
 
-                sale.TotalAmount = totalAmount - sale.Discount;
-                sale.Profit = totalProfit;
+                sale.Discount = totalDiscount;
+                sale.TotalAmount = totalAmount - totalDiscount;
+                sale.Profit = Math.Max(0, totalProfit);
                 sale.Date = DateTime.Now;
 
                 // Set the Sale navigation property for each SaleItem so EF Core can handle the FK

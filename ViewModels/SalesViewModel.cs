@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using ElectricalPOS.Models;
 using ElectricalPOS.Services;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System;
 using System.ComponentModel;
 using System.Linq;
@@ -19,6 +20,7 @@ namespace ElectricalPOS.ViewModels
         private readonly CashTransactionService _cashTransactionService = new();
         private readonly ExchangeRateService _exchangeRateService = new();
         private readonly CurrencyService _currencyService = new();
+        private readonly HashSet<CartItem> _observedCartItems = new();
         private decimal _usdToSypRate;
         private string _cartCurrency = "SYP";
         private readonly User _currentUser;
@@ -47,8 +49,13 @@ namespace ElectricalPOS.ViewModels
         [ObservableProperty]
         private int quantity = 1;
 
-        [ObservableProperty]
         private decimal discount;
+
+        public decimal Discount
+        {
+            get => discount;
+            private set => SetProperty(ref discount, value);
+        }
 
         [ObservableProperty]
         private decimal totalAmount;
@@ -59,14 +66,7 @@ namespace ElectricalPOS.ViewModels
         [ObservableProperty]
         private string invoiceCurrency = "SYP";
 
-        private string discountHint = "قيمة الخصم (ل.س)";
         private string currencyLabel = "ل.س";
-
-        public string DiscountHint
-        {
-            get => discountHint;
-            set => SetProperty(ref discountHint, value);
-        }
 
         public string CurrencyLabel
         {
@@ -94,6 +94,7 @@ namespace ElectricalPOS.ViewModels
         public SalesViewModel(User currentUser)
         {
             _currentUser = currentUser;
+            CartItems.CollectionChanged += CartItems_CollectionChanged;
             // Initialize filtered view for Products collection
             FilteredProducts = CollectionViewSource.GetDefaultView(Products);
             FilteredProducts.Filter = obj =>
@@ -103,23 +104,39 @@ namespace ElectricalPOS.ViewModels
                 return p.Name?.IndexOf(ProductSearchText, StringComparison.CurrentCultureIgnoreCase) >= 0;
             };
 
-            LoadDataAsync();
+            _ = LoadDataAsync();
             _ = LoadExchangeRateAsync();
         }
 
         private async Task LoadExchangeRateAsync()
         {
-            var rate = await _exchangeRateService.GetActiveRateAsync();
-            _usdToSypRate = rate?.USDToSYP ?? 0m;
+            try
+            {
+                var rate = await _exchangeRateService.GetActiveRateAsync();
+                _usdToSypRate = rate?.USDToSYP ?? 0m;
+            }
+            catch (Exception ex)
+            {
+                ElectricalPOS.Utilities.DatabaseLogger.LogError("Failed to load the active exchange rate", ex);
+                NotificationService.ShowError($"تعذر تحميل سعر الصرف: {ex.Message}", "خطأ في تحميل البيانات");
+            }
         }
 
-        private async void LoadDataAsync()
+        private async Task LoadDataAsync()
         {
             IsLoading = true;
             try
             {
                 await LoadProductsAsync();
                 await LoadSalesAsync();
+            }
+            catch (Exception ex)
+            {
+                ElectricalPOS.Utilities.DatabaseLogger.LogError("Failed to load sales screen data after login", ex);
+                var message = ex.ToString().Contains("DiscountAmount", StringComparison.OrdinalIgnoreCase)
+                    ? "قاعدة البيانات تحتاج إلى تحديث لدعم خصم كل منتج. أغلق البرنامج وشغّل الأمر: dotnet ef database update"
+                    : $"تم تسجيل الدخول، لكن تعذر تحميل بيانات نقطة البيع: {ex.Message}";
+                NotificationService.ShowError(message, "تعذر تحميل بيانات نقطة البيع", 10000);
             }
             finally
             {
@@ -164,7 +181,6 @@ namespace ElectricalPOS.ViewModels
         partial void OnInvoiceCurrencyChanged(string value)
         {
             var isSyp = string.Equals(value, "SYP", StringComparison.OrdinalIgnoreCase);
-            DiscountHint = isSyp ? "قيمة الخصم (ل.س)" : "قيمة الخصم (USD)";
             CurrencyLabel = isSyp ? "ل.س" : "USD";
 
             if (_usdToSypRate <= 0 || CartItems.Count == 0)
@@ -189,12 +205,12 @@ namespace ElectricalPOS.ViewModels
                 item.UnitPrice = toSyp
                     ? _currencyService.ConvertUsdToSyp(item.UnitPrice, _usdToSypRate)
                     : _currencyService.ConvertSypToUsd(item.UnitPrice, _usdToSypRate);
+                item.DiscountAmount = toSyp
+                    ? _currencyService.ConvertUsdToSyp(item.DiscountAmount, _usdToSypRate)
+                    : _currencyService.ConvertSypToUsd(item.DiscountAmount, _usdToSypRate);
                 item.RecalculateTotal();
             }
 
-            Discount = toSyp
-                ? _currencyService.ConvertUsdToSyp(Discount, _usdToSypRate)
-                : _currencyService.ConvertSypToUsd(Discount, _usdToSypRate);
             CalculateTotals();
         }
 
@@ -207,6 +223,28 @@ namespace ElectricalPOS.ViewModels
             {
                 Sales.Add(sale);
             }
+        }
+
+        private void CartItems_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            foreach (var item in _observedCartItems.Where(item => !CartItems.Contains(item)).ToList())
+            {
+                item.PropertyChanged -= CartItem_PropertyChanged;
+                _observedCartItems.Remove(item);
+            }
+
+            foreach (var item in CartItems)
+            {
+                if (_observedCartItems.Add(item))
+                    item.PropertyChanged += CartItem_PropertyChanged;
+            }
+
+            CalculateTotals();
+        }
+
+        private void CartItem_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            CalculateTotals();
         }
 
         [RelayCommand]
@@ -281,9 +319,9 @@ namespace ElectricalPOS.ViewModels
                 return;
             }
 
-            if (FinalAmount < 0)
+            if (CartItems.Any(item => item.DiscountAmount < 0 || item.DiscountAmount > item.TotalPrice))
             {
-                NotificationService.ShowWarning("قيمة الخصم تتجاوز المجموع الكلي", "خطأ في الخصم");
+                NotificationService.ShowWarning("يجب ألا يتجاوز خصم أي منتج إجمالي سعره", "خطأ في الخصم");
                 return;
             }
 
@@ -322,7 +360,8 @@ namespace ElectricalPOS.ViewModels
                     ProductId = ci.ProductId,
                     Quantity = ci.Quantity,
                     UnitPrice = ci.UnitPrice,
-                    TotalPrice = ci.TotalPrice
+                    TotalPrice = ci.TotalPrice,
+                    DiscountAmount = ci.DiscountAmount
                 }).ToList();
 
                 var result = await _invoiceService.CreateInvoiceAsync(
@@ -406,14 +445,10 @@ namespace ElectricalPOS.ViewModels
             CalculateTotals();
         }
 
-        partial void OnDiscountChanged(decimal value)
-        {
-            CalculateTotals();
-        }
-
         private void CalculateTotals()
         {
             TotalAmount = CartItems.Sum(i => i.TotalPrice);
+            Discount = CartItems.Sum(i => i.DiscountAmount);
             FinalAmount = TotalAmount - Discount;
         }
 

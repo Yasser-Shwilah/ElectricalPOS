@@ -254,6 +254,7 @@ namespace ElectricalPOS.Services
 
                 // Calculate totals and validate stock
                 decimal totalAmount = 0;
+                decimal totalDiscount = 0;
                 decimal totalProfit = 0;
                 var processedItems = new List<(SaleItem Item, Product Product)>();
                 var currencyService = new CurrencyService();
@@ -275,6 +276,11 @@ namespace ElectricalPOS.Services
 
                     var isSypInvoice = string.Equals(invoiceCurrency, "SYP", StringComparison.OrdinalIgnoreCase);
                     var displayUnitPrice = item.UnitPrice > 0 ? item.UnitPrice : product.SalePrice;
+                    var displayLineTotal = item.Quantity * displayUnitPrice;
+                    if (item.DiscountAmount < 0 || item.DiscountAmount > displayLineTotal)
+                        return (false, $"خصم {product.Name} يجب ألا يتجاوز إجمالي سعره.", null);
+
+                    totalDiscount += item.DiscountAmount;
 
                     if (isSypInvoice)
                     {
@@ -283,8 +289,10 @@ namespace ElectricalPOS.Services
                         item.TotalPrice = item.Quantity * unitPriceUsd;
                         item.OriginalSYPUnitPrice = displayUnitPrice;
                         item.OriginalSYPTotalPrice = item.Quantity * displayUnitPrice;
+                        item.OriginalSYPDiscountAmount = item.DiscountAmount;
+                        item.DiscountAmount = currencyService.ConvertSypToUsd(item.DiscountAmount, activeRate.USDToSYP);
 
-                        totalAmount += item.Quantity * displayUnitPrice;
+                        totalAmount += displayLineTotal;
                         totalProfit += (unitPriceUsd - product.PurchasePrice) * item.Quantity;
                     }
                     else
@@ -331,12 +339,12 @@ namespace ElectricalPOS.Services
                     }
 
                     var isSypInvoice = string.Equals(invoiceCurrency, "SYP", StringComparison.OrdinalIgnoreCase);
-                    var originalDiscount = sale.Discount;
+                    var originalDiscount = totalDiscount;
 
                     if (isSypInvoice)
                     {
                         sale.OriginalSYPTotal = totalAmount - originalDiscount;
-                        sale.Discount = currencyService.ConvertSypToUsd(originalDiscount, activeRate.USDToSYP);
+                        sale.Discount = processedItems.Sum(x => x.Item.DiscountAmount);
                         sale.TotalAmount = 0m;
                         foreach (var (item, _) in processedItems)
                             sale.TotalAmount += item.TotalPrice;

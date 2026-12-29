@@ -89,6 +89,7 @@ namespace ElectricalPOS.ViewModels
         public bool CanShowPurchases => IsAdmin;
         public bool CanShowInventory => IsAdmin;
         public bool CanShowCash => IsAdmin;
+        public bool CanShowShopExpenses => IsAdmin;
         public bool CanShowInvoices => IsAdmin;
         public bool CanShowStatistics => IsAdmin;
         public bool CanShowBackup => IsAdmin;
@@ -143,6 +144,7 @@ namespace ElectricalPOS.ViewModels
             Add(CanShowSuppliers, "Suppliers", "الموردون", "إدارة حسابات الموردين والدفعات", "المخزون والتجارة", "TruckDeliveryOutline");
             Add(CanShowCustomers, "Customers", "العملاء", "إدارة حسابات الزبائن والذمم", "المخزون والتجارة", "AccountGroupOutline");
             Add(CanShowCash, "Cash", "الصندوق والإيرادات", "إدارة الحركات النقدية والمصاريف", "المالية والتقارير", "CashMultiple");
+            Add(CanShowShopExpenses, "ShopExpenses", "مصروفات المحل", "تسجيل ومراجعة مصروفات المحل بعملات متعددة", "المالية والتقارير", "ReceiptTextMinus");
             Add(CanShowInvoices, "Invoices", "الفواتير", "استعراض وبحث وطباعة الفواتير السابقة", "المالية والتقارير", "FileDocumentOutline");
             Add(CanShowExchangeRates, "ExchangeRates", "أسعار الصرف", "عرض وتحديث سعر صرف الدولار والليرة", "المالية والتقارير", "CurrencyUsd");
             Add(CanShowStatistics, "Statistics", "لوحة الإحصائيات", "تحليلات الأداء والرسوم البيانية التفاعلية", "المالية والتقارير", "ChartAreaspline");
@@ -220,6 +222,7 @@ namespace ElectricalPOS.ViewModels
                 case "Suppliers": ShowSuppliers(); break;
                 case "Customers": ShowCustomers(); break;
                 case "Cash": ShowCash(); break;
+                case "ShopExpenses": ShowShopExpenses(); break;
                 case "Invoices": ShowInvoices(); break;
                 case "ExchangeRates": ShowExchangeRates(); break;
                 case "Statistics": ShowStatistics(); break;
@@ -299,6 +302,14 @@ namespace ElectricalPOS.ViewModels
             if (!CanShowCash) return;
             Navigate("Cash", "الصندوق والإيرادات", "إدارة الصندوق والمصاريف والتدفق النقدي", "CashMultiple",
                 () => new Views.CashManagementView());
+        }
+
+        [RelayCommand]
+        private void ShowShopExpenses()
+        {
+            if (!CanShowShopExpenses) return;
+            Navigate("ShopExpenses", "مصروفات المحل", "تسجيل المصروفات ومتابعة أثرها على رصيد الصندوق", "ReceiptTextMinus",
+                () => new Views.ShopExpensesView(CurrentUser));
         }
 
         [RelayCommand]

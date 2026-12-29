@@ -27,12 +27,18 @@ namespace ElectricalPOS.Models
         [ObservableProperty]
         private decimal totalPrice;
 
+        [ObservableProperty]
+        private decimal discountAmount;
+
+        public decimal DiscountedTotal => Math.Max(0, TotalPrice - DiscountAmount);
+
         /// <summary>
         /// Recalculates the total price based on quantity and unit price
         /// </summary>
         public void RecalculateTotal()
         {
             TotalPrice = Quantity * UnitPrice;
+            OnPropertyChanged(nameof(DiscountedTotal));
         }
 
         partial void OnQuantityChanged(int value)
@@ -43,6 +49,11 @@ namespace ElectricalPOS.Models
         partial void OnUnitPriceChanged(decimal value)
         {
             RecalculateTotal();
+        }
+
+        partial void OnDiscountAmountChanged(decimal value)
+        {
+            OnPropertyChanged(nameof(DiscountedTotal));
         }
     }
 }

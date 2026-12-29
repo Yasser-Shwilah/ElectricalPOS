@@ -456,10 +456,11 @@
         <table class="items-table">
             <thead>
                 <tr>
-                    <th style="width: 18%;">سعر</th>
-                    <th style="width: 12%;">الكمية</th>
-                    <th style="width: 45%;">المادة</th>
-                    <th style="width: 18%;">الإجمالي</th>
+                    <th style="width: 16%;">سعر</th>
+                    <th style="width: 10%;">الكمية</th>
+                    <th style="width: 37%;">المادة</th>
+                    <th style="width: 13%;">خصم</th>
+                    <th style="width: 17%;">الصافي</th>
                     <th style="width: 7%;">#</th>
                 </tr>
             </thead>
@@ -469,6 +470,7 @@
                     <td class="left-align">$150.00</td>
                     <td class="left-align">2</td>
                     <td class="product-name">كهرباء منزلية - سلك</td>
+                    <td class="left-align">$0.00</td>
                     <td class="left-align">$300.00</td>
                     <td class="number">1</td>
                 </tr>
@@ -476,6 +478,7 @@
                     <td class="left-align">$25.00</td>
                     <td class="left-align">5</td>
                     <td class="product-name">مصباح LED</td>
+                    <td class="left-align">$0.00</td>
                     <td class="left-align">$125.00</td>
                     <td class="number">2</td>
                 </tr>
@@ -483,6 +486,7 @@
                     <td class="left-align">$15.00</td>
                     <td class="left-align">10</td>
                     <td class="product-name">مقبس كهربائي</td>
+                    <td class="left-align">$0.00</td>
                     <td class="left-align">$150.00</td>
                     <td class="number">3</td>
                 </tr>
@@ -562,7 +566,8 @@
                         <td class="left-align value-bold">${item.UnitPrice.toFixed(2)}</td>
                         <td class="left-align value-bold">${item.Quantity}</td>
                         <td class="product-name value-bold">${item.Product?.Name || 'منتج'}</td>
-                        <td class="left-align value-bold">${item.TotalPrice.toFixed(2)}</td>
+                        <td class="left-align value-bold">${(item.DiscountAmount || 0).toFixed(2)}</td>
+                        <td class="left-align value-bold">${(item.TotalPrice - (item.DiscountAmount || 0)).toFixed(2)}</td>
                         <td class="number value-bold">${index + 1}</td>
                     </tr>
                 `;

@@ -233,7 +233,7 @@ namespace ElectricalPOS.Services
                     {
                         categoryData[categoryName] = 0;
                     }
-                    categoryData[categoryName] += item.TotalPrice;
+                    categoryData[categoryName] += item.TotalPrice - item.DiscountAmount;
                 }
             }
 
@@ -275,7 +275,7 @@ namespace ElectricalPOS.Services
                     {
                         categoryData[categoryName] = 0;
                     }
-                    var profit = (item.Product.SalePrice - item.Product.PurchasePrice) * item.Quantity;
+                    var profit = (item.UnitPrice - item.Product.PurchasePrice) * item.Quantity - item.DiscountAmount;
                     categoryData[categoryName] += profit;
                 }
             }
@@ -321,7 +321,7 @@ namespace ElectricalPOS.Services
                     productData[productName] = (
                         productName,
                         existing.Item2 + item.Quantity,
-                        existing.Item3 + item.TotalPrice
+                        existing.Item3 + item.TotalPrice - item.DiscountAmount
                     );
                 }
             }
@@ -555,7 +555,7 @@ END");
             var categorySales = sales
                 .SelectMany(s => s.SaleItems)
                 .GroupBy(si => si.Product?.Category?.Name ?? "غير مصنف")
-                .Select(g => new { name = g.Key, value = g.Sum(si => si.TotalPrice) })
+                .Select(g => new { name = g.Key, value = g.Sum(si => si.TotalPrice - si.DiscountAmount) })
                 .OrderByDescending(x => x.value)
                 .ToList();
 
@@ -566,7 +566,7 @@ END");
                 .Select(g => new
                 {
                     name = g.Key,
-                    value = g.Sum(si => (si.Product.SalePrice - si.Product.PurchasePrice) * si.Quantity)
+                    value = g.Sum(si => (si.UnitPrice - si.Product.PurchasePrice) * si.Quantity - si.DiscountAmount)
                 })
                 .OrderByDescending(x => x.value)
                 .ToList();
@@ -575,7 +575,7 @@ END");
                 .SelectMany(s => s.SaleItems)
                 .Where(si => si.Product != null)
                 .GroupBy(si => si.Product.Name)
-                .Select(g => new { name = g.Key, quantity = g.Sum(si => si.Quantity), amount = g.Sum(si => si.TotalPrice) })
+                .Select(g => new { name = g.Key, quantity = g.Sum(si => si.Quantity), amount = g.Sum(si => si.TotalPrice - si.DiscountAmount) })
                 .OrderByDescending(x => x.quantity)
                 .ThenBy(x => x.name)
                 .Take(10)

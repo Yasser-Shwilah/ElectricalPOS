@@ -275,7 +275,19 @@
                                 </RadioButton>
 
                                 <RadioButton Style="{StaticResource SidebarRadioButtonStyle}"
-                                             Command="{Binding ShowInvoicesCommand}"
+                                             Command="{Binding ShowShopExpensesCommand}"
+                                             IsChecked="{Binding ActivePageKey, Converter={StaticResource StringEqualsToBooleanConverter}, ConverterParameter=ShopExpenses, Mode=OneWay}"
+                                             Visibility="{Binding CanShowShopExpenses, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                             ToolTip="تسجيل ومراجعة مصروفات المحل">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <materialDesign:PackIcon Grid.Column="0" Kind="ReceiptTextMinus" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="مصروفات المحل" Margin="10,0,0,0" VerticalAlignment="Center" Tag="SidebarLabel"/>
+                                    </Grid>
+                                </RadioButton>
+
+                                <RadioButton Style="{StaticResource SidebarRadioButtonStyle}"
+                                              Command="{Binding ShowInvoicesCommand}"
                                              IsChecked="{Binding ActivePageKey, Converter={StaticResource StringEqualsToBooleanConverter}, ConverterParameter=Invoices, Mode=OneWay}"
                                              Visibility="{Binding CanShowInvoices, Converter={StaticResource BooleanToVisibilityConverter}}"
                                              ToolTip="استعراض الفواتير">
