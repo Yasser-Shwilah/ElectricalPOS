@@ -42,6 +42,8 @@ import com.hassani.electricalpos.electrical_pos_mobile.theme.LocalPosSemanticCol
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassIconBadge
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassStatusPill
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosFrostedCard
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosGlassInputField
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosGlassSearchBar
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosPinnedGlassListPage
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.SummaryMetricRow
 import io.github.neoruaa.glasmio.core.GlasmioTheme
@@ -66,12 +68,10 @@ import io.github.neoruaa.glasmio.ui.GlasmioListRow
 import io.github.neoruaa.glasmio.ui.GlasmioMenu
 import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
 import io.github.neoruaa.glasmio.ui.GlasmioMenuSeparator
-import io.github.neoruaa.glasmio.ui.GlasmioSearchBar
 import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
 import io.github.neoruaa.glasmio.ui.GlasmioSheetCardList
 import io.github.neoruaa.glasmio.ui.GlasmioSheetTopToolbar
 import io.github.neoruaa.glasmio.ui.GlasmioSlider
-import io.github.neoruaa.glasmio.ui.GlasmioTextField
 import io.github.neoruaa.glasmio.ui.LocalGlasmioSheetContentPadding
 import kotlinx.coroutines.launch
 
@@ -110,7 +110,10 @@ fun MoreScreen(
         actions = {
             GlasmioMenu(
                 expanded = menuExpanded,
-                onExpandedChange = { menuExpanded = it },
+                onExpandedChange = {
+                    if (it && !menuExpanded) state.haptics.tap()
+                    menuExpanded = it
+                },
                 itemCount = 4,
                 separatorCount = 1,
                 reserveCheckmarkSpace = true,
@@ -125,11 +128,11 @@ fun MoreScreen(
                     }
                 },
             ) { backdrop, close ->
-                GlasmioMenuItem("تحديث البيانات", { state.refreshAllAsync(); close() }, systemName = "arrow.clockwise", backdrop = backdrop)
-                GlasmioMenuItem("تعديل سعر الصرف", { onOpenExchangeSheet(); close() }, systemName = "arrow.left.arrow.right", backdrop = backdrop)
-                GlasmioMenuItem("إعدادات السيرفر", { showServerSheet = true; close() }, systemName = "server.rack", backdrop = backdrop)
+                GlasmioMenuItem("تحديث البيانات", { state.haptics.refresh(); state.refreshAllAsync(); close() }, systemName = "arrow.clockwise", backdrop = backdrop)
+                GlasmioMenuItem("تعديل سعر الصرف", { state.haptics.sheetOpen(); onOpenExchangeSheet(); close() }, systemName = "arrow.left.arrow.right", backdrop = backdrop)
+                GlasmioMenuItem("إعدادات السيرفر", { state.haptics.sheetOpen(); showServerSheet = true; close() }, systemName = "server.rack", backdrop = backdrop)
                 GlasmioMenuSeparator()
-                GlasmioMenuItem("تسجيل الخروج", { showLogoutDialog = true; close() }, systemName = "rectangle.portrait.and.arrow.right", destructive = true, backdrop = backdrop)
+                GlasmioMenuItem("تسجيل الخروج", { state.haptics.warning(); showLogoutDialog = true; close() }, systemName = "rectangle.portrait.and.arrow.right", destructive = true, backdrop = backdrop)
             }
             Spacer(Modifier.width(8.dp))
             GlasmioIconButton(onClick = {
@@ -219,7 +222,7 @@ fun MoreScreen(
                     }
                     Spacer(Modifier.width(12.dp))
                     GlasmioButton(
-                        onClick = onOpenExchangeSheet,
+                        onClick = { state.haptics.sheetOpen(); onOpenExchangeSheet() },
                         size = GlasmioButtonSize.Small,
                         emphasis = GlassEmphasis.Prominent,
                     ) {
@@ -239,7 +242,7 @@ fun MoreScreen(
                         detail = PosFormatters.intCount(state.invoices.size),
                         leading = { GlassIconBadge("doc.text.fill", semantic.accent, semantic.accentSoft, sizeDp = 34) },
                         showTopSeparator = false,
-                        onClick = onOpenInvoicesSheet,
+                        onClick = { state.haptics.sheetOpen(); onOpenInvoicesSheet() },
                     )
                     if (state.isAdmin) {
                         GlasmioListRow(
@@ -247,7 +250,7 @@ fun MoreScreen(
                             subtitle = "فواتير الشراء وتوريد المخزون للموردين",
                             detail = PosFormatters.intCount(state.purchases.size),
                             leading = { GlassIconBadge("shippingbox.and.arrow.backward.fill", semantic.warning, semantic.warningSoft, sizeDp = 34) },
-                            onClick = { showPurchasesSheet = true },
+                            onClick = { state.haptics.sheetOpen(); showPurchasesSheet = true },
                         )
                     }
                     GlasmioListRow(
@@ -255,14 +258,14 @@ fun MoreScreen(
                         subtitle = "إضافة وتعديل وحذف فئات الأجهزة",
                         detail = PosFormatters.intCount(state.categories.size),
                         leading = { GlassIconBadge("folder.fill", semantic.accent, semantic.accentSoft, sizeDp = 34) },
-                        onClick = { showCategoriesSheet = true },
+                        onClick = { state.haptics.sheetOpen(); showCategoriesSheet = true },
                     )
                     GlasmioListRow(
                         title = "سجل حركات المخزون",
                         subtitle = "تتبع البيع والشراء والجرد التفصيلي",
                         detail = PosFormatters.intCount(state.stockMovements.size),
                         leading = { GlassIconBadge("clock.arrow.circlepath", semantic.success, semantic.successSoft, sizeDp = 34) },
-                        onClick = { showMovementsSheet = true },
+                        onClick = { state.haptics.sheetOpen(); showMovementsSheet = true },
                     )
                 }
             }
@@ -278,26 +281,26 @@ fun MoreScreen(
                         detail = PosFormatters.usdCompact(state.totalCustomerDebtUsd),
                         leading = { GlassIconBadge("person.2.fill", semantic.success, semantic.successSoft, sizeDp = 34) },
                         showTopSeparator = false,
-                        onClick = { showCustomersSheet = true },
+                        onClick = { state.haptics.sheetOpen(); showCustomersSheet = true },
                     )
                     GlasmioListRow(
                         title = "الموردون والذمم الدائنة",
                         subtitle = "إدارة الموردين وسداد المستحقات",
                         detail = PosFormatters.usdCompact(state.totalSupplierDebtUsd),
                         leading = { GlassIconBadge("shippingbox.fill", semantic.warning, semantic.warningSoft, sizeDp = 34) },
-                        onClick = { showSuppliersSheet = true },
+                        onClick = { state.haptics.sheetOpen(); showSuppliersSheet = true },
                     )
                     GlasmioListRow(
                         title = "الصندوق والحركات المالية",
                         subtitle = "الرصيد: ${PosFormatters.usdCompact(state.cashBalanceUsd)} (إضافة / تعديل / حذف)",
                         leading = { GlassIconBadge("banknote.fill", semantic.accent, semantic.accentSoft, sizeDp = 34) },
-                        onClick = { showCashSheet = true },
+                        onClick = { state.haptics.sheetOpen(); showCashSheet = true },
                     )
                     GlasmioListRow(
                         title = "التقارير المالية المفصّلة",
                         subtitle = "اليوم / الأسبوع / الشهر / السنة + طباعة PDF",
                         leading = { GlassIconBadge("chart.bar.xaxis", semantic.accent, semantic.accentSoft, sizeDp = 34) },
-                        onClick = { showReportsSheet = true },
+                        onClick = { state.haptics.sheetOpen(); showReportsSheet = true },
                     )
                 }
             }
@@ -314,14 +317,14 @@ fun MoreScreen(
                             detail = PosFormatters.intCount(state.users.size),
                             leading = { GlassIconBadge("person.badge.key.fill", semantic.accent, semantic.accentSoft, sizeDp = 34) },
                             showTopSeparator = false,
-                            onClick = { showUsersSheet = true },
+                            onClick = { state.haptics.sheetOpen(); showUsersSheet = true },
                         )
                         GlasmioListRow(
                             title = "النسخ الاحتياطي (SQL Server)",
                             subtitle = "إنشاء وإدارة نسخ قاعدة البيانات",
                             detail = PosFormatters.intCount(state.backups.size),
                             leading = { GlassIconBadge("externaldrive.fill", semantic.success, semantic.successSoft, sizeDp = 34) },
-                            onClick = { showBackupsSheet = true },
+                            onClick = { state.haptics.sheetOpen(); showBackupsSheet = true },
                         )
                     }
                 }
@@ -484,14 +487,20 @@ fun ExchangeRateSheet(
                 text = "حدد سعر صرف الدولار الأمريكي مقابل الليرة السورية (${PosFormatters.ltr("USD → SYP")}).",
                 style = GlasmioTheme.typography.bodyMedium.copy(color = GlasmioTheme.colors.secondaryContent, lineHeight = 22.sp),
             )
-            GlasmioTextField(
+            PosGlassInputField(
                 value = input,
                 onValueChange = { input = it },
-                placeholder = "مثال: 11500",
+                placeholder = "11500",
+                label = "سعر الصرف (ل.س لكل 1$)",
+                leadingSystemName = "arrow.left.arrow.right",
+                isLtr = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                onFocusTick = { state.haptics.focus() },
+                onClearClick = { state.haptics.tap() },
             )
             GlasmioButton(
                 onClick = {
+                    state.haptics.tap()
                     val value = input.toDoubleOrNull() ?: 0.0
                     focusManager.clearFocus()
                     keyboard?.hide()
@@ -525,7 +534,6 @@ fun InvoicesSheet(
     val listState = rememberLazyListState()
 
     var searchQuery by remember(visible) { mutableStateOf(TextFieldValue()) }
-    var searchActive by remember(visible) { mutableStateOf(false) }
     var selected by remember { mutableStateOf<SaleRecord?>(null) }
     var deleteTarget by remember { mutableStateOf<SaleRecord?>(null) }
 
@@ -558,14 +566,12 @@ fun InvoicesSheet(
             ),
         ) {
             item(key = "inv_search") {
-                GlasmioSearchBar(
+                PosGlassSearchBar(
                     query = searchQuery,
                     onQueryChange = { searchQuery = it },
-                    active = searchActive,
-                    onActiveChange = { searchActive = it },
-                    onClose = { searchQuery = TextFieldValue(); searchActive = false },
                     placeholder = "ابحث برقم الفاتورة أو اسم العميل...",
-                    closeContentDescription = "إغلاق البحث",
+                    onFocusTick = { state.haptics.focus() },
+                    onClearClick = { state.haptics.tap() },
                 )
             }
 
@@ -600,7 +606,7 @@ fun InvoicesSheet(
                                     )
                                 },
                                 showTopSeparator = idx > 0,
-                                onClick = { selected = inv },
+                                onClick = { state.haptics.sheetOpen(); selected = inv },
                             )
                         }
                     }
@@ -711,17 +717,22 @@ fun InvoicesSheet(
                             GlasmioSegmentedControl(
                                 items = listOf("USD" to "USD", "SYP" to "SYP"),
                                 selected = payCurrency,
-                                onSelected = { payCurrency = it },
+                                onSelected = { state.haptics.selection(); payCurrency = it },
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            GlasmioTextField(
+                            PosGlassInputField(
                                 value = payAmt,
                                 onValueChange = { payAmt = it },
                                 placeholder = "مبلغ الدفعة",
+                                leadingSystemName = "dollarsign.circle.fill",
+                                isLtr = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                onFocusTick = { state.haptics.focus() },
+                                onClearClick = { state.haptics.tap() },
                             )
                             GlasmioButton(
                                 onClick = {
+                                    state.haptics.tap()
                                     scope.launch {
                                         savingPay = true
                                         val ok = state.recordSalePayment(inv, payAmt.toDoubleOrNull() ?: 0.0, payCurrency)
@@ -740,7 +751,7 @@ fun InvoicesSheet(
                 if (state.isAdmin) {
                     item(key = "inv_det_del") {
                         GlasmioButton(
-                            onClick = { deleteTarget = inv; selected = null },
+                            onClick = { state.haptics.warning(); deleteTarget = inv; selected = null },
                             modifier = Modifier.fillMaxWidth(),
                             size = GlasmioButtonSize.Medium,
                         ) { Text("حذف الفاتورة وإرجاع المخزون", color = semantic.danger) }
@@ -760,7 +771,7 @@ fun InvoicesSheet(
                 GlasmioAlertButtonSpec("إلغاء", { deleteTarget = null }, role = GlasmioAlertButtonRole.Cancel),
                 GlasmioAlertButtonSpec(
                     label = "حذف",
-                    onClick = { scope.launch { state.deleteInvoice(inv) }; deleteTarget = null },
+                    onClick = { state.haptics.destructive(); scope.launch { state.deleteInvoice(inv) }; deleteTarget = null },
                     role = GlasmioAlertButtonRole.Destructive,
                 ),
             ),
@@ -841,35 +852,43 @@ private fun CashbookSheet(
                         GlasmioSegmentedControl(
                             items = listOf("Income" to "إيراد / قبض", "Expense" to "مصروف / دفع"),
                             selected = txType,
-                            onSelected = { txType = it },
+                            onSelected = { state.haptics.selection(); txType = it },
                             modifier = Modifier.fillMaxWidth(),
                         )
                         GlasmioSegmentedControl(
                             items = listOf("USD" to "USD", "SYP" to "SYP"),
                             selected = txCurrency,
-                            onSelected = { txCurrency = it },
+                            onSelected = { state.haptics.selection(); txCurrency = it },
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        GlasmioTextField(
+                        PosGlassInputField(
                             value = txAmount,
                             onValueChange = { txAmount = it },
                             placeholder = "المبلغ",
+                            leadingSystemName = "banknote.fill",
+                            isLtr = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            onFocusTick = { state.haptics.focus() },
+                            onClearClick = { state.haptics.tap() },
                         )
-                        GlasmioTextField(
+                        PosGlassInputField(
                             value = txDesc,
                             onValueChange = { txDesc = it },
                             placeholder = "البيان / الوصف",
+                            leadingSystemName = "note.text",
+                            onFocusTick = { state.haptics.focus() },
+                            onClearClick = { state.haptics.tap() },
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (editingTx != null) {
                                 GlasmioButton(
-                                    onClick = { editingTx = null },
+                                    onClick = { state.haptics.tap(); editingTx = null },
                                     modifier = Modifier.weight(0.55f),
                                     size = GlasmioButtonSize.Medium,
                                 ) { Text("إلغاء") }
                                 GlasmioButton(
                                     onClick = {
+                                        state.haptics.warning()
                                         deleteTarget = editingTx
                                         editingTx = null
                                     },
@@ -879,6 +898,7 @@ private fun CashbookSheet(
                             }
                             GlasmioButton(
                                 onClick = {
+                                    state.haptics.tap()
                                     val amt = txAmount.toDoubleOrNull() ?: 0.0
                                     scope.launch {
                                         saving = true

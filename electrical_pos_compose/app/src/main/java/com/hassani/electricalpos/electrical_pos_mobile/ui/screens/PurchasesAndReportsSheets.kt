@@ -41,6 +41,7 @@ import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassCatego
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassIconBadge
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassStatusPill
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosFrostedCard
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosGlassInputField
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.SummaryMetricRow
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlassEmphasis
@@ -60,7 +61,6 @@ import io.github.neoruaa.glasmio.ui.GlasmioListRow
 import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
 import io.github.neoruaa.glasmio.ui.GlasmioSheetCardList
 import io.github.neoruaa.glasmio.ui.GlasmioSheetTopToolbar
-import io.github.neoruaa.glasmio.ui.GlasmioTextField
 import io.github.neoruaa.glasmio.ui.LocalGlasmioSheetContentPadding
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -216,7 +216,7 @@ fun PurchasesSheet(
                                         GlassCategoryChip(
                                             label = sup.name,
                                             selected = supplierId == sup.id,
-                                            onClick = { supplierId = sup.id },
+                                            onClick = { state.haptics.selection(); supplierId = sup.id },
                                         )
                                     }
                                 }
@@ -237,19 +237,33 @@ fun PurchasesSheet(
                                     GlassCategoryChip(
                                         label = prod.name,
                                         selected = pickedProductId == prod.id,
-                                        onClick = { pickedProductId = prod.id },
+                                        onClick = { state.haptics.selection(); pickedProductId = prod.id },
                                     )
                                 }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text("الكمية", style = GlasmioTheme.typography.labelSmall.copy(color = GlasmioTheme.colors.secondaryContent))
-                                    GlasmioTextField(qtyInput, { qtyInput = it }, placeholder = "1", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                                }
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text("سعر الشراء (USD)", style = GlasmioTheme.typography.labelSmall.copy(color = GlasmioTheme.colors.secondaryContent))
-                                    GlasmioTextField(costInput, { costInput = it }, placeholder = "0.00", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                                }
+                                PosGlassInputField(
+                                    value = qtyInput,
+                                    onValueChange = { qtyInput = it },
+                                    placeholder = "1",
+                                    label = "الكمية",
+                                    isLtr = true,
+                                    modifier = Modifier.weight(1f),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    onFocusTick = { state.haptics.focus() },
+                                    onClearClick = { state.haptics.tap() },
+                                )
+                                PosGlassInputField(
+                                    value = costInput,
+                                    onValueChange = { costInput = it },
+                                    placeholder = "0.00",
+                                    label = "سعر الشراء (USD)",
+                                    isLtr = true,
+                                    modifier = Modifier.weight(1f),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    onFocusTick = { state.haptics.focus() },
+                                    onClearClick = { state.haptics.tap() },
+                                )
                             }
                             GlasmioButton(
                                 onClick = {
@@ -287,14 +301,19 @@ fun PurchasesSheet(
                     PosFrostedCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             SummaryMetricRow("إجمالي الفاتورة", PosFormatters.usd(total), bold = true)
-                            GlasmioTextField(
+                            PosGlassInputField(
                                 value = paidInput,
                                 onValueChange = { paidInput = it },
                                 placeholder = "المبلغ المدفوع الآن (USD)",
+                                leadingSystemName = "banknote.fill",
+                                isLtr = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                onFocusTick = { state.haptics.focus() },
+                                onClearClick = { state.haptics.tap() },
                             )
                             GlasmioButton(
                                 onClick = {
+                                    state.haptics.tap()
                                     scope.launch {
                                         saving = true
                                         val ok = state.createPurchase(supplierId, draftItems.toList(), paidInput.toDoubleOrNull() ?: 0.0)
@@ -366,17 +385,22 @@ fun PurchasesSheet(
                     GlasmioSegmentedControl(
                         items = listOf("USD" to "USD", "SYP" to "SYP"),
                         selected = currency,
-                        onSelected = { currency = it },
+                        onSelected = { state.haptics.selection(); currency = it },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    GlasmioTextField(
+                    PosGlassInputField(
                         value = payAmount,
                         onValueChange = { payAmount = it },
                         placeholder = "مبلغ السداد",
+                        leadingSystemName = "dollarsign.circle.fill",
+                        isLtr = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        onFocusTick = { state.haptics.focus() },
+                        onClearClick = { state.haptics.tap() },
                     )
                     GlasmioButton(
                         onClick = {
+                            state.haptics.tap()
                             scope.launch {
                                 saving = true
                                 val ok = state.payPurchaseDebt(pur, payAmount.toDoubleOrNull() ?: 0.0, currency, null)
@@ -392,7 +416,7 @@ fun PurchasesSheet(
                 }
                 if (state.isAdmin) {
                     GlasmioButton(
-                        onClick = { deleteTarget = pur; selected = null },
+                        onClick = { state.haptics.warning(); deleteTarget = pur; selected = null },
                         modifier = Modifier.fillMaxWidth(),
                         size = GlasmioButtonSize.Medium,
                     ) { Text("حذف فاتورة الشراء", color = semantic.danger) }

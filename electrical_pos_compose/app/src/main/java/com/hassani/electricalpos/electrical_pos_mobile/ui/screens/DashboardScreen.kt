@@ -71,7 +71,10 @@ fun DashboardScreen(
 
     GlasmioPullToRefreshBox(
         isRefreshing = state.isRefreshing,
-        onRefresh = { state.refreshAllAsync() },
+        onRefresh = {
+            state.haptics.refresh()
+            state.refreshAllAsync()
+        },
         indicatorPadding = PaddingValues(top = 64.dp),
         modifier = modifier.fillMaxSize(),
     ) {
@@ -85,7 +88,10 @@ fun DashboardScreen(
             actions = {
                 GlasmioMenu(
                     expanded = menuExpanded,
-                    onExpandedChange = { menuExpanded = it },
+                    onExpandedChange = {
+                        if (it && !menuExpanded) state.haptics.tap()
+                        menuExpanded = it
+                    },
                     itemCount = 5,
                     separatorCount = 1,
                     reserveCheckmarkSpace = true,
@@ -103,7 +109,9 @@ fun DashboardScreen(
                     GlasmioMenuItem(
                         title = "الوضع الداكن",
                         onClick = {
-                            state.updateSettings { it.copy(isDark = !it.isDark) }
+                            val nextDark = !state.settings.isDark
+                            state.haptics.toggle(nextDark)
+                            state.updateSettings { it.copy(isDark = nextDark) }
                             close()
                         },
                         checked = state.settings.isDark,
@@ -113,25 +121,25 @@ fun DashboardScreen(
                     GlasmioMenuSeparator()
                     GlasmioMenuItem(
                         title = "تحديث البيانات",
-                        onClick = { state.refreshAllAsync(); close() },
+                        onClick = { state.haptics.refresh(); state.refreshAllAsync(); close() },
                         systemName = "arrow.clockwise",
                         backdrop = backdrop,
                     )
                     GlasmioMenuItem(
                         title = "تعديل سعر الصرف",
-                        onClick = { onOpenExchangeSheet(); close() },
+                        onClick = { state.haptics.sheetOpen(); onOpenExchangeSheet(); close() },
                         systemName = "arrow.left.arrow.right",
                         backdrop = backdrop,
                     )
                     GlasmioMenuItem(
                         title = "سجل الفواتير",
-                        onClick = { onOpenInvoicesSheet(); close() },
+                        onClick = { state.haptics.sheetOpen(); onOpenInvoicesSheet(); close() },
                         systemName = "doc.text",
                         backdrop = backdrop,
                     )
                     GlasmioMenuItem(
                         title = "فاتورة بيع جديدة",
-                        onClick = { state.activeTab = AppTab.Pos; close() },
+                        onClick = { state.haptics.tabSwitch(); state.activeTab = AppTab.Pos; close() },
                         systemName = "cart.badge.plus",
                         backdrop = backdrop,
                     )
@@ -356,7 +364,7 @@ fun DashboardScreen(
                                 GlassIconBadge("cart.fill.badge.plus", semantic.accent, semantic.accentSoft, sizeDp = 34)
                             },
                             showTopSeparator = false,
-                            onClick = { state.activeTab = AppTab.Pos },
+                            onClick = { state.haptics.tabSwitch(); state.activeTab = AppTab.Pos },
                         )
                         GlasmioListRow(
                             title = "تعديل سعر الصرف النشط",
@@ -364,7 +372,7 @@ fun DashboardScreen(
                             leading = {
                                 GlassIconBadge("arrow.left.arrow.right", semantic.success, semantic.successSoft, sizeDp = 34)
                             },
-                            onClick = onOpenExchangeSheet,
+                            onClick = { state.haptics.sheetOpen(); onOpenExchangeSheet() },
                         )
                         GlasmioListRow(
                             title = "استعراض سجل الفواتير",
@@ -372,7 +380,7 @@ fun DashboardScreen(
                             leading = {
                                 GlassIconBadge("doc.text.fill", semantic.warning, semantic.warningSoft, sizeDp = 34)
                             },
-                            onClick = onOpenInvoicesSheet,
+                            onClick = { state.haptics.sheetOpen(); onOpenInvoicesSheet() },
                         )
                     }
                 }

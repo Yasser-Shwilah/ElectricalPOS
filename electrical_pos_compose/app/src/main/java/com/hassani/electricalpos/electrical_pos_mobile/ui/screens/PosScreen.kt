@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,6 +41,8 @@ import com.hassani.electricalpos.electrical_pos_mobile.theme.LocalPosSemanticCol
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassIconBadge
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassStatusPill
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosFrostedCard
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosGlassInputField
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosGlassSearchBar
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosLazyGroupedCardItem
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosPinnedGlassListPage
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.SummaryMetricRow
@@ -63,12 +66,10 @@ import io.github.neoruaa.glasmio.ui.GlasmioListRow
 import io.github.neoruaa.glasmio.ui.GlasmioMenu
 import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
 import io.github.neoruaa.glasmio.ui.GlasmioMenuSeparator
-import io.github.neoruaa.glasmio.ui.GlasmioSearchBar
 import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
 import io.github.neoruaa.glasmio.ui.GlasmioSheetCardList
 import io.github.neoruaa.glasmio.ui.GlasmioSheetTopToolbar
 import io.github.neoruaa.glasmio.ui.GlasmioStepper
-import io.github.neoruaa.glasmio.ui.GlasmioTextField
 import io.github.neoruaa.glasmio.ui.LocalGlasmioSheetContentPadding
 import kotlinx.coroutines.launch
 import kotlin.math.max
@@ -78,17 +79,16 @@ fun PosScreen(
     state: PosAppState,
     listState: LazyListState,
     bottomPadding: Dp,
+    onSaleCompleted: (SaleRecord) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = GlasmioTheme.colors
     val semantic = LocalPosSemanticColors.current
 
     var query by remember { mutableStateOf(TextFieldValue()) }
-    var searchActive by remember { mutableStateOf(false) }
     var showCheckoutSheet by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
-    var completedReceipt by remember { mutableStateOf<SaleRecord?>(null) }
 
     val isSyp = state.invoiceCurrency.equals("SYP", ignoreCase = true)
     val subtotalUsd = state.cartSubtotalUsd
@@ -119,7 +119,10 @@ fun PosScreen(
         actions = {
             GlasmioMenu(
                 expanded = menuExpanded,
-                onExpandedChange = { menuExpanded = it },
+                onExpandedChange = {
+                    if (it && !menuExpanded) state.haptics.tap()
+                    menuExpanded = it
+                },
                 itemCount = if (state.cart.isNotEmpty()) 4 else 2,
                 separatorCount = if (state.cart.isNotEmpty()) 1 else 0,
                 reserveCheckmarkSpace = true,
@@ -136,14 +139,14 @@ fun PosScreen(
             ) { backdrop, close ->
                 GlasmioMenuItem(
                     title = "دولار أمريكي (USD)",
-                    onClick = { state.invoiceCurrency = "USD"; close() },
+                    onClick = { state.haptics.selection(); state.invoiceCurrency = "USD"; close() },
                     checked = !isSyp,
                     systemName = "dollarsign.circle",
                     backdrop = backdrop,
                 )
                 GlasmioMenuItem(
                     title = "ليرة سورية (SYP)",
-                    onClick = { state.invoiceCurrency = "SYP"; close() },
+                    onClick = { state.haptics.selection(); state.invoiceCurrency = "SYP"; close() },
                     checked = isSyp,
                     systemName = "banknote",
                     backdrop = backdrop,
@@ -152,13 +155,13 @@ fun PosScreen(
                     GlasmioMenuSeparator()
                     GlasmioMenuItem(
                         title = "إتمام الفاتورة",
-                        onClick = { showCheckoutSheet = true; close() },
+                        onClick = { state.haptics.sheetOpen(); showCheckoutSheet = true; close() },
                         systemName = "checkmark.circle",
                         backdrop = backdrop,
                     )
                     GlasmioMenuItem(
                         title = "إفراغ السلة",
-                        onClick = { showClearConfirm = true; close() },
+                        onClick = { state.haptics.warning(); showClearConfirm = true; close() },
                         systemName = "trash",
                         destructive = true,
                         backdrop = backdrop,
@@ -190,7 +193,7 @@ fun PosScreen(
                         selected = state.invoiceCurrency,
                         onSelected = {
                             if (it != state.invoiceCurrency) {
-                                state.haptics.tap()
+                                state.haptics.selection()
                                 state.invoiceCurrency = it
                             }
                         },
@@ -202,7 +205,10 @@ fun PosScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { showCheckoutSheet = true }
+                                .clickable {
+                                    state.haptics.sheetOpen()
+                                    showCheckoutSheet = true
+                                }
                                 .padding(top = 2.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
@@ -238,7 +244,10 @@ fun PosScreen(
                             }
                             Spacer(Modifier.width(10.dp))
                             GlasmioButton(
-                                onClick = { showCheckoutSheet = true },
+                                onClick = {
+                                    state.haptics.sheetOpen()
+                                    showCheckoutSheet = true
+                                },
                                 size = GlasmioButtonSize.Medium,
                                 emphasis = GlassEmphasis.Prominent,
                             ) {
@@ -253,17 +262,12 @@ fun PosScreen(
         }
 
         item(key = "pos_search") {
-            GlasmioSearchBar(
+            PosGlassSearchBar(
                 query = query,
                 onQueryChange = { query = it },
-                active = searchActive,
-                onActiveChange = { searchActive = it },
-                onClose = {
-                    query = TextFieldValue()
-                    searchActive = false
-                },
                 placeholder = "ابحث لإضافة منتج إلى السلة...",
-                closeContentDescription = "إغلاق البحث",
+                onFocusTick = { state.haptics.focus() },
+                onClearClick = { state.haptics.tap() },
                 modifier = Modifier.padding(bottom = 14.dp),
             )
         }
@@ -400,7 +404,7 @@ fun PosScreen(
         onDismiss = { showCheckoutSheet = false },
         onCompleted = { receipt ->
             showCheckoutSheet = false
-            completedReceipt = receipt
+            onSaleCompleted(receipt)
         },
     )
 
@@ -421,23 +425,6 @@ fun PosScreen(
             ),
         ),
     )
-
-    completedReceipt?.let { rec ->
-        val totalText = if (rec.currency.equals("SYP", true) && rec.originalSypTotal != null) {
-            PosFormatters.syp(rec.originalSypTotal)
-        } else {
-            PosFormatters.currency(rec.totalAmount, rec.currency, rec.exchangeRateAtSale ?: state.exchangeRate)
-        }
-        GlasmioAlertDialog(
-            visible = true,
-            onDismissRequest = { completedReceipt = null },
-            title = "تم حفظ الفاتورة بنجاح",
-            message = "رقم الفاتورة: ${PosFormatters.ltr(rec.invoiceNumber)}\nالإجمالي: $totalText\nالعميل: ${rec.customerName ?: "زبون نقدي"}",
-            buttons = listOf(
-                GlasmioAlertButtonSpec("موافق", { completedReceipt = null }),
-            ),
-        )
-    }
 }
 
 @Composable
@@ -506,22 +493,44 @@ private fun CheckoutSheet(
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        GlasmioTextField(
+                        PosGlassInputField(
                             value = discountText,
                             onValueChange = { discountText = it },
-                            placeholder = if (isSyp) "الخصم (بالليرة السورية)" else "الخصم (بالدولار USD)",
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            placeholder = "0",
+                            label = if (isSyp) "الخصم (ل.س)" else "الخصم (USD)",
+                            leadingSystemName = "tag.fill",
+                            isLtr = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Decimal,
+                                imeAction = ImeAction.Next,
+                            ),
+                            onFocusTick = { state.haptics.focus() },
+                            onClearClick = { state.haptics.tap() },
                         )
-                        GlasmioTextField(
+                        PosGlassInputField(
                             value = customerName,
                             onValueChange = { customerName = it },
-                            placeholder = "اسم العميل (اختياري)",
+                            placeholder = "زبون نقدي",
+                            label = "اسم العميل (اختياري)",
+                            leadingSystemName = "person.fill",
+                            isLtr = false,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                            onFocusTick = { state.haptics.focus() },
+                            onClearClick = { state.haptics.tap() },
                         )
-                        GlasmioTextField(
+                        PosGlassInputField(
                             value = customerPhone,
                             onValueChange = { customerPhone = it },
-                            placeholder = "رقم الهاتف (اختياري)",
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            placeholder = "09xxxxxxxx",
+                            label = "رقم الهاتف (اختياري)",
+                            leadingSystemName = "phone.fill",
+                            isLtr = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Phone,
+                                imeAction = ImeAction.Done,
+                            ),
+                            onFocusTick = { state.haptics.focus() },
+                            onClearClick = { state.haptics.tap() },
                         )
                     }
                 }
@@ -559,6 +568,7 @@ private fun CheckoutSheet(
             item(key = "checkout_submit") {
                 GlasmioButton(
                     onClick = {
+                        state.haptics.tap()
                         scope.launch {
                             val rec = state.completeSale(discountVal, customerName, customerPhone)
                             if (rec != null) onCompleted(rec)

@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,11 +21,13 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -34,22 +35,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hassani.electricalpos.electrical_pos_mobile.BuildConfig
 import com.hassani.electricalpos.electrical_pos_mobile.core.PosFormatters
 import com.hassani.electricalpos.electrical_pos_mobile.data.PosAppState
 import com.hassani.electricalpos.electrical_pos_mobile.theme.HassaniLogoEmblem
 import com.hassani.electricalpos.electrical_pos_mobile.theme.LocalPosSemanticColors
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassStatusPill
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosGlassInputField
 import com.kyant.capsule.ContinuousRoundedRectangle
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlassEmphasis
@@ -60,7 +63,6 @@ import io.github.neoruaa.glasmio.ui.GlasmioButton
 import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 import io.github.neoruaa.glasmio.ui.GlasmioIconButton
 import io.github.neoruaa.glasmio.ui.GlasmioSheetTopToolbar
-import io.github.neoruaa.glasmio.ui.GlasmioTextField
 import io.github.neoruaa.glasmio.ui.LocalGlasmioSheetContentPadding
 import kotlinx.coroutines.launch
 
@@ -72,11 +74,30 @@ fun LoginScreen(state: PosAppState) {
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
+    val passwordFocus = remember { FocusRequester() }
 
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var showPassword by remember { mutableStateOf(false) }
+    var errorShakeCount by remember { mutableIntStateOf(0) }
+    var userFieldError by remember { mutableStateOf(false) }
+    var passFieldError by remember { mutableStateOf(false) }
     var showServerSheet by remember { mutableStateOf(false) }
+
+    val submitLogin: () -> Unit = {
+        focusManager.clearFocus()
+        keyboard?.hide()
+        userFieldError = username.isBlank()
+        passFieldError = password.isBlank()
+        scope.launch {
+            val ok = state.login(username, password)
+            if (!ok) {
+                errorShakeCount++
+            } else {
+                userFieldError = false
+                passFieldError = false
+            }
+        }
+    }
 
     val badgeBorder = remember(isDark) {
         if (isDark) Color(0x3893C5FD) else Color(0x38154B9E)
@@ -101,7 +122,7 @@ fun LoginScreen(state: PosAppState) {
         ) {
             GlasmioIconButton(
                 onClick = {
-                    state.haptics.tap()
+                    state.haptics.sheetOpen()
                     showServerSheet = true
                 },
             ) {
@@ -201,7 +222,7 @@ fun LoginScreen(state: PosAppState) {
 
             Spacer(Modifier.height(28.dp))
 
-            // Elevated Liquid Glass Auth Card (preserves all official Glasmio glass buttons & fields!)
+            // Elevated Liquid Glass Auth Card (preserves all official Glasmio glass buttons!)
             GlassSurface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = ContinuousRoundedRectangle(30.dp),
@@ -269,84 +290,57 @@ fun LoginScreen(state: PosAppState) {
                             ),
                     )
 
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                        ) {
-                            SfIcon(
-                                systemName = "person.fill",
-                                contentDescription = null,
-                                tint = semantic.accent,
-                                size = 13.dp,
-                            )
-                            Text(
-                                text = "اسم المستخدم",
-                                style = GlasmioTheme.typography.labelMedium.copy(
-                                    color = colors.secondaryContent,
-                                    fontWeight = FontWeight.SemiBold,
-                                ),
-                            )
-                        }
-                        GlasmioTextField(
-                            value = username,
-                            onValueChange = {
-                                username = it
-                                state.clearError()
+                    PosGlassInputField(
+                        value = username,
+                        onValueChange = {
+                            username = it
+                            userFieldError = false
+                            state.clearError()
+                        },
+                        placeholder = "admin",
+                        label = "اسم المستخدم",
+                        leadingSystemName = "person.fill",
+                        isLtr = true,
+                        isError = userFieldError,
+                        errorTrigger = if (userFieldError) errorShakeCount else 0,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Ascii,
+                            imeAction = ImeAction.Next,
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = {
+                                state.haptics.selection()
+                                passwordFocus.requestFocus()
                             },
-                            placeholder = "مثال: admin",
-                        )
-                    }
+                        ),
+                        onFocusTick = { state.haptics.focus() },
+                        onClearClick = { state.haptics.tap() },
+                    )
 
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                        ) {
-                            SfIcon(
-                                systemName = "key.fill",
-                                contentDescription = null,
-                                tint = semantic.accent,
-                                size = 13.dp,
-                            )
-                            Text(
-                                text = "كلمة المرور",
-                                style = GlasmioTheme.typography.labelMedium.copy(
-                                    color = colors.secondaryContent,
-                                    fontWeight = FontWeight.SemiBold,
-                                ),
-                            )
-                        }
-                        GlasmioTextField(
-                            value = password,
-                            onValueChange = {
-                                password = it
-                                state.clearError()
-                            },
-                            placeholder = "••••••••",
-                            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                            trailing = {
-                                Box(
-                                    modifier = Modifier
-                                        .clickable {
-                                            state.haptics.tap()
-                                            showPassword = !showPassword
-                                        }
-                                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                                ) {
-                                    SfIcon(
-                                        systemName = if (showPassword) "eye.slash" else "eye",
-                                        contentDescription = "إظهار كلمة المرور",
-                                        tint = colors.secondaryContent,
-                                        size = 18.dp,
-                                    )
-                                }
-                            },
-                        )
-                    }
+                    PosGlassInputField(
+                        value = password,
+                        onValueChange = {
+                            password = it
+                            passFieldError = false
+                            state.clearError()
+                        },
+                        placeholder = "••••••••",
+                        label = "كلمة المرور",
+                        leadingSystemName = "key.fill",
+                        isLtr = true,
+                        isPassword = true,
+                        isError = passFieldError,
+                        errorTrigger = if (passFieldError) errorShakeCount else 0,
+                        focusRequester = passwordFocus,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done,
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { submitLogin() }),
+                        onFocusTick = { state.haptics.focus() },
+                        onClearClick = { state.haptics.tap() },
+                        onPasswordToggleClick = { state.haptics.selection() },
+                    )
 
                     AnimatedVisibility(
                         visible = !state.errorMessage.isNullOrBlank(),
@@ -366,11 +360,7 @@ fun LoginScreen(state: PosAppState) {
 
                     // Preserved Glasmio Liquid Glass primary CTA button
                     GlasmioButton(
-                        onClick = {
-                            focusManager.clearFocus()
-                            keyboard?.hide()
-                            scope.launch { state.login(username, password) }
-                        },
+                        onClick = submitLogin,
                         modifier = Modifier.fillMaxWidth(),
                         size = GlasmioButtonSize.Large,
                         emphasis = GlassEmphasis.Prominent,
@@ -440,7 +430,7 @@ fun LoginScreen(state: PosAppState) {
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                text = PosFormatters.ltr("USD / SYP  •  ElectricalPOS v3.8"),
+                text = PosFormatters.ltr("USD / SYP  •  ElectricalPOS v${BuildConfig.VERSION_NAME}"),
                 style = semantic.tabularStyle.copy(
                     fontSize = 11.sp,
                     color = colors.tertiaryContent,
@@ -470,7 +460,25 @@ fun ServerConfigSheet(
 
     var draftUrl by remember(visible, state.settings.serverUrl) { mutableStateOf(state.settings.serverUrl) }
     var testing by remember { mutableStateOf(false) }
+    var urlError by remember { mutableStateOf(false) }
+    var errorShakeCount by remember { mutableIntStateOf(0) }
     var testResult by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+
+    val saveUrl: () -> Unit = {
+        val cleaned = draftUrl.trim().trimEnd('/')
+        if (cleaned.isEmpty()) {
+            urlError = true
+            errorShakeCount++
+            state.haptics.warning()
+        } else {
+            focusManager.clearFocus()
+            keyboard?.hide()
+            state.updateSettings { it.copy(serverUrl = cleaned) }
+            state.haptics.success()
+            state.showToastAfter("تم حفظ عنوان السيرفر", 200L)
+            onDismiss()
+        }
+    }
 
     GlasmioBottomSheet(
         visible = visible,
@@ -495,14 +503,25 @@ fun ServerConfigSheet(
                 style = GlasmioTheme.typography.bodyMedium.copy(color = colors.secondaryContent, lineHeight = 22.sp),
             )
 
-            GlasmioTextField(
+            PosGlassInputField(
                 value = draftUrl,
                 onValueChange = {
                     draftUrl = it
+                    urlError = false
                     testResult = null
                 },
                 placeholder = "http://192.168.1.100:5000",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                leadingSystemName = "network",
+                isLtr = true,
+                isError = urlError,
+                errorTrigger = if (urlError) errorShakeCount else 0,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(onDone = { saveUrl() }),
+                onFocusTick = { state.haptics.focus() },
+                onClearClick = { state.haptics.tap() },
             )
 
             testResult?.let { (ok, msg) ->
@@ -538,14 +557,7 @@ fun ServerConfigSheet(
                 }
 
                 GlasmioButton(
-                    onClick = {
-                        focusManager.clearFocus()
-                        keyboard?.hide()
-                        state.updateSettings { it.copy(serverUrl = draftUrl.trim().trimEnd('/')) }
-                        state.haptics.success()
-                        state.showToastAfter("تم حفظ عنوان السيرفر", 200L)
-                        onDismiss()
-                    },
+                    onClick = saveUrl,
                     modifier = Modifier.weight(1f),
                     size = GlasmioButtonSize.Medium,
                     emphasis = GlassEmphasis.Prominent,

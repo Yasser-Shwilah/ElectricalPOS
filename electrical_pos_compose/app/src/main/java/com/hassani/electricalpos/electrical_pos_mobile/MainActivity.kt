@@ -30,7 +30,6 @@ import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassFloati
 import com.hassani.electricalpos.electrical_pos_mobile.ui.screens.LoginScreen
 import com.hassani.electricalpos.electrical_pos_mobile.ui.screens.MainShell
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
-import io.github.neoruaa.glasmio.ui.GlasmioTextSelectionHost
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,15 +71,13 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.fillMaxSize(),
                                 sampledContent = { LiquidGlassAmbientBackdrop() },
                                 overlayContent = {
-                                    GlasmioTextSelectionHost {
-                                        Box(Modifier.fillMaxSize()) {
-                                            LoginScreen(state = appState)
-                                            GlassFloatingToast(
-                                                message = appState.toastMessage,
-                                                onDismiss = { appState.clearToast() },
-                                                modifier = Modifier.align(Alignment.TopCenter),
-                                            )
-                                        }
+                                    Box(Modifier.fillMaxSize()) {
+                                        LoginScreen(state = appState)
+                                        GlassFloatingToast(
+                                            message = appState.toastMessage,
+                                            onDismiss = { appState.clearToast() },
+                                            modifier = Modifier.align(Alignment.TopCenter),
+                                        )
                                     }
                                 },
                             )

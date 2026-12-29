@@ -40,6 +40,7 @@ import com.hassani.electricalpos.electrical_pos_mobile.theme.LocalPosSemanticCol
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassCategoryChip
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassIconBadge
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassStatusPill
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosGlassSearchBar
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosLazyGroupedCardItem
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosPinnedGlassListPage
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.WateryCircleIconButton
@@ -58,7 +59,6 @@ import io.github.neoruaa.glasmio.ui.GlasmioListRow
 import io.github.neoruaa.glasmio.ui.GlasmioMenu
 import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
 import io.github.neoruaa.glasmio.ui.GlasmioMenuSeparator
-import io.github.neoruaa.glasmio.ui.GlasmioSearchBar
 import io.github.neoruaa.glasmio.ui.GlasmioSheetTopToolbar
 import io.github.neoruaa.glasmio.ui.GlasmioStepper
 import io.github.neoruaa.glasmio.ui.LocalGlasmioSheetContentPadding
@@ -75,9 +75,9 @@ fun CatalogScreen(
 ) {
     val colors = GlasmioTheme.colors
     val semantic = LocalPosSemanticColors.current
+    val searchFocusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
 
     var query by remember { mutableStateOf(TextFieldValue()) }
-    var searchActive by remember { mutableStateOf(false) }
     var selectedCategoryId by remember { mutableIntStateOf(0) }
     var stockFilter by remember { mutableIntStateOf(0) }
     var sortOrder by remember { mutableIntStateOf(0) } // 0=Default, 1=Price desc, 2=Qty asc, 3=Name
@@ -89,9 +89,11 @@ fun CatalogScreen(
     var showMovementsSheet by remember { mutableStateOf(false) }
     var movementsFilterProduct by remember { mutableStateOf<ProductModel?>(null) }
 
-    if (initialSearchActive && !searchActive) {
-        searchActive = true
-        onSearchConsumed()
+    androidx.compose.runtime.LaunchedEffect(initialSearchActive) {
+        if (initialSearchActive) {
+            runCatching { searchFocusRequester.requestFocus() }
+            onSearchConsumed()
+        }
     }
 
     val filtered = remember(state.productsRevision, state.products.size, query.text, selectedCategoryId, stockFilter, sortOrder) {
@@ -129,6 +131,7 @@ fun CatalogScreen(
         actions = {
             if (state.isAdmin) {
                 GlasmioIconButton(onClick = {
+                    state.haptics.sheetOpen()
                     editingProduct = null
                     showProductForm = true
                 }) {
@@ -143,7 +146,10 @@ fun CatalogScreen(
             }
             GlasmioMenu(
                 expanded = menuExpanded,
-                onExpandedChange = { menuExpanded = it },
+                onExpandedChange = {
+                    if (it && !menuExpanded) state.haptics.tap()
+                    menuExpanded = it
+                },
                 itemCount = 8,
                 separatorCount = 2,
                 reserveCheckmarkSpace = true,
@@ -158,32 +164,28 @@ fun CatalogScreen(
                     }
                 },
             ) { backdrop, close ->
-                GlasmioMenuItem("كل الحالات", { stockFilter = 0; close() }, checked = stockFilter == 0, systemName = "square.grid.2x2", backdrop = backdrop)
-                GlasmioMenuItem("مخزون منخفض", { stockFilter = 1; close() }, checked = stockFilter == 1, systemName = "exclamationmark.triangle", backdrop = backdrop)
-                GlasmioMenuItem("نافد فقط", { stockFilter = 2; close() }, checked = stockFilter == 2, systemName = "xmark.circle", backdrop = backdrop)
+                GlasmioMenuItem("كل الحالات", { state.haptics.selection(); stockFilter = 0; close() }, checked = stockFilter == 0, systemName = "square.grid.2x2", backdrop = backdrop)
+                GlasmioMenuItem("مخزون منخفض", { state.haptics.selection(); stockFilter = 1; close() }, checked = stockFilter == 1, systemName = "exclamationmark.triangle", backdrop = backdrop)
+                GlasmioMenuItem("نافد فقط", { state.haptics.selection(); stockFilter = 2; close() }, checked = stockFilter == 2, systemName = "xmark.circle", backdrop = backdrop)
                 GlasmioMenuSeparator()
-                GlasmioMenuItem("ترتيب: الأعلى سعراً", { sortOrder = 1; close() }, checked = sortOrder == 1, systemName = "arrow.up.circle", backdrop = backdrop)
-                GlasmioMenuItem("ترتيب: الأقل كمية", { sortOrder = 2; close() }, checked = sortOrder == 2, systemName = "arrow.down.circle", backdrop = backdrop)
-                GlasmioMenuItem("ترتيب: الاسم", { sortOrder = 3; close() }, checked = sortOrder == 3, systemName = "textformat", backdrop = backdrop)
+                GlasmioMenuItem("ترتيب: الأعلى سعراً", { state.haptics.selection(); sortOrder = 1; close() }, checked = sortOrder == 1, systemName = "arrow.up.circle", backdrop = backdrop)
+                GlasmioMenuItem("ترتيب: الأقل كمية", { state.haptics.selection(); sortOrder = 2; close() }, checked = sortOrder == 2, systemName = "arrow.down.circle", backdrop = backdrop)
+                GlasmioMenuItem("ترتيب: الاسم", { state.haptics.selection(); sortOrder = 3; close() }, checked = sortOrder == 3, systemName = "textformat", backdrop = backdrop)
                 GlasmioMenuSeparator()
-                GlasmioMenuItem("إدارة التصنيفات", { showCategoriesSheet = true; close() }, systemName = "folder.fill", backdrop = backdrop)
-                GlasmioMenuItem("سجل حركات المخزون", { movementsFilterProduct = null; showMovementsSheet = true; close() }, systemName = "clock.arrow.circlepath", backdrop = backdrop)
+                GlasmioMenuItem("إدارة التصنيفات", { state.haptics.sheetOpen(); showCategoriesSheet = true; close() }, systemName = "folder.fill", backdrop = backdrop)
+                GlasmioMenuItem("سجل حركات المخزون", { state.haptics.sheetOpen(); movementsFilterProduct = null; showMovementsSheet = true; close() }, systemName = "clock.arrow.circlepath", backdrop = backdrop)
             }
         },
         modifier = modifier.fillMaxSize(),
     ) {
         item(key = "search_bar") {
-            GlasmioSearchBar(
+            PosGlassSearchBar(
                 query = query,
                 onQueryChange = { query = it },
-                active = searchActive,
-                onActiveChange = { searchActive = it },
-                onClose = {
-                    query = TextFieldValue()
-                    searchActive = false
-                },
                 placeholder = "ابحث بالاسم أو رقم الموديل...",
-                closeContentDescription = "إغلاق البحث",
+                focusRequester = searchFocusRequester,
+                onFocusTick = { state.haptics.focus() },
+                onClearClick = { state.haptics.tap() },
                 modifier = Modifier.padding(bottom = 12.dp),
             )
         }
@@ -199,13 +201,13 @@ fun CatalogScreen(
                 GlassCategoryChip(
                     label = "الكل",
                     selected = selectedCategoryId == 0,
-                    onClick = { selectedCategoryId = 0 },
+                    onClick = { state.haptics.selection(); selectedCategoryId = 0 },
                 )
                 state.categories.forEach { cat ->
                     GlassCategoryChip(
                         label = cat.name,
                         selected = selectedCategoryId == cat.id,
-                        onClick = { selectedCategoryId = cat.id },
+                        onClick = { state.haptics.selection(); selectedCategoryId = cat.id },
                     )
                 }
             }
@@ -219,17 +221,17 @@ fun CatalogScreen(
                 GlassCategoryChip(
                     label = "كل الحالات",
                     selected = stockFilter == 0,
-                    onClick = { stockFilter = 0 },
+                    onClick = { state.haptics.selection(); stockFilter = 0 },
                 )
                 GlassCategoryChip(
                     label = "مخزون منخفض",
                     selected = stockFilter == 1,
-                    onClick = { stockFilter = 1 },
+                    onClick = { state.haptics.selection(); stockFilter = 1 },
                 )
                 GlassCategoryChip(
                     label = "نافد",
                     selected = stockFilter == 2,
-                    onClick = { stockFilter = 2 },
+                    onClick = { state.haptics.selection(); stockFilter = 2 },
                 )
             }
         }
@@ -262,7 +264,7 @@ fun CatalogScreen(
                 PosLazyGroupedCardItem(
                     isFirst = idx == 0,
                     isLast = idx == filtered.lastIndex,
-                    onClick = { auditProduct = product },
+                    onClick = { state.haptics.sheetOpen(); auditProduct = product },
                 ) {
                     Row(
                         modifier = Modifier
@@ -457,7 +459,7 @@ private fun StockAuditSheet(
                                 )
                                 GlasmioStepper(
                                     value = qty,
-                                    onValueChange = { qty = it },
+                                    onValueChange = { state.haptics.stepper(); qty = it },
                                     range = 0..9999,
                                     decreaseContentDescription = "إنقاص الكمية",
                                     increaseContentDescription = "زيادة الكمية",
@@ -486,6 +488,7 @@ private fun StockAuditSheet(
                     }
                     GlasmioButton(
                         onClick = {
+                            state.haptics.tap()
                             focusManager.clearFocus()
                             keyboard?.hide()
                             scope.launch {
@@ -509,18 +512,18 @@ private fun StockAuditSheet(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     GlasmioButton(
-                        onClick = { onShowMovements(p) },
+                        onClick = { state.haptics.sheetOpen(); onShowMovements(p) },
                         modifier = Modifier.weight(1f),
                         size = GlasmioButtonSize.Small,
                     ) { Text("حركات الصنف") }
                     if (state.isAdmin) {
                         GlasmioButton(
-                            onClick = { onEditProduct(p) },
+                            onClick = { state.haptics.sheetOpen(); onEditProduct(p) },
                             modifier = Modifier.weight(1f),
                             size = GlasmioButtonSize.Small,
                         ) { Text("تعديل المنتج") }
                         GlasmioButton(
-                            onClick = { deleteConfirm = true },
+                            onClick = { state.haptics.warning(); deleteConfirm = true },
                             modifier = Modifier.weight(0.7f),
                             size = GlasmioButtonSize.Small,
                         ) { Text("حذف", color = semantic.danger) }
@@ -541,6 +544,7 @@ private fun StockAuditSheet(
                 io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec(
                     label = "حذف",
                     onClick = {
+                        state.haptics.destructive()
                         deleteConfirm = false
                         scope.launch {
                             if (state.deleteProduct(product)) onDismiss()

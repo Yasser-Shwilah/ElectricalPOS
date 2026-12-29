@@ -320,7 +320,7 @@ class PosAppState(
 
     fun clearCart() {
         cart.clear()
-        haptics.tap()
+        haptics.destructive()
     }
 
     suspend fun completeSale(
@@ -413,7 +413,6 @@ class PosAppState(
                     )
                 }
                 cart.clear()
-                haptics.success()
                 record
             } else {
                 val record = api.createSale(
@@ -425,7 +424,6 @@ class PosAppState(
                     customerPhone = customerPhone,
                 )
                 cart.clear()
-                haptics.success()
                 refreshAll()
                 record
             }

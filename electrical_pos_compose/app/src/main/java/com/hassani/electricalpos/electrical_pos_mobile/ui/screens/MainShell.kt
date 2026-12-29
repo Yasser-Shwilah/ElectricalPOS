@@ -33,14 +33,18 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.hassani.electricalpos.electrical_pos_mobile.core.InvoicePrinter
 import com.hassani.electricalpos.electrical_pos_mobile.data.AppTab
 import com.hassani.electricalpos.electrical_pos_mobile.data.PosAppState
+import com.hassani.electricalpos.electrical_pos_mobile.data.SaleRecord
 import com.hassani.electricalpos.electrical_pos_mobile.theme.LiquidGlassAmbientBackdrop
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassFloatingToast
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.SaleSuccessOverlay
 import io.github.neoruaa.glasmio.glass.LocalBlurBackdrop
 import io.github.neoruaa.glasmio.glass.LocalGlassBackdrop
 import io.github.neoruaa.glasmio.glass.glassBackdropSource
@@ -52,7 +56,6 @@ import io.github.neoruaa.glasmio.scaffold.glasmioNavigationScrollHint
 import io.github.neoruaa.glasmio.scaffold.rememberGlasmioNavigationScrollState
 import io.github.neoruaa.glasmio.ui.GlasmioBarButtonItemBadge
 import io.github.neoruaa.glasmio.ui.GlasmioTabItem
-import io.github.neoruaa.glasmio.ui.GlasmioTextSelectionHost
 
 private enum class NavSlot {
     Dashboard,
@@ -77,9 +80,11 @@ fun MainShell(state: PosAppState) {
     }
 
     val navScrollState = rememberGlasmioNavigationScrollState(activeScroll)
+    val context = LocalContext.current
     var triggerCatalogSearch by remember { mutableStateOf(false) }
     var showExchangeSheet by remember { mutableStateOf(false) }
     var showInvoicesSheet by remember { mutableStateOf(false) }
+    var completedSale by remember { mutableStateOf<SaleRecord?>(null) }
 
     // Streamlined 120fps Glasmio backdrop architecture:
     // - wallpaperBackdrop records ONLY the static sculpted satin ribbons -> ZERO per-frame
@@ -171,142 +176,160 @@ fun MainShell(state: PosAppState) {
         LocalGlassBackdrop provides wallpaperBackdrop,
         LocalBlurBackdrop provides wallpaperBackdrop,
     ) {
-        GlasmioTextSelectionHost(backdrop = wallpaperBackdrop) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .nestedScroll(navScrollState.nestedScrollConnection),
+        ) {
+            // Static sculpted ribbon source for zero-lag in-page glass & modal menus
+            LiquidGlassAmbientBackdrop(
+                modifier = Modifier
+                    .glassBackdropSource(wallpaperBackdrop)
+                    .trackBackdropPosition(wallpaperBackdrop),
+            )
+
+            // Recorded live tab layer feeding ONLY the floating bottom nav bar & Search capsule
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .nestedScroll(navScrollState.nestedScrollConnection),
+                    .glassBackdropSource(navigationBackdrop)
+                    .trackBackdropPosition(navigationBackdrop),
             ) {
-                // Static sculpted ribbon source for zero-lag in-page glass & modal menus
-                LiquidGlassAmbientBackdrop(
-                    modifier = Modifier
-                        .glassBackdropSource(wallpaperBackdrop)
-                        .trackBackdropPosition(wallpaperBackdrop),
-                )
-
-                // Recorded live tab layer feeding ONLY the floating bottom nav bar & Search capsule
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .glassBackdropSource(navigationBackdrop)
-                        .trackBackdropPosition(navigationBackdrop),
+                RetainedTabSlot(
+                    mounted = visitedTabs[AppTab.Dashboard] == true,
+                    active = state.activeTab == AppTab.Dashboard,
                 ) {
-                    RetainedTabSlot(
-                        mounted = visitedTabs[AppTab.Dashboard] == true,
-                        active = state.activeTab == AppTab.Dashboard,
-                    ) {
-                        DashboardScreen(
-                            state = state,
-                            listState = dashScroll,
-                            bottomPadding = pageBottomPadding,
-                            onOpenExchangeSheet = { showExchangeSheet = true },
-                            onOpenInvoicesSheet = { showInvoicesSheet = true },
-                        )
-                    }
-                    RetainedTabSlot(
-                        mounted = visitedTabs[AppTab.Catalog] == true,
-                        active = state.activeTab == AppTab.Catalog,
-                    ) {
-                        CatalogScreen(
-                            state = state,
-                            listState = catalogScroll,
-                            bottomPadding = pageBottomPadding,
-                            initialSearchActive = triggerCatalogSearch,
-                            onSearchConsumed = { triggerCatalogSearch = false },
-                        )
-                    }
-                    RetainedTabSlot(
-                        mounted = visitedTabs[AppTab.Pos] == true,
-                        active = state.activeTab == AppTab.Pos,
-                    ) {
-                        PosScreen(
-                            state = state,
-                            listState = posScroll,
-                            bottomPadding = pageBottomPadding,
-                        )
-                    }
-                    RetainedTabSlot(
-                        mounted = visitedTabs[AppTab.More] == true,
-                        active = state.activeTab == AppTab.More,
-                    ) {
-                        MoreScreen(
-                            state = state,
-                            listState = moreScroll,
-                            bottomPadding = pageBottomPadding,
-                            onOpenExchangeSheet = { showExchangeSheet = true },
-                            onOpenInvoicesSheet = { showInvoicesSheet = true },
-                        )
-                    }
-                }
-
-                // Floating Glasmio Liquid Glass capsule bar with live page refraction
-                val currentDensity = LocalDensity.current
-                val barDensity = remember(currentDensity) {
-                    Density(
-                        density = currentDensity.density,
-                        fontScale = (currentDensity.fontScale * 0.85f).coerceIn(0.75f, 0.88f),
+                    DashboardScreen(
+                        state = state,
+                        listState = dashScroll,
+                        bottomPadding = pageBottomPadding,
+                        onOpenExchangeSheet = { showExchangeSheet = true },
+                        onOpenInvoicesSheet = { showInvoicesSheet = true },
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
-                        .glasmioNavigationScrollHint(navScrollState.scrollHintProgress)
-                        .navigationBarsPadding()
-                        .zIndex(10f),
+                RetainedTabSlot(
+                    mounted = visitedTabs[AppTab.Catalog] == true,
+                    active = state.activeTab == AppTab.Catalog,
                 ) {
-                    CompositionLocalProvider(LocalDensity provides barDensity) {
-                        GlasmioNavigationBarWithTrailingItem(
-                            items = mainTabs,
-                            trailingItem = searchItem,
-                            selectedKey = selectedSlot,
-                            onSelected = { slot ->
-                                val nextTab = when (slot) {
-                                    NavSlot.Dashboard -> AppTab.Dashboard
-                                    NavSlot.Catalog -> AppTab.Catalog
-                                    NavSlot.Pos -> AppTab.Pos
-                                    NavSlot.More -> AppTab.More
-                                    NavSlot.Search -> {
-                                        triggerCatalogSearch = true
-                                        AppTab.Catalog
-                                    }
-                                }
-                                if (nextTab != state.activeTab) {
-                                    state.haptics.tabSwitch()
-                                    navScrollState.expand()
-                                    state.activeTab = nextTab
-                                }
-                            },
-                            onExpand = { navScrollState.expand() },
-                            compactProgress = navScrollState.compactProgress,
-                            detachTrailingItem = true,
-                            backdrop = navigationBackdrop,
-                        )
-                    }
+                    CatalogScreen(
+                        state = state,
+                        listState = catalogScroll,
+                        bottomPadding = pageBottomPadding,
+                        initialSearchActive = triggerCatalogSearch,
+                        onSearchConsumed = { triggerCatalogSearch = false },
+                    )
                 }
-
-                GlassFloatingToast(
-                    message = state.toastMessage,
-                    onDismiss = { state.clearToast() },
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .zIndex(20f),
-                )
+                RetainedTabSlot(
+                    mounted = visitedTabs[AppTab.Pos] == true,
+                    active = state.activeTab == AppTab.Pos,
+                ) {
+                    PosScreen(
+                        state = state,
+                        listState = posScroll,
+                        bottomPadding = pageBottomPadding,
+                        onSaleCompleted = { completedSale = it },
+                    )
+                }
+                RetainedTabSlot(
+                    mounted = visitedTabs[AppTab.More] == true,
+                    active = state.activeTab == AppTab.More,
+                ) {
+                    MoreScreen(
+                        state = state,
+                        listState = moreScroll,
+                        bottomPadding = pageBottomPadding,
+                        onOpenExchangeSheet = { showExchangeSheet = true },
+                        onOpenInvoicesSheet = { showInvoicesSheet = true },
+                    )
+                }
             }
 
-            ExchangeRateSheet(
-                visible = showExchangeSheet,
-                state = state,
-                onDismiss = { showExchangeSheet = false },
+            // Floating Glasmio Liquid Glass capsule bar with live page refraction
+            val currentDensity = LocalDensity.current
+            val barDensity = remember(currentDensity) {
+                Density(
+                    density = currentDensity.density,
+                    fontScale = (currentDensity.fontScale * 0.85f).coerceIn(0.75f, 0.88f),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .glasmioNavigationScrollHint(navScrollState.scrollHintProgress)
+                    .navigationBarsPadding()
+                    .zIndex(10f),
+            ) {
+                CompositionLocalProvider(LocalDensity provides barDensity) {
+                    GlasmioNavigationBarWithTrailingItem(
+                        items = mainTabs,
+                        trailingItem = searchItem,
+                        selectedKey = selectedSlot,
+                        onSelected = { slot ->
+                            val nextTab = when (slot) {
+                                NavSlot.Dashboard -> AppTab.Dashboard
+                                NavSlot.Catalog -> AppTab.Catalog
+                                NavSlot.Pos -> AppTab.Pos
+                                NavSlot.More -> AppTab.More
+                                NavSlot.Search -> {
+                                    triggerCatalogSearch = true
+                                    AppTab.Catalog
+                                }
+                            }
+                            if (nextTab != state.activeTab) {
+                                state.haptics.tabSwitch()
+                                navScrollState.expand()
+                                state.activeTab = nextTab
+                            }
+                        },
+                        onExpand = { navScrollState.expand() },
+                        compactProgress = navScrollState.compactProgress,
+                        detachTrailingItem = true,
+                        backdrop = navigationBackdrop,
+                    )
+                }
+            }
+
+            GlassFloatingToast(
+                message = state.toastMessage,
+                onDismiss = { state.clearToast() },
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .zIndex(20f),
             )
 
-            InvoicesSheet(
-                visible = showInvoicesSheet,
-                state = state,
-                onDismiss = { showInvoicesSheet = false },
+            SaleSuccessOverlay(
+                sale = completedSale,
+                activeExchangeRate = state.exchangeRate,
+                onCelebrationTick = { state.haptics.saleCelebration() },
+                onPrint = { rec ->
+                    state.haptics.success()
+                    InvoicePrinter.printSaleInvoice(context, rec, state.exchangeRate)
+                },
+                onShare = { rec ->
+                    state.haptics.tap()
+                    InvoicePrinter.shareSaleText(context, rec, state.exchangeRate)
+                },
+                onDismiss = {
+                    state.haptics.tap()
+                    completedSale = null
+                },
+                modifier = Modifier.zIndex(30f),
             )
         }
+
+        ExchangeRateSheet(
+            visible = showExchangeSheet,
+            state = state,
+            onDismiss = { showExchangeSheet = false },
+        )
+
+        InvoicesSheet(
+            visible = showInvoicesSheet,
+            state = state,
+            onDismiss = { showInvoicesSheet = false },
+        )
     }
 }
 

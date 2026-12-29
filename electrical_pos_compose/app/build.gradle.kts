@@ -12,8 +12,8 @@ if (keystorePropertiesFile.exists()) {
 }
 val requireReleaseSigning = System.getenv("REQUIRE_RELEASE_SIGNING") == "true"
 
-val appVersionName = providers.gradleProperty("appVersionName").orElse("4.0.0").get()
-val appVersionCode = providers.gradleProperty("appVersionCode").map(String::toInt).orElse(40000).get()
+val appVersionName = providers.gradleProperty("appVersionName").orElse("4.1.0").get()
+val appVersionCode = providers.gradleProperty("appVersionCode").map(String::toInt).orElse(40100).get()
 
 android {
     namespace = "com.hassani.electricalpos.electrical_pos_mobile"

@@ -43,6 +43,8 @@ import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassCatego
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassIconBadge
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassStatusPill
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosFrostedCard
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosGlassInputField
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosGlassSearchBar
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.SummaryMetricRow
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlassEmphasis
@@ -59,11 +61,9 @@ import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 import io.github.neoruaa.glasmio.ui.GlasmioCardTitle
 import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
 import io.github.neoruaa.glasmio.ui.GlasmioListRow
-import io.github.neoruaa.glasmio.ui.GlasmioSearchBar
 import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
 import io.github.neoruaa.glasmio.ui.GlasmioSheetCardList
 import io.github.neoruaa.glasmio.ui.GlasmioSheetTopToolbar
-import io.github.neoruaa.glasmio.ui.GlasmioTextField
 import io.github.neoruaa.glasmio.ui.LocalGlasmioSheetContentPadding
 import kotlinx.coroutines.launch
 
@@ -126,17 +126,26 @@ fun ProductFormSheet(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(
-                            text = "اسم المنتج",
-                            style = GlasmioTheme.typography.labelMedium.copy(color = colors.secondaryContent),
+                        PosGlassInputField(
+                            value = name,
+                            onValueChange = { name = it },
+                            placeholder = "براد سامسونج إنفرتر 18 قدم",
+                            label = "اسم المنتج",
+                            leadingSystemName = "shippingbox.fill",
+                            onFocusTick = { state.haptics.focus() },
+                            onClearClick = { state.haptics.tap() },
                         )
-                        GlasmioTextField(value = name, onValueChange = { name = it }, placeholder = "مثال: براد سامسونج إنفرتر 18 قدم")
 
-                        Text(
-                            text = "رقم الموديل / الكود (اختياري)",
-                            style = GlasmioTheme.typography.labelMedium.copy(color = colors.secondaryContent),
+                        PosGlassInputField(
+                            value = model,
+                            onValueChange = { model = it },
+                            placeholder = "SM-RB38",
+                            label = "رقم الموديل / الكود (اختياري)",
+                            leadingSystemName = "barcode",
+                            isLtr = true,
+                            onFocusTick = { state.haptics.focus() },
+                            onClearClick = { state.haptics.tap() },
                         )
-                        GlasmioTextField(value = model, onValueChange = { model = it }, placeholder = "مثال: SM-RB38")
 
                         Text(
                             text = "التصنيف",
@@ -152,43 +161,52 @@ fun ProductFormSheet(
                                 GlassCategoryChip(
                                     label = cat.name,
                                     selected = catId == cat.id,
-                                    onClick = { catId = cat.id },
+                                    onClick = { state.haptics.selection(); catId = cat.id },
                                 )
                             }
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("سعر الشراء (USD)", style = GlasmioTheme.typography.labelSmall.copy(color = colors.secondaryContent))
-                                GlasmioTextField(
-                                    value = buyPrice,
-                                    onValueChange = { buyPrice = it },
-                                    placeholder = "0.00",
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                )
-                            }
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("سعر البيع (USD)", style = GlasmioTheme.typography.labelSmall.copy(color = colors.secondaryContent))
-                                GlasmioTextField(
-                                    value = sellPrice,
-                                    onValueChange = { sellPrice = it },
-                                    placeholder = "0.00",
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                )
-                            }
+                            PosGlassInputField(
+                                value = buyPrice,
+                                onValueChange = { buyPrice = it },
+                                placeholder = "0.00",
+                                label = "سعر الشراء (USD)",
+                                isLtr = true,
+                                modifier = Modifier.weight(1f),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                onFocusTick = { state.haptics.focus() },
+                                onClearClick = { state.haptics.tap() },
+                            )
+                            PosGlassInputField(
+                                value = sellPrice,
+                                onValueChange = { sellPrice = it },
+                                placeholder = "0.00",
+                                label = "سعر البيع (USD)",
+                                isLtr = true,
+                                modifier = Modifier.weight(1f),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                onFocusTick = { state.haptics.focus() },
+                                onClearClick = { state.haptics.tap() },
+                            )
                         }
 
-                        Text("الكمية في المخزون", style = GlasmioTheme.typography.labelMedium.copy(color = colors.secondaryContent))
-                        GlasmioTextField(
+                        PosGlassInputField(
                             value = qty,
                             onValueChange = { qty = it },
                             placeholder = "0",
+                            label = "الكمية في المخزون",
+                            leadingSystemName = "number",
+                            isLtr = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            onFocusTick = { state.haptics.focus() },
+                            onClearClick = { state.haptics.tap() },
                         )
 
                         Spacer(Modifier.height(4.dp))
                         GlasmioButton(
                             onClick = {
+                                state.haptics.tap()
                                 focus.clearFocus()
                                 keyboard?.hide()
                                 scope.launch {
@@ -270,10 +288,13 @@ fun CategoriesSheet(
                                 text = if (editing == null) "إضافة تصنيف جديد" else "تعديل: ${editing!!.name}",
                                 style = GlasmioTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = GlasmioTheme.colors.content),
                             )
-                            GlasmioTextField(
+                            PosGlassInputField(
                                 value = nameInput,
                                 onValueChange = { nameInput = it },
                                 placeholder = "اسم التصنيف (مثال: مكانس كهربائية)",
+                                leadingSystemName = "folder.fill",
+                                onFocusTick = { state.haptics.focus() },
+                                onClearClick = { state.haptics.tap() },
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (editing != null) {
@@ -471,7 +492,6 @@ fun PartnersManagementSheet(
     val debtLabel = if (isCustomer) "إجمالي الذمم على العملاء" else "إجمالي المستحقات للموردين"
 
     var searchQuery by remember(visible) { mutableStateOf(TextFieldValue()) }
-    var searchActive by remember(visible) { mutableStateOf(false) }
     var editing by remember { mutableStateOf<PartnerModel?>(null) }
     var showForm by remember { mutableStateOf(false) }
     var payTarget by remember { mutableStateOf<PartnerModel?>(null) }
@@ -537,14 +557,12 @@ fun PartnersManagementSheet(
             }
 
             item(key = "partners_search") {
-                GlasmioSearchBar(
+                PosGlassSearchBar(
                     query = searchQuery,
                     onQueryChange = { searchQuery = it },
-                    active = searchActive,
-                    onActiveChange = { searchActive = it },
-                    onClose = { searchQuery = TextFieldValue(); searchActive = false },
                     placeholder = "بحث بالاسم أو الهاتف...",
-                    closeContentDescription = "إغلاق البحث",
+                    onFocusTick = { state.haptics.focus() },
+                    onClearClick = { state.haptics.tap() },
                 )
             }
 
@@ -573,7 +591,7 @@ fun PartnersManagementSheet(
                                     )
                                 },
                                 showTopSeparator = idx > 0,
-                                onClick = { payTarget = p },
+                                onClick = { state.haptics.sheetOpen(); payTarget = p },
                             )
                         }
                     }
@@ -616,16 +634,36 @@ fun PartnersManagementSheet(
                     ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                GlasmioTextField(value = name, onValueChange = { name = it }, placeholder = "الاسم الكامل / اسم المحل")
-                GlasmioTextField(value = phone, onValueChange = { phone = it }, placeholder = "رقم الهاتف أو العنوان")
-                GlasmioTextField(
+                PosGlassInputField(
+                    value = name,
+                    onValueChange = { name = it },
+                    placeholder = "الاسم الكامل / اسم المحل",
+                    leadingSystemName = "person.fill",
+                    onFocusTick = { state.haptics.focus() },
+                    onClearClick = { state.haptics.tap() },
+                )
+                PosGlassInputField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    placeholder = "رقم الهاتف أو العنوان",
+                    leadingSystemName = "phone.fill",
+                    isLtr = true,
+                    onFocusTick = { state.haptics.focus() },
+                    onClearClick = { state.haptics.tap() },
+                )
+                PosGlassInputField(
                     value = debt,
                     onValueChange = { debt = it },
                     placeholder = "الرصيد / الذمة (USD)",
+                    leadingSystemName = "dollarsign.circle.fill",
+                    isLtr = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    onFocusTick = { state.haptics.focus() },
+                    onClearClick = { state.haptics.tap() },
                 )
                 GlasmioButton(
                     onClick = {
+                        state.haptics.tap()
                         scope.launch {
                             saving = true
                             val ok = state.savePartner(isCustomer, editing?.id, name, phone, debt.toDoubleOrNull() ?: 0.0)
@@ -678,19 +716,26 @@ fun PartnersManagementSheet(
                 GlasmioSegmentedControl(
                     items = listOf("USD" to "USD", "SYP" to "SYP"),
                     selected = currency,
-                    onSelected = { currency = it },
+                    onSelected = { state.haptics.selection(); currency = it },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                GlasmioTextField(
+                PosGlassInputField(
                     value = amount,
                     onValueChange = { amount = it },
                     placeholder = "مبلغ الدفعة",
+                    leadingSystemName = "banknote.fill",
+                    isLtr = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    onFocusTick = { state.haptics.focus() },
+                    onClearClick = { state.haptics.tap() },
                 )
-                GlasmioTextField(
+                PosGlassInputField(
                     value = notes,
                     onValueChange = { notes = it },
                     placeholder = "ملاحظة (اختياري)",
+                    leadingSystemName = "note.text",
+                    onFocusTick = { state.haptics.focus() },
+                    onClearClick = { state.haptics.tap() },
                 )
                 GlasmioButton(
                     onClick = {
@@ -855,18 +900,44 @@ fun UsersSheet(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (editing == null) {
-                    GlasmioTextField(value = username, onValueChange = { username = it }, placeholder = "اسم المستخدم (إنجليزي)")
-                    GlasmioTextField(value = password, onValueChange = { password = it }, placeholder = "كلمة المرور (4 أحرف+)")
+                    PosGlassInputField(
+                        value = username,
+                        onValueChange = { username = it },
+                        placeholder = "اسم المستخدم (إنجليزي)",
+                        leadingSystemName = "person.fill",
+                        isLtr = true,
+                        onFocusTick = { state.haptics.focus() },
+                        onClearClick = { state.haptics.tap() },
+                    )
+                    PosGlassInputField(
+                        value = password,
+                        onValueChange = { password = it },
+                        placeholder = "كلمة المرور (4 أحرف+)",
+                        leadingSystemName = "key.fill",
+                        isLtr = true,
+                        isPassword = true,
+                        onFocusTick = { state.haptics.focus() },
+                        onClearClick = { state.haptics.tap() },
+                        onPasswordToggleClick = { state.haptics.selection() },
+                    )
                 }
-                GlasmioTextField(value = fullName, onValueChange = { fullName = it }, placeholder = "الاسم الكامل")
+                PosGlassInputField(
+                    value = fullName,
+                    onValueChange = { fullName = it },
+                    placeholder = "الاسم الكامل",
+                    leadingSystemName = "person.text.rectangle",
+                    onFocusTick = { state.haptics.focus() },
+                    onClearClick = { state.haptics.tap() },
+                )
                 GlasmioSegmentedControl(
                     items = listOf("Admin" to "مدير (Admin)", "Accountant" to "محاسب"),
                     selected = role,
-                    onSelected = { role = it },
+                    onSelected = { state.haptics.selection(); role = it },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 GlasmioButton(
                     onClick = {
+                        state.haptics.tap()
                         scope.launch {
                             saving = true
                             val ok = state.saveUser(editing?.id, username, password, fullName, role)
@@ -883,13 +954,13 @@ fun UsersSheet(
                 editing?.let { u ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         GlasmioButton(
-                            onClick = { resetTarget = u; showForm = false },
+                            onClick = { state.haptics.sheetOpen(); resetTarget = u; showForm = false },
                             modifier = Modifier.weight(1f),
                             size = GlasmioButtonSize.Medium,
                         ) { Text("تغيير كلمة المرور") }
                         if (u.id != state.currentUser?.id) {
                             GlasmioButton(
-                                onClick = { deleteTarget = u; showForm = false },
+                                onClick = { state.haptics.warning(); deleteTarget = u; showForm = false },
                                 modifier = Modifier.weight(1f),
                                 size = GlasmioButtonSize.Medium,
                             ) { Text("حذف", color = semantic.danger) }
@@ -920,9 +991,20 @@ fun UsersSheet(
                     ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                GlasmioTextField(value = newPass, onValueChange = { newPass = it }, placeholder = "كلمة المرور الجديدة")
+                PosGlassInputField(
+                    value = newPass,
+                    onValueChange = { newPass = it },
+                    placeholder = "كلمة المرور الجديدة",
+                    leadingSystemName = "key.fill",
+                    isLtr = true,
+                    isPassword = true,
+                    onFocusTick = { state.haptics.focus() },
+                    onClearClick = { state.haptics.tap() },
+                    onPasswordToggleClick = { state.haptics.selection() },
+                )
                 GlasmioButton(
                     onClick = {
+                        state.haptics.tap()
                         scope.launch {
                             if (state.resetUserPassword(u.id, newPass)) resetTarget = null
                         }
@@ -945,7 +1027,7 @@ fun UsersSheet(
                 GlasmioAlertButtonSpec("إلغاء", { deleteTarget = null }, role = GlasmioAlertButtonRole.Cancel),
                 GlasmioAlertButtonSpec(
                     label = "حذف",
-                    onClick = { scope.launch { state.deleteUser(u) }; deleteTarget = null },
+                    onClick = { state.haptics.destructive(); scope.launch { state.deleteUser(u) }; deleteTarget = null },
                     role = GlasmioAlertButtonRole.Destructive,
                 ),
             ),
@@ -999,9 +1081,17 @@ fun BackupsSheet(
                             text = "إنشاء نسخة احتياطية فورية",
                             style = GlasmioTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = GlasmioTheme.colors.content),
                         )
-                        GlasmioTextField(value = desc, onValueChange = { desc = it }, placeholder = "وصف النسخة (اختياري)")
+                        PosGlassInputField(
+                            value = desc,
+                            onValueChange = { desc = it },
+                            placeholder = "وصف النسخة (اختياري)",
+                            leadingSystemName = "externaldrive.fill",
+                            onFocusTick = { state.haptics.focus() },
+                            onClearClick = { state.haptics.tap() },
+                        )
                         GlasmioButton(
                             onClick = {
+                                state.haptics.tap()
                                 scope.launch {
                                     creating = true
                                     val ok = state.createBackup(desc)
