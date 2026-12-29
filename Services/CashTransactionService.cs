@@ -1,5 +1,6 @@
 using ElectricalPOS.Models;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 
 namespace ElectricalPOS.Services
 {
@@ -21,6 +22,113 @@ namespace ElectricalPOS.Services
                 .Where(ct => ct.Date.Date >= startDate.Date && ct.Date.Date <= endDate.Date)
                 .OrderByDescending(ct => ct.Date)
                 .ToListAsync();
+        }
+
+        public async Task<List<CashTransaction>> GetShopExpensesAsync(DateTime startDate, DateTime endDate)
+        {
+            using var context = new ElectricalPOSContext();
+            return await context.CashTransactions
+                .Include(ct => ct.RecordedBy)
+                .Where(ct => ct.Type == "مصروف"
+                    && ct.ExpenseCategory != null
+                    && ct.Date >= startDate.Date
+                    && ct.Date < endDate.Date.AddDays(1))
+                .OrderByDescending(ct => ct.Date)
+                .ThenByDescending(ct => ct.Id)
+                .ToListAsync();
+        }
+
+        public async Task<(bool Success, string Message)> AddShopExpenseAsync(
+            User administrator,
+            decimal originalAmount,
+            string currency,
+            string category,
+            string description,
+            string? paidTo,
+            string? referenceNumber,
+            DateTime expenseDate)
+        {
+            if (!string.Equals(administrator.Role, "Admin", StringComparison.OrdinalIgnoreCase))
+                return (false, "تسجيل مصروفات المحل متاح لمدير النظام فقط.");
+            originalAmount = decimal.Round(originalAmount, 2, MidpointRounding.AwayFromZero);
+            if (originalAmount <= 0)
+                return (false, "يجب أن يكون مبلغ المصروف أكبر من صفر.");
+            if (string.IsNullOrWhiteSpace(category) || string.IsNullOrWhiteSpace(description))
+                return (false, "يرجى اختيار تصنيف المصروف وإدخال بيان واضح.");
+            if (category.Trim().Length > 100 || description.Trim().Length > 500
+                || (paidTo?.Trim().Length ?? 0) > 200 || (referenceNumber?.Trim().Length ?? 0) > 100)
+                return (false, "تجاوز أحد الحقول الحد المسموح لطوله.");
+            if (currency is not ("USD" or "SYP"))
+                return (false, "العملة المختارة غير مدعومة.");
+            if (expenseDate.Date > DateTime.Today)
+                return (false, "لا يمكن تسجيل مصروف بتاريخ مستقبلي.");
+
+            using var context = new ElectricalPOSContext();
+            await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+            decimal? rate = null;
+            decimal amountInUsd = originalAmount;
+            if (currency == "SYP")
+            {
+                var activeRate = await context.ExchangeRates
+                    .Where(r => r.IsActive)
+                    .OrderByDescending(r => r.EffectiveAt)
+                    .ThenByDescending(r => r.Id)
+                    .FirstOrDefaultAsync();
+                if (activeRate == null || activeRate.USDToSYP <= 0)
+                    return (false, "لا يوجد سعر صرف نشط. حدّث سعر الصرف قبل تسجيل مصروف بالليرة.");
+
+                rate = activeRate.USDToSYP;
+                amountInUsd = new CurrencyService().ConvertSypToUsd(originalAmount, rate.Value);
+            }
+
+            var totalIncome = await context.CashTransactions
+                .Where(ct => ct.Type == "إيراد")
+                .SumAsync(ct => (decimal?)ct.Amount) ?? 0m;
+            var totalExpenses = await context.CashTransactions
+                .Where(ct => ct.Type == "مصروف")
+                .SumAsync(ct => (decimal?)ct.Amount) ?? 0m;
+            var currentBalance = totalIncome - totalExpenses;
+            if (amountInUsd > currentBalance)
+                return (false, $"رصيد الصندوق غير كافٍ. المتاح {currentBalance:N2} USD، وقيمة المصروف {amountInUsd:N2} USD.");
+
+            var now = DateTime.Now;
+            context.CashTransactions.Add(new CashTransaction
+            {
+                Date = expenseDate.Date == DateTime.Today ? now : expenseDate.Date,
+                Type = "مصروف",
+                Amount = amountInUsd,
+                OriginalAmount = decimal.Round(originalAmount, 2, MidpointRounding.AwayFromZero),
+                Currency = currency,
+                ExchangeRateAtTransaction = rate,
+                ExpenseCategory = category.Trim(),
+                PaidTo = string.IsNullOrWhiteSpace(paidTo) ? null : paidTo.Trim(),
+                ReferenceNumber = string.IsNullOrWhiteSpace(referenceNumber) ? null : referenceNumber.Trim(),
+                RecordedByUserId = administrator.Id,
+                Description = description.Trim()
+            });
+
+            await context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return (true, "تم تسجيل المصروف وخصمه من رصيد الصندوق.");
+        }
+
+        public async Task<(bool Success, string Message)> DeleteShopExpenseAsync(int id, User administrator)
+        {
+            if (!string.Equals(administrator.Role, "Admin", StringComparison.OrdinalIgnoreCase))
+                return (false, "حذف مصروفات المحل متاح لمدير النظام فقط.");
+
+            using var context = new ElectricalPOSContext();
+            await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+            var expense = await context.CashTransactions.FirstOrDefaultAsync(ct =>
+                ct.Id == id && ct.Type == "مصروف" && ct.ExpenseCategory != null);
+            if (expense == null)
+                return (false, "المصروف غير موجود أو لا يمكن حذفه من هذا القسم.");
+
+            context.CashTransactions.Remove(expense);
+            await context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return (true, "تم حذف المصروف وإعادة قيمته إلى رصيد الصندوق.");
         }
 
         public async Task<bool> AddCashTransactionAsync(CashTransaction transaction)

@@ -180,7 +180,7 @@ namespace ElectricalPOS.Services
             foreach (var item in invoice.InvoiceItems)
             {
                 var productName = item.ProductName ?? "منتج";
-                itemsHtml.Append($"<tr>\n                    <td class=\"left-align value-bold\">{item.UnitPrice:N2}</td>\n                    <td class=\"left-align value-bold\">{item.Quantity}</td>\n                    <td class=\"product-name value-bold\">{productName}</td>\n                    <td class=\"left-align value-bold\">{item.Subtotal:N2}</td>\n                    <td class=\"number value-bold\">{index}</td>\n                </tr>");
+                itemsHtml.Append($"<tr>\n                    <td class=\"left-align value-bold\">{item.UnitPrice:N2}</td>\n                    <td class=\"left-align value-bold\">{item.Quantity}</td>\n                    <td class=\"product-name value-bold\">{productName}</td>\n                    <td class=\"left-align value-bold\">0.00</td>\n                    <td class=\"left-align value-bold\">{item.Subtotal:N2}</td>\n                    <td class=\"number value-bold\">{index}</td>\n                </tr>");
                 index++;
             }
 
@@ -238,24 +238,33 @@ namespace ElectricalPOS.Services
             foreach (var item in sale.SaleItems)
             {
                 var productName = item.Product?.Name ?? "منتج";
-                var unitPrice = isSyp && capturedRate.HasValue
-                    ? currencyService.ConvertUsdToSyp(item.UnitPrice, capturedRate.Value)
-                    : item.UnitPrice;
-                var itemTotal = isSyp && capturedRate.HasValue
-                    ? currencyService.ConvertUsdToSyp(item.TotalPrice, capturedRate.Value)
-                    : item.TotalPrice;
+                var unitPrice = isSyp && item.OriginalSYPUnitPrice.HasValue
+                    ? item.OriginalSYPUnitPrice.Value
+                    : isSyp && capturedRate.HasValue
+                        ? currencyService.ConvertUsdToSyp(item.UnitPrice, capturedRate.Value)
+                        : item.UnitPrice;
+                var itemTotal = isSyp && item.OriginalSYPTotalPrice.HasValue
+                    ? item.OriginalSYPTotalPrice.Value
+                    : isSyp && capturedRate.HasValue
+                        ? currencyService.ConvertUsdToSyp(item.TotalPrice, capturedRate.Value)
+                        : item.TotalPrice;
+                var itemDiscount = isSyp && item.OriginalSYPDiscountAmount.HasValue
+                    ? item.OriginalSYPDiscountAmount.Value
+                    : isSyp && capturedRate.HasValue
+                        ? currencyService.ConvertUsdToSyp(item.DiscountAmount, capturedRate.Value)
+                        : item.DiscountAmount;
+                var discountedItemTotal = itemTotal - itemDiscount;
 
                 itemsHtml.Append($@"
                 <tr>
                     <td class=""left-align value-bold"">{unitPrice:N2}</td>
                     <td class=""left-align value-bold"">{item.Quantity}</td>
                     <td class=""product-name value-bold"">{productName}</td>
-                    <td class=""left-align value-bold"">{itemTotal:N2}</td>
+                    <td class=""left-align value-bold"">{itemDiscount:N2}</td>
+                    <td class=""left-align value-bold"">{discountedItemTotal:N2}</td>
                     <td class=""number value-bold"">{index}</td>
                 </tr>");
-                subtotal += isSyp && capturedRate.HasValue
-                    ? currencyService.ConvertUsdToSyp(item.TotalPrice, capturedRate.Value)
-                    : item.TotalPrice;
+                subtotal += itemTotal;
                 index++;
             }
 
@@ -265,12 +274,17 @@ namespace ElectricalPOS.Services
                 $"<tbody id=\"itemsBody\">{itemsHtml}</tbody>"));
 
             // Calculate totals with discount
-            var discount = isSyp && capturedRate.HasValue
-                ? currencyService.ConvertUsdToSyp(sale.Discount, capturedRate.Value)
+            var discount = isSyp
+                ? sale.SaleItems.Sum(item => item.OriginalSYPDiscountAmount
+                    ?? (capturedRate.HasValue
+                        ? currencyService.ConvertUsdToSyp(item.DiscountAmount, capturedRate.Value)
+                        : item.DiscountAmount))
                 : sale.Discount;
-            var total = isSyp && capturedRate.HasValue
-                ? currencyService.ConvertUsdToSyp(sale.TotalAmount, capturedRate.Value)
-                : sale.TotalAmount;
+            var total = isSyp && sale.OriginalSYPTotal.HasValue
+                ? sale.OriginalSYPTotal.Value
+                : isSyp && capturedRate.HasValue
+                    ? currencyService.ConvertUsdToSyp(sale.TotalAmount, capturedRate.Value)
+                    : sale.TotalAmount;
 
             var currencyLabel = isSyp ? "ل.س" : "دولار";
             sb.Replace("سعر الصرف:", $"سعر الصرف: {(capturedRate.HasValue ? capturedRate.Value.ToString("N6") : "-")}");
@@ -750,10 +764,11 @@ namespace ElectricalPOS.Services
         <table class=""items-table"">
             <thead>
                 <tr>
-                    <th style=""width: 18%;"">سعر</th>
-                    <th style=""width: 12%;"">الكمية</th>
-                    <th style=""width: 45%;"">المادة</th>
-                    <th style=""width: 18%;"">الإجمالي</th>
+                    <th style=""width: 16%;"">سعر</th>
+                    <th style=""width: 10%;"">الكمية</th>
+                    <th style=""width: 37%;"">المادة</th>
+                    <th style=""width: 13%;"">خصم</th>
+                    <th style=""width: 17%;"">الصافي</th>
                     <th style=""width: 7%;"">#</th>
                 </tr>
             </thead>
@@ -821,7 +836,8 @@ namespace ElectricalPOS.Services
                         <td class=""left-align"">${item.UnitPrice.toFixed(2)}</td>
                         <td class=""left-align"">${item.Quantity}</td>
                         <td class=""product-name value-bold"">${item.Product?.Name || 'منتج'}</td>
-                        <td class=""left-align"">${item.TotalPrice.toFixed(2)}</td>
+                        <td class=""left-align"">${(item.DiscountAmount || 0).toFixed(2)}</td>
+                        <td class=""left-align"">${(item.TotalPrice - (item.DiscountAmount || 0)).toFixed(2)}</td>
                         <td class=""number"">${index + 1}</td>
                     </tr>
                 `;

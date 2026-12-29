@@ -31,5 +31,22 @@ namespace ElectricalPOS.Models
 
         [Column(TypeName = "decimal(18,6)")]
         public decimal? ExchangeRateAtTransaction { get; set; }
+
+        [NotMapped]
+        public decimal DisplayAmount { get; set; }
+
+        [MaxLength(100)]
+        public string? ExpenseCategory { get; set;}
+
+        [MaxLength(200)]
+        public string? PaidTo { get; set; }
+
+        [MaxLength(100)]
+        public string? ReferenceNumber { get; set; }
+
+        public int? RecordedByUserId { get; set; }
+
+        [ForeignKey(nameof(RecordedByUserId))]
+        public virtual User? RecordedBy { get; set; }
     }
 }

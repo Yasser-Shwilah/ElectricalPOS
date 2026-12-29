@@ -170,6 +170,12 @@ namespace ElectricalPOS.Models
                 .HasForeignKey(r => r.CreatedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<CashTransaction>()
+                .HasOne(ct => ct.RecordedBy)
+                .WithMany()
+                .HasForeignKey(ct => ct.RecordedByUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+
             modelBuilder.Entity<CustomerPayment>()
                 .HasOne(p => p.Sale)
                 .WithMany()

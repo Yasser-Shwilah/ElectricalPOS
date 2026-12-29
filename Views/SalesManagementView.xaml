@@ -219,7 +219,7 @@
                                 </DataGridTextColumn>
 
                                 <!-- Editable Quantity -->
-                                <DataGridTemplateColumn Header="الكمية" Width="85">
+                                <DataGridTemplateColumn Header="الكمية" Width="70">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border Background="{DynamicResource ElevatedSurfaceBrush}" CornerRadius="7"
@@ -239,7 +239,7 @@
                                 </DataGridTemplateColumn>
 
                                 <!-- Editable Unit Price -->
-                                <DataGridTemplateColumn Header="السعر" Width="130">
+                                <DataGridTemplateColumn Header="السعر" Width="105">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding UnitPrice, StringFormat=N2}"
@@ -257,7 +257,27 @@
                                     </DataGridTemplateColumn.CellEditingTemplate>
                                 </DataGridTemplateColumn>
 
-                                <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalPrice, StringFormat=N2}" Width="140" IsReadOnly="True">
+                                <DataGridTemplateColumn Header="خصم الصنف" Width="100">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding DiscountAmount, StringFormat=N2}"
+                                                       HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                       FlowDirection="LeftToRight"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                    <DataGridTemplateColumn.CellEditingTemplate>
+                                        <DataTemplate>
+                                            <TextBox Text="{Binding DiscountAmount, UpdateSourceTrigger=PropertyChanged, StringFormat=N2}"
+                                                     HorizontalContentAlignment="Right"
+                                                     FlowDirection="LeftToRight"
+                                                     Style="{StaticResource MaterialDesignTextBox}"
+                                                     PreviewTextInput="NumericTextBox_PreviewTextInput"
+                                                     ToolTip="أدخل خصم هذا المنتج"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellEditingTemplate>
+                                </DataGridTemplateColumn>
+
+                                <DataGridTextColumn Header="الصافي" Binding="{Binding DiscountedTotal, StringFormat=N2}" Width="110" IsReadOnly="True">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="HorizontalAlignment" Value="Right"/>
@@ -269,7 +289,7 @@
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
 
-                                <DataGridTemplateColumn Header="المخزون" Width="85" IsReadOnly="True">
+                                <DataGridTemplateColumn Header="المخزون" Width="70" IsReadOnly="True">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding AvailableStock}"
@@ -281,7 +301,7 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
 
-                                <DataGridTemplateColumn Header="" Width="58">
+                                <DataGridTemplateColumn Header="" Width="50">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Button Command="{Binding DataContext.RemoveFromCartCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
@@ -368,16 +388,28 @@
 
                             <Border Height="1" Background="#1FFFFFFF" Margin="0,12,0,12"/>
 
-                            <Grid>
-                                <TextBlock Text="المجموع الفرعي" FontSize="12.5" Foreground="#CBD5E1"/>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <TextBlock Text="{Binding TotalAmount, StringFormat=N2}"
-                                               FontSize="13.5" FontWeight="Bold" Foreground="#F8FAFC"
-                                               FlowDirection="LeftToRight"/>
-                                    <TextBlock Text="{Binding CurrencyLabel}" FontSize="11.5"
-                                               Foreground="#94A3B8" Margin="5,0,0,0" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Grid>
+                            <StackPanel>
+                                <Grid>
+                                    <TextBlock Text="المجموع قبل الخصم" FontSize="12.5" Foreground="#CBD5E1"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <TextBlock Text="{Binding TotalAmount, StringFormat=N2}"
+                                                   FontSize="13.5" FontWeight="Bold" Foreground="#F8FAFC"
+                                                   FlowDirection="LeftToRight"/>
+                                        <TextBlock Text="{Binding CurrencyLabel}" FontSize="11.5"
+                                                   Foreground="#94A3B8" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Margin="0,8,0,0">
+                                    <TextBlock Text="مجموع خصومات المنتجات" FontSize="12.5" Foreground="#CBD5E1"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <TextBlock Text="{Binding Discount, StringFormat=N2}"
+                                                   FontSize="13.5" FontWeight="Bold" Foreground="#F8FAFC"
+                                                   FlowDirection="LeftToRight"/>
+                                        <TextBlock Text="{Binding CurrencyLabel}" FontSize="11.5"
+                                                   Foreground="#94A3B8" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 
@@ -417,15 +449,10 @@
 
                     <!-- Middle Discount & Actions -->
                     <StackPanel VerticalAlignment="Top">
-                        <TextBox materialDesign:HintAssist.Hint="{Binding DiscountHint}"
-                                 materialDesign:HintAssist.IsFloating="True"
-                                 materialDesign:TextFieldAssist.HasLeadingIcon="True"
-                                 materialDesign:TextFieldAssist.LeadingIcon="PercentOutline"
-                                 Style="{StaticResource ArabicNumericTextBoxStyle}"
-                                 Text="{Binding Discount, UpdateSourceTrigger=PropertyChanged, StringFormat=N2}"
-                                 PreviewTextInput="NumericTextBox_PreviewTextInput"
-                                 ToolTip="أدخل قيمة الخصم"
-                                 Margin="0,0,0,16"/>
+                        <TextBlock Text="أدخل خصم كل منتج من عمود «خصم الصنف» في السلة"
+                                   FontSize="12" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,0,0,16"/>
 
                         <!-- Complete Sale Primary Emerald CTA -->
                         <Button Style="{StaticResource ArabicSuccessButtonStyle}"
