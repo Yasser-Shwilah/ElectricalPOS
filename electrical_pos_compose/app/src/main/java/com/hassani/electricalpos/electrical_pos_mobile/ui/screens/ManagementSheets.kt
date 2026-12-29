@@ -547,7 +547,7 @@ fun PartnersManagementSheet(
                                 size = GlasmioButtonSize.Medium,
                                 emphasis = GlassEmphasis.Prominent,
                             ) {
-                                SfIcon("plus.circle.fill", null, tint = GlasmioTheme.colors.content, size = 16.dp)
+                                SfIcon("plus.circle.fill", null, tint = androidx.compose.ui.graphics.Color.White, size = 16.dp)
                                 Spacer(Modifier.width(6.dp))
                                 Text(if (isCustomer) "إضافة عميل جديد" else "إضافة مورد جديد")
                             }
@@ -843,7 +843,7 @@ fun UsersSheet(
                     size = GlasmioButtonSize.Medium,
                     emphasis = GlassEmphasis.Prominent,
                 ) {
-                    SfIcon("person.badge.plus", null, tint = GlasmioTheme.colors.content, size = 16.dp)
+                    SfIcon("person.badge.plus", null, tint = androidx.compose.ui.graphics.Color.White, size = 16.dp)
                     Spacer(Modifier.width(6.dp))
                     Text("إضافة مستخدم جديد")
                 }
@@ -1104,7 +1104,7 @@ fun BackupsSheet(
                             emphasis = GlassEmphasis.Prominent,
                             enabled = !creating,
                         ) {
-                            SfIcon("externaldrive.badge.plus", null, tint = GlasmioTheme.colors.content, size = 16.dp)
+                            SfIcon("externaldrive.badge.plus", null, tint = androidx.compose.ui.graphics.Color.White, size = 16.dp)
                             Spacer(Modifier.width(6.dp))
                             Text(if (creating) "جارٍ إنشاء النسخة..." else "نسخ احتياطي الآن")
                         }

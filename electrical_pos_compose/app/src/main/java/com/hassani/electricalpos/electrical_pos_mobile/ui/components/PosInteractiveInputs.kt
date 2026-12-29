@@ -22,13 +22,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -44,12 +42,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -73,13 +77,17 @@ import io.github.neoruaa.glasmio.icons.SfIcon
 import kotlin.math.roundToInt
 
 /**
- * Interactive Liquid Glass input field built directly on Compose [BasicTextField].
+ * 2026 Flagship Liquid-Glass capsule input field matching the sleek pill geometry of
+ * CatalogScreen's search bar.
  *
- * Permanently eliminates two bugs observed on RTL devices with GlasmioTextField:
- * 1. Detached cursor on the far-left edge of LTR values (URLs, usernames, passwords, numbers)
- *    by enforcing matching [LayoutDirection] + [TextDirection] + [TextAlign.Start].
- * 2. Clipped right-edge floating text-selection toolbars (since it uses Android's native,
- *    screen-clamped selection toolbar when GlasmioTextSelectionHost is removed).
+ * Key upgrades:
+ * - Sculpted [CircleShape] pill silhouette (single-line) with layered frosted sheen & crisp specular rim.
+ * - Zero layout shift on focus: optical glow ring is painted via [drawBehind].
+ * - Always renders the sleek inline circular leading icon badge when [leadingSystemName] is set.
+ * - Clear button (`×`) only appears when focused & non-empty to keep resting forms spotless.
+ * - Direction-aware cursor & BiDi alignment (`isLtr = true` for URLs, usernames, passwords, numbers).
+ * - Built-in [ProvideWaterDropTextSelection] so selecting text inside any sheet or dialog opens
+ *   the translucent Liquid-Glass Water-Drop menu clamped cleanly inside screen bounds.
  */
 @Composable
 fun PosGlassInputField(
@@ -95,7 +103,7 @@ fun PosGlassInputField(
     enabled: Boolean = true,
     isError: Boolean = false,
     errorTrigger: Int = 0,
-    cornerRadius: Dp = 18.dp,
+    cornerRadius: Dp = 26.dp,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     focusRequester: FocusRequester? = null,
@@ -109,57 +117,62 @@ fun PosGlassInputField(
     val isDark = semantic.isDark
 
     var isFocused by remember { mutableStateOf(false) }
-    var hasEverFocused by remember { mutableStateOf(false) }
     var passwordVisible by remember { mutableStateOf(false) }
     val shakeOffset = remember { Animatable(0f) }
 
     LaunchedEffect(errorTrigger) {
         if (errorTrigger > 0) {
-            val sequence = listOf(-14f, 14f, -10f, 10f, -6f, 6f, -3f, 0f)
+            val sequence = listOf(-12f, 12f, -9f, 9f, -5f, 5f, -2f, 0f)
             for (target in sequence) {
                 shakeOffset.animateTo(
                     targetValue = target,
-                    animationSpec = tween(durationMillis = 36),
+                    animationSpec = tween(durationMillis = 34),
                 )
             }
         }
     }
 
-    val shape = remember(cornerRadius) { ContinuousRoundedRectangle(cornerRadius) }
+    val shape = remember(singleLine, cornerRadius) {
+        if (singleLine) CircleShape else ContinuousRoundedRectangle(cornerRadius)
+    }
 
     val borderColor by animateColorAsState(
         targetValue = when {
             isError -> semantic.danger
             isFocused -> semantic.accent
-            isDark -> Color(0x28FFFFFF)
-            else -> Color(0x1C0B1F3A)
+            isDark -> Color(0x30FFFFFF)
+            else -> Color(0x1E0B1F3A)
         },
-        animationSpec = tween(durationMillis = 180),
+        animationSpec = tween(durationMillis = 170),
         label = "input_border_color",
     )
 
     val borderWidth by animateDpAsState(
-        targetValue = if (isFocused || isError) 1.5.dp else 0.85.dp,
+        targetValue = if (isFocused || isError) 1.45.dp else 0.9.dp,
         animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
         label = "input_border_width",
     )
 
-    val haloColor by animateColorAsState(
-        targetValue = when {
-            isError -> semantic.danger.copy(alpha = if (isDark) 0.24f else 0.16f)
-            isFocused -> semantic.accent.copy(alpha = if (isDark) 0.22f else 0.14f)
-            else -> Color.Transparent
-        },
-        animationSpec = tween(durationMillis = 200),
-        label = "input_halo_color",
+    val haloAlpha by animateFloatAsState(
+        targetValue = if (isFocused || isError) 1f else 0f,
+        animationSpec = tween(durationMillis = 190),
+        label = "input_halo_alpha",
     )
 
     val bgBrush = remember(isDark, isFocused, isError) {
         when {
-            isDark && isFocused -> Brush.verticalGradient(listOf(Color(0xD8202836), Color(0xCA171E29)))
-            isDark -> Brush.verticalGradient(listOf(Color(0xB8181F2A), Color(0xAA121720)))
-            isFocused -> Brush.verticalGradient(listOf(Color(0xFAFFFFFF), Color(0xF0F4F7FC)))
-            else -> Brush.verticalGradient(listOf(Color(0xE8FFFFFF), Color(0xD6F1F5FA)))
+            isDark && isFocused -> Brush.verticalGradient(listOf(Color(0xE0212B3B), Color(0xD2161E2B)))
+            isDark -> Brush.verticalGradient(listOf(Color(0xC219212E), Color(0xB4121822)))
+            isFocused -> Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xF6F4F8FE)))
+            else -> Brush.verticalGradient(listOf(Color(0xF5FFFFFF), Color(0xE8F3F6FB)))
+        }
+    }
+
+    val topRimHighlight = remember(isDark, isFocused) {
+        if (isDark) {
+            Color.White.copy(alpha = if (isFocused) 0.22f else 0.12f)
+        } else {
+            Color.White.copy(alpha = 0.95f)
         }
     }
 
@@ -169,13 +182,24 @@ fun PosGlassInputField(
             isFocused -> semantic.accent
             else -> colors.secondaryContent
         },
-        animationSpec = tween(durationMillis = 180),
+        animationSpec = tween(durationMillis = 170),
         label = "input_icon_tint",
     )
 
+    val iconBg by animateColorAsState(
+        targetValue = when {
+            isError -> semantic.dangerSoft
+            isFocused -> semantic.accentSoft
+            isDark -> Color(0x18FFFFFF)
+            else -> Color(0x0D0B1F3A)
+        },
+        animationSpec = tween(durationMillis = 170),
+        label = "input_icon_bg",
+    )
+
     val iconScale by animateFloatAsState(
-        targetValue = if (isFocused) 1.10f else 1f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium),
+        targetValue = if (isFocused) 1.07f else 1f,
+        animationSpec = spring(dampingRatio = 0.58f, stiffness = Spring.StiffnessMedium),
         label = "input_icon_scale",
     )
 
@@ -185,7 +209,7 @@ fun PosGlassInputField(
             isFocused -> semantic.accent
             else -> colors.secondaryContent
         },
-        animationSpec = tween(durationMillis = 180),
+        animationSpec = tween(durationMillis = 170),
         label = "input_label_color",
     )
 
@@ -200,8 +224,8 @@ fun PosGlassInputField(
     }
 
     val textStyle = semantic.tabularStyle.copy(
-        fontSize = 15.sp,
-        lineHeight = 22.sp,
+        fontSize = 14.5.sp,
+        lineHeight = 20.sp,
         fontWeight = FontWeight.Medium,
         color = colors.content,
         textDirection = if (isLtr) TextDirection.Ltr else TextDirection.Rtl,
@@ -212,70 +236,80 @@ fun PosGlassInputField(
         modifier = modifier
             .fillMaxWidth()
             .offset { IntOffset(shakeOffset.value.roundToInt(), 0) },
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         if (label != null) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(horizontal = 4.dp),
-            ) {
-                if (leadingSystemName != null) {
-                    SfIcon(
-                        systemName = leadingSystemName,
-                        contentDescription = null,
-                        tint = labelColor,
-                        size = 13.dp,
-                        modifier = Modifier.graphicsLayer {
-                            scaleX = iconScale
-                            scaleY = iconScale
-                        },
-                    )
-                }
-                Text(
-                    text = label,
-                    style = GlasmioTheme.typography.labelMedium.copy(
-                        color = labelColor,
-                        fontWeight = if (isFocused) FontWeight.Bold else FontWeight.SemiBold,
-                    ),
-                )
-            }
+            Text(
+                text = label,
+                style = GlasmioTheme.typography.labelMedium.copy(
+                    color = labelColor,
+                    fontWeight = if (isFocused) FontWeight.Bold else FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                ),
+                modifier = Modifier.padding(horizontal = 10.dp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
 
-        val outerShape = remember(cornerRadius) { ContinuousRoundedRectangle(cornerRadius + 3.dp) }
         val inputLayoutDir = if (isLtr) LayoutDirection.Ltr else LayoutDirection.Rtl
+        val haloColor = if (isError) semantic.danger else semantic.accent
 
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(outerShape)
-                .background(haloColor)
-                .padding(if (isFocused || isError) 2.5.dp else 0.dp),
+                .drawBehind {
+                    if (haloAlpha > 0.01f) {
+                        val spread = 3.2.dp.toPx()
+                        val r = if (singleLine) (size.height / 2f + spread) else (cornerRadius.toPx() + spread)
+                        drawRoundRect(
+                            color = haloColor.copy(alpha = (if (isDark) 0.24f else 0.16f) * haloAlpha),
+                            topLeft = Offset(-spread, -spread),
+                            size = Size(size.width + spread * 2f, size.height + spread * 2f),
+                            cornerRadius = CornerRadius(r, r),
+                            style = Stroke(width = spread * 1.45f),
+                        )
+                    }
+                }
+                .shadow(
+                    elevation = if (isFocused) (if (isDark) 10.dp else 8.dp) else (if (isDark) 0.dp else 3.dp),
+                    shape = shape,
+                    ambientColor = if (isFocused) haloColor.copy(alpha = 0.24f) else Color.Black.copy(alpha = 0.08f),
+                    spotColor = if (isFocused) haloColor.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.08f),
+                )
+                .clip(shape)
+                .background(bgBrush)
+                .border(borderWidth, borderColor, shape)
+                .drawBehind {
+                    // Subtle top optical specular highlight inside the glass capsule
+                    val insetX = if (singleLine) size.height * 0.42f else cornerRadius.toPx() * 0.7f
+                    if (size.width > insetX * 2f) {
+                        drawLine(
+                            brush = Brush.horizontalGradient(
+                                listOf(Color.Transparent, topRimHighlight, Color.Transparent),
+                            ),
+                            start = Offset(insetX, 1.dp.toPx()),
+                            end = Offset(size.width - insetX, 1.dp.toPx()),
+                            strokeWidth = 0.9.dp.toPx(),
+                        )
+                    }
+                },
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(shape)
-                    .background(bgBrush)
-                    .border(borderWidth, borderColor, shape)
-                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                    .then(if (singleLine) Modifier.height(50.dp) else Modifier)
+                    .padding(horizontal = 10.dp, vertical = if (singleLine) 0.dp else 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                // Inline leading icon inside capsule when no header label is used (or on login hero fields)
-                if (label == null && leadingSystemName != null) {
+                if (leadingSystemName != null) {
                     Box(
                         modifier = Modifier
-                            .size(30.dp)
-                            .clip(ContinuousRoundedRectangle(9.dp))
-                            .background(
-                                when {
-                                    isError -> semantic.dangerSoft
-                                    isFocused -> semantic.accentSoft
-                                    isDark -> Color(0x16FFFFFF)
-                                    else -> Color(0x0E0B1F3A)
-                                },
-                            )
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(iconBg)
                             .graphicsLayer {
                                 scaleX = iconScale
                                 scaleY = iconScale
@@ -289,76 +323,78 @@ fun PosGlassInputField(
                             size = 15.dp,
                         )
                     }
+                } else {
+                    Box(Modifier.size(width = 4.dp, height = 1.dp))
                 }
 
-                // Input field with strictly matched LayoutDirection & TextDirection
-                CompositionLocalProvider(LocalLayoutDirection provides inputLayoutDir) {
-                    val fieldModifier = Modifier
-                        .weight(1f)
-                        .let { if (focusRequester != null) it.focusRequester(focusRequester) else it }
-                        .onFocusChanged { state ->
-                            val nowFocused = state.isFocused
-                            if (nowFocused && !isFocused && hasEverFocused) {
-                                onFocusTick?.invoke()
-                            } else if (nowFocused && !isFocused) {
-                                hasEverFocused = true
-                                onFocusTick?.invoke()
-                            }
-                            isFocused = nowFocused
-                        }
-
-                    BasicTextField(
-                        value = value,
-                        onValueChange = onValueChange,
-                        modifier = fieldModifier,
-                        enabled = enabled,
-                        singleLine = singleLine,
-                        textStyle = textStyle,
-                        cursorBrush = SolidColor(if (isError) semantic.danger else semantic.accent),
-                        visualTransformation = if (isPassword && !passwordVisible) {
-                            PasswordVisualTransformation()
-                        } else {
-                            VisualTransformation.None
-                        },
-                        keyboardOptions = effectiveKeyboardOptions,
-                        keyboardActions = keyboardActions,
-                        decorationBox = { innerTextField ->
-                            Box(
-                                modifier = Modifier.fillMaxWidth(),
-                                contentAlignment = Alignment.CenterStart,
-                            ) {
-                                if (value.isEmpty()) {
-                                    Text(
-                                        text = placeholder,
-                                        style = textStyle.copy(
-                                            color = colors.tertiaryContent,
-                                            fontWeight = FontWeight.Normal,
-                                        ),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
+                // Wrapped with WaterDropTextSelection so dialogs & bottom sheets get the exact same glass droplet menu!
+                Box(modifier = Modifier.weight(1f)) {
+                    ProvideWaterDropTextSelection(onActionHaptic = onFocusTick) {
+                        CompositionLocalProvider(LocalLayoutDirection provides inputLayoutDir) {
+                            val fieldModifier = Modifier
+                                .fillMaxWidth()
+                                .let { if (focusRequester != null) it.focusRequester(focusRequester) else it }
+                                .onFocusChanged { state ->
+                                    if (state.isFocused && !isFocused) {
+                                        onFocusTick?.invoke()
+                                    }
+                                    isFocused = state.isFocused
                                 }
-                                innerTextField()
-                            }
-                        },
-                    )
+
+                            BasicTextField(
+                                value = value,
+                                onValueChange = onValueChange,
+                                modifier = fieldModifier,
+                                enabled = enabled,
+                                singleLine = singleLine,
+                                textStyle = textStyle,
+                                cursorBrush = SolidColor(if (isError) semantic.danger else semantic.accent),
+                                visualTransformation = if (isPassword && !passwordVisible) {
+                                    PasswordVisualTransformation()
+                                } else {
+                                    VisualTransformation.None
+                                },
+                                keyboardOptions = effectiveKeyboardOptions,
+                                keyboardActions = keyboardActions,
+                                decorationBox = { innerTextField ->
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        contentAlignment = Alignment.CenterStart,
+                                    ) {
+                                        if (value.isEmpty()) {
+                                            Text(
+                                                text = placeholder,
+                                                style = textStyle.copy(
+                                                    color = colors.tertiaryContent,
+                                                    fontWeight = FontWeight.Normal,
+                                                ),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        innerTextField()
+                                    }
+                                },
+                            )
+                        }
+                    }
                 }
 
-                // Trailing interactive controls (Clear & Password visibility toggle)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
+                    // Only show Clear button while actively focused so resting forms stay pristine
                     AnimatedVisibility(
-                        visible = showClearButton && value.isNotEmpty() && enabled,
-                        enter = fadeIn(tween(130)) + scaleIn(initialScale = 0.72f),
-                        exit = fadeOut(tween(100)) + scaleOut(targetScale = 0.72f),
+                        visible = showClearButton && isFocused && value.isNotEmpty() && enabled,
+                        enter = fadeIn(tween(120)) + scaleIn(initialScale = 0.72f),
+                        exit = fadeOut(tween(90)) + scaleOut(targetScale = 0.72f),
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(26.dp)
                                 .clip(CircleShape)
-                                .background(if (isDark) Color(0x24FFFFFF) else Color(0x140B1F3A))
+                                .background(if (isDark) Color(0x26FFFFFF) else Color(0x140B1F3A))
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
@@ -372,7 +408,7 @@ fun PosGlassInputField(
                                 systemName = "xmark",
                                 contentDescription = "مسح",
                                 tint = colors.secondaryContent,
-                                size = 11.dp,
+                                size = 10.5.dp,
                             )
                         }
                     }
@@ -380,10 +416,12 @@ fun PosGlassInputField(
                     if (isPassword) {
                         Box(
                             modifier = Modifier
-                                .size(30.dp)
+                                .size(32.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (passwordVisible) semantic.accentSoft else Color.Transparent,
+                                    if (passwordVisible) semantic.accentSoft
+                                    else if (isDark) Color(0x12FFFFFF)
+                                    else Color(0x080B1F3A),
                                 )
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
@@ -406,7 +444,7 @@ fun PosGlassInputField(
                                     systemName = if (visible) "eye.slash.fill" else "eye.fill",
                                     contentDescription = if (visible) "إخفاء كلمة المرور" else "إظهار كلمة المرور",
                                     tint = if (visible) semantic.accent else colors.secondaryContent,
-                                    size = 16.dp,
+                                    size = 15.dp,
                                 )
                             }
                         }
@@ -418,9 +456,8 @@ fun PosGlassInputField(
 }
 
 /**
- * Refined RTL Liquid Glass capsule search bar backed by native Compose [BasicTextField].
- * Eliminates the clipped right-edge Glasmio selection toolbar seen in CatalogScreen while
- * delivering crisp cursor placement, smooth focus ring illumination, and tactile clear button.
+ * Refined 2026 Liquid-Glass pill search bar backed by native Compose [BasicTextField]
+ * and paired with [ProvideWaterDropTextSelection].
  */
 @Composable
 fun PosGlassSearchBar(
@@ -442,17 +479,23 @@ fun PosGlassSearchBar(
     val borderColor by animateColorAsState(
         targetValue = when {
             isFocused -> semantic.accent
-            isDark -> Color(0x26FFFFFF)
-            else -> Color(0x180B1F3A)
+            isDark -> Color(0x2EFFFFFF)
+            else -> Color(0x1B0B1F3A)
         },
-        animationSpec = tween(durationMillis = 180),
+        animationSpec = tween(durationMillis = 170),
         label = "search_border_color",
     )
 
     val borderWidth by animateDpAsState(
-        targetValue = if (isFocused) 1.4.dp else 0.85.dp,
+        targetValue = if (isFocused) 1.4.dp else 0.9.dp,
         animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
         label = "search_border_width",
+    )
+
+    val haloAlpha by animateFloatAsState(
+        targetValue = if (isFocused) 1f else 0f,
+        animationSpec = tween(durationMillis = 180),
+        label = "search_halo_alpha",
     )
 
     val iconTint by animateColorAsState(
@@ -463,16 +506,16 @@ fun PosGlassSearchBar(
 
     val bgBrush = remember(isDark, isFocused) {
         when {
-            isDark && isFocused -> Brush.verticalGradient(listOf(Color(0xD8202836), Color(0xCA171E29)))
-            isDark -> Brush.verticalGradient(listOf(Color(0xB8181F2A), Color(0xAA121720)))
-            isFocused -> Brush.verticalGradient(listOf(Color(0xFAFFFFFF), Color(0xF0F4F7FC)))
-            else -> Brush.verticalGradient(listOf(Color(0xE8FFFFFF), Color(0xD6F1F5FA)))
+            isDark && isFocused -> Brush.verticalGradient(listOf(Color(0xE0212B3B), Color(0xD2161E2B)))
+            isDark -> Brush.verticalGradient(listOf(Color(0xC219212E), Color(0xB4121822)))
+            isFocused -> Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xF6F4F8FE)))
+            else -> Brush.verticalGradient(listOf(Color(0xF2FFFFFF), Color(0xE2F3F6FB)))
         }
     }
 
     val textStyle = semantic.tabularStyle.copy(
         fontSize = 14.5.sp,
-        lineHeight = 21.sp,
+        lineHeight = 20.sp,
         fontWeight = FontWeight.Medium,
         color = colors.content,
         textDirection = TextDirection.Rtl,
@@ -483,6 +526,25 @@ fun PosGlassSearchBar(
         modifier = modifier
             .fillMaxWidth()
             .height(48.dp)
+            .drawBehind {
+                if (haloAlpha > 0.01f) {
+                    val spread = 3.dp.toPx()
+                    val r = size.height / 2f + spread
+                    drawRoundRect(
+                        color = semantic.accent.copy(alpha = (if (isDark) 0.22f else 0.14f) * haloAlpha),
+                        topLeft = Offset(-spread, -spread),
+                        size = Size(size.width + spread * 2f, size.height + spread * 2f),
+                        cornerRadius = CornerRadius(r, r),
+                        style = Stroke(width = spread * 1.4f),
+                    )
+                }
+            }
+            .shadow(
+                elevation = if (isFocused) (if (isDark) 8.dp else 6.dp) else (if (isDark) 0.dp else 2.dp),
+                shape = CircleShape,
+                ambientColor = if (isFocused) semantic.accent.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.06f),
+                spotColor = Color.Black.copy(alpha = 0.06f),
+            )
             .clip(CircleShape)
             .background(bgBrush)
             .border(borderWidth, borderColor, CircleShape)
@@ -497,43 +559,47 @@ fun PosGlassSearchBar(
             size = 16.dp,
         )
 
-        val fieldMod = Modifier
-            .weight(1f)
-            .let { if (focusRequester != null) it.focusRequester(focusRequester) else it }
-            .onFocusChanged { st ->
-                if (st.isFocused && !isFocused) onFocusTick?.invoke()
-                isFocused = st.isFocused
-            }
-
-        BasicTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            modifier = fieldMod,
-            singleLine = true,
-            textStyle = textStyle,
-            cursorBrush = SolidColor(semantic.accent),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onSearchAction?.invoke() }),
-            decorationBox = { innerTextField ->
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    if (query.text.isEmpty()) {
-                        Text(
-                            text = placeholder,
-                            style = textStyle.copy(
-                                color = colors.tertiaryContent,
-                                fontWeight = FontWeight.Normal,
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+        Box(modifier = Modifier.weight(1f)) {
+            ProvideWaterDropTextSelection(onActionHaptic = onFocusTick) {
+                val fieldMod = Modifier
+                    .fillMaxWidth()
+                    .let { if (focusRequester != null) it.focusRequester(focusRequester) else it }
+                    .onFocusChanged { st ->
+                        if (st.isFocused && !isFocused) onFocusTick?.invoke()
+                        isFocused = st.isFocused
                     }
-                    innerTextField()
-                }
-            },
-        )
+
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    modifier = fieldMod,
+                    singleLine = true,
+                    textStyle = textStyle,
+                    cursorBrush = SolidColor(semantic.accent),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { onSearchAction?.invoke() }),
+                    decorationBox = { innerTextField ->
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            if (query.text.isEmpty()) {
+                                Text(
+                                    text = placeholder,
+                                    style = textStyle.copy(
+                                        color = colors.tertiaryContent,
+                                        fontWeight = FontWeight.Normal,
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            innerTextField()
+                        }
+                    },
+                )
+            }
+        }
 
         AnimatedVisibility(
             visible = query.text.isNotEmpty(),
@@ -544,7 +610,7 @@ fun PosGlassSearchBar(
                 modifier = Modifier
                     .size(26.dp)
                     .clip(CircleShape)
-                    .background(if (isDark) Color(0x28FFFFFF) else Color(0x160B1F3A))
+                    .background(if (isDark) Color(0x28FFFFFF) else Color(0x140B1F3A))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,

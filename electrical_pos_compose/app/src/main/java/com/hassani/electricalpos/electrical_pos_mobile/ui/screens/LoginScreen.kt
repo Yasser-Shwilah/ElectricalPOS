@@ -182,45 +182,45 @@ fun LoginScreen(state: PosAppState) {
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 14.dp),
+                .padding(horizontal = 24.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             // Living interactive Apex Prism inside a luminous frosted glass squircle medallion
             Box(contentAlignment = Alignment.Center) {
                 HassaniLogoEmblem(
-                    size = 112.dp,
-                    cornerRadius = 32.dp,
+                    size = 98.dp,
+                    cornerRadius = 28.dp,
                     useGlassFrame = true,
                     ambientPulse = true,
                     onTap = { state.haptics.logoPulse() },
                 )
             }
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(16.dp))
 
             Text(
                 text = "الحاج حساني للتجارة",
                 style = GlasmioTheme.typography.displaySmall.copy(
                     color = if (isDark) Color(0xFFF5F8FD) else Color(0xFF0B1F3A),
                     fontWeight = FontWeight.Bold,
-                    fontSize = 26.sp,
-                    lineHeight = 35.sp,
+                    fontSize = 25.sp,
+                    lineHeight = 33.sp,
                 ),
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(2.dp))
             Text(
                 text = "منظومة إدارة المبيعات والمستودع الذكية",
                 style = GlasmioTheme.typography.bodyMedium.copy(
                     color = colors.secondaryContent,
-                    fontSize = 13.5.sp,
-                    lineHeight = 20.sp,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
                 ),
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(20.dp))
 
             // Elevated Liquid Glass Auth Card (preserves all official Glasmio glass buttons!)
             GlassSurface(
@@ -369,13 +369,16 @@ fun LoginScreen(state: PosAppState) {
                         SfIcon(
                             systemName = "arrow.left.circle.fill",
                             contentDescription = null,
-                            tint = colors.content,
+                            tint = Color.White,
                             size = 18.dp,
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = if (state.isLoading) "جارٍ تسجيل الدخول..." else "دخول إلى النظام",
-                            style = GlasmioTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            style = GlasmioTheme.typography.titleSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                            ),
                         )
                     }
 

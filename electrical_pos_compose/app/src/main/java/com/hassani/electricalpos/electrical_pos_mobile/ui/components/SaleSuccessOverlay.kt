@@ -221,13 +221,13 @@ fun SaleSuccessOverlay(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = if (isDark) 0.62f else 0.36f))
+                .background(Color.Black.copy(alpha = if (isDark) 0.70f else 0.48f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = onDismiss,
                 )
-                .padding(horizontal = 22.dp, vertical = 28.dp)
+                .padding(horizontal = 20.dp, vertical = 28.dp)
                 .navigationBarsPadding(),
             contentAlignment = Alignment.Center,
         ) {
@@ -240,7 +240,7 @@ fun SaleSuccessOverlay(
                         translationY = (1f - cardScale) * 90f
                     }
                     .shadow(
-                        elevation = if (isDark) 28.dp else 18.dp,
+                        elevation = if (isDark) 28.dp else 22.dp,
                         shape = ContinuousRoundedRectangle(32.dp),
                         ambientColor = semantic.success.copy(alpha = 0.25f),
                         spotColor = Color.Black.copy(alpha = 0.35f),
@@ -253,12 +253,12 @@ fun SaleSuccessOverlay(
                         indication = null,
                         onClick = { /* consume taps inside card */ },
                     )
-                    .padding(horizontal = 22.dp, vertical = 26.dp),
+                    .padding(horizontal = 20.dp, vertical = 26.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // Hero animated checkmark + optical pulse rings + Apex Prism diamond sparks
                 Box(
-                    modifier = Modifier.size(148.dp),
+                    modifier = Modifier.size(144.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
@@ -376,6 +376,7 @@ fun SaleSuccessOverlay(
                         fontSize = 21.sp,
                     ),
                     textAlign = TextAlign.Center,
+                    maxLines = 1,
                 )
 
                 Spacer(Modifier.height(8.dp))
@@ -446,28 +447,50 @@ fun SaleSuccessOverlay(
 
                 Spacer(Modifier.height(20.dp))
 
-                // Quick action buttons
+                // Single-line balanced capsule action buttons (guaranteed ZERO wrap / clip!)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     GlasmioButton(
                         onClick = { onPrint(rec) },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1.1f)
+                            .height(46.dp),
                         size = GlasmioButtonSize.Medium,
                     ) {
                         SfIcon("printer.fill", null, tint = colors.content, size = 15.dp)
                         Spacer(Modifier.width(6.dp))
-                        Text("طباعة / PDF")
+                        Text(
+                            text = "طباعة PDF",
+                            style = GlasmioTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.5.sp,
+                                lineHeight = 18.sp,
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
                     }
                     GlasmioButton(
                         onClick = { onShare(rec) },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(0.95f)
+                            .height(46.dp),
                         size = GlasmioButtonSize.Medium,
                     ) {
                         SfIcon("square.and.arrow.up", null, tint = colors.content, size = 15.dp)
                         Spacer(Modifier.width(6.dp))
-                        Text("مشاركة")
+                        Text(
+                            text = "مشاركة",
+                            style = GlasmioTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.5.sp,
+                                lineHeight = 18.sp,
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
                     }
                 }
 
@@ -475,15 +498,22 @@ fun SaleSuccessOverlay(
 
                 GlasmioButton(
                     onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
                     size = GlasmioButtonSize.Large,
                     emphasis = GlassEmphasis.Prominent,
                 ) {
-                    SfIcon("plus.circle.fill", null, tint = colors.content, size = 17.dp)
+                    SfIcon("plus.circle.fill", null, tint = Color.White, size = 17.dp)
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "متابعة / فاتورة جديدة",
-                        style = GlasmioTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        text = "فاتورة جديدة",
+                        style = GlasmioTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                        ),
+                        maxLines = 1,
+                        softWrap = false,
                     )
                 }
             }

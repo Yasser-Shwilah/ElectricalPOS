@@ -688,9 +688,9 @@ fun InvoicesSheet(
                             size = GlasmioButtonSize.Medium,
                             emphasis = GlassEmphasis.Prominent,
                         ) {
-                            SfIcon("printer.fill", null, tint = GlasmioTheme.colors.content, size = 15.dp)
+                            SfIcon("printer.fill", null, tint = androidx.compose.ui.graphics.Color.White, size = 15.dp)
                             Spacer(Modifier.width(6.dp))
-                            Text("طباعة / PDF")
+                            Text("طباعة PDF", maxLines = 1, softWrap = false, color = androidx.compose.ui.graphics.Color.White)
                         }
                         GlasmioButton(
                             onClick = {
