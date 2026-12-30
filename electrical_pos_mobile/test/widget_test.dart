@@ -16,9 +16,13 @@ void main() {
     await controller.init();
 
     await tester.pumpWidget(ElectricalPosApp(controller: controller));
+    // Complete cold-start logo-only intro (2450ms)
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pump(const Duration(milliseconds: 1300));
     await tester.pump(const Duration(milliseconds: 500));
 
     // Verify Login screen
+    expect(find.byKey(const ValueKey('prism_logo_intro')), findsNothing);
     expect(find.text('مركز الحاج حساني'), findsOneWidget);
     expect(find.text('دخول فوري بوضع التجربة (Demo)'), findsOneWidget);
 
