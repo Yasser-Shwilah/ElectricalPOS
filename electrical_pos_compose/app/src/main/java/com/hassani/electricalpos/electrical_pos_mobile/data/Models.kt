@@ -2,6 +2,7 @@ package com.hassani.electricalpos.electrical_pos_mobile.data
 
 import java.util.Date
 
+@androidx.compose.runtime.Immutable
 data class UserModel(
     val id: Int,
     val username: String,
@@ -9,12 +10,14 @@ data class UserModel(
     val role: String,
 )
 
+@androidx.compose.runtime.Immutable
 data class CategoryModel(
     val id: Int,
     val name: String,
     val productCount: Int,
 )
 
+@androidx.compose.runtime.Immutable
 data class ProductModel(
     val id: Int,
     val name: String,
@@ -35,6 +38,7 @@ enum class ConnectionMode(val label: String) {
     TAILSCALE("عن بُعد (Tailscale)"),
 }
 
+@androidx.compose.runtime.Immutable
 data class HealthCheckResult(
     val ok: Boolean,
     val latencyMs: Long = 0L,
@@ -43,6 +47,7 @@ data class HealthCheckResult(
     val message: String = "",
 )
 
+@androidx.compose.runtime.Immutable
 data class CartLine(
     val product: ProductModel,
     val quantity: Int,
@@ -226,17 +231,20 @@ data class ReportSummaryModel(
     val categorySales: List<NameValuePoint>,
 )
 
+@androidx.compose.runtime.Immutable
 data class ChartPoint(
     val label: String,
     val sales: Double,
     val profit: Double,
 )
 
+@androidx.compose.runtime.Immutable
 data class NameValuePoint(
     val name: String,
     val value: Double,
 )
 
+@androidx.compose.runtime.Immutable
 data class DashboardData(
     val selectedYear: Int,
     val todaySales: Double,

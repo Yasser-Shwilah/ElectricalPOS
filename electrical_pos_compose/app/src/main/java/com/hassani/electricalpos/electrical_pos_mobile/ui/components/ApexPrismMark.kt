@@ -61,39 +61,34 @@ fun ApexPrismMark(
     onTap: (() -> Unit)? = null,
 ) {
     val isDark = LocalPosSemanticColors.current.isDark
+    val reducedMotion = com.hassani.electricalpos.electrical_pos_mobile.core.LocalReducedMotion.current
+    val pulseActive = ambientPulse && !reducedMotion
 
     val navyColor = monochromeColor ?: if (isDark) Color(0xFFF5F8FD) else Color(0xFF0B1F3A)
     val royalColor = monochromeColor ?: if (isDark) Color(0xFF93C5FD) else Color(0xFF154B9E)
     val electricColor = monochromeColor ?: if (isDark) Color(0xFF3B82F6) else Color(0xFF2575FC)
 
-    // Ultra-subtle ambient breathing pulse on the Electric Blue diamond core when enabled.
-    val ambientScale = if (ambientPulse) {
-        val transition = rememberInfiniteTransition(label = "apex_prism_pulse")
-        val value by transition.animateFloat(
-            initialValue = 1f,
-            targetValue = 1.09f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 2200, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "diamond_scale",
-        )
-        value
-    } else 1f
-
-    val ambientRing = if (ambientPulse) {
-        val transition = rememberInfiniteTransition(label = "apex_prism_ring")
-        val value by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 3200, easing = CubicBezierEasing(0.18f, 1f, 0.35f, 1f)),
-                repeatMode = RepeatMode.Restart,
-            ),
-            label = "ring_progress",
-        )
-        value
-    } else 0f
+    // Ultra-subtle ambient breathing pulse on the Electric Blue diamond core when explicitly enabled
+    // (never enabled inside permanently retained navigationBackdrop tabs to keep idle GPU at 0%).
+    val ambientTransition = if (pulseActive) rememberInfiniteTransition(label = "apex_prism_ambient") else null
+    val ambientScaleState = ambientTransition?.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.09f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "diamond_scale",
+    )
+    val ambientRingState = ambientTransition?.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3200, easing = CubicBezierEasing(0.18f, 1f, 0.35f, 1f)),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "ring_progress",
+    )
 
     // Interactive spring tap response (magnetic core turn + crisp ripple)
     val scope = rememberCoroutineScope()
@@ -206,7 +201,9 @@ fun ApexPrismMark(
             }
 
             // Subtle expanding geometric ripple from the energy core (splash or ambient or tap)
-            val activeRipple = maxOf(rippleProgress, tapRipple.value, if (ambientPulse) ambientRing else 0f)
+            val ambientRing = ambientRingState?.value ?: 0f
+            val ambientScale = ambientScaleState?.value ?: 1f
+            val activeRipple = maxOf(rippleProgress, tapRipple.value, if (pulseActive) ambientRing else 0f)
             if (activeRipple > 0.01f && activeRipple < 0.99f && c >= 0.85f) {
                 val ringScale = 1f + activeRipple * (if (tapRipple.value > 0f) 2.2f else 1.55f)
                 val ringAlpha = (1f - activeRipple) * (if (tapRipple.value > 0f) 0.42f else if (rippleProgress > 0f) 0.30f else 0.16f)

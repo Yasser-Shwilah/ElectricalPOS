@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -300,10 +301,14 @@ fun InteractiveTrendChart(
                 Spacer(Modifier.width(6.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
+                    val dashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f) }
+                    val reusableLinePath = remember { Path() }
+                    val reusableAreaPath = remember { Path() }
                     Canvas(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(176.dp)
+                            .graphicsLayer {}
                             .pointerInput(points.size) {
                                 fun pickIndex(x: Float): Int {
                                     if (points.size <= 1) return 0
@@ -345,11 +350,10 @@ fun InteractiveTrendChart(
                         val padBottom = 10.dp.toPx()
                         val usableH = size.height - padTop - padBottom
                         val gridColor = colors.separator.copy(alpha = 0.36f)
-                        val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
 
                         for (i in 0..2) {
                             val y = padTop + usableH * (i / 2f)
-                            drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f, pathEffect = if (i == 2) null else dash)
+                            drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f, pathEffect = if (i == 2) null else dashEffect)
                         }
 
                         fun coords(selector: (FinancialSeriesPoint) -> Double): List<Offset> {
@@ -365,17 +369,16 @@ fun InteractiveTrendChart(
                             }
                         }
 
-                        fun smoothPath(pts: List<Offset>): Path {
-                            val path = Path()
-                            if (pts.isEmpty()) return path
-                            path.moveTo(pts.first().x, pts.first().y)
+                        fun fillSmoothPath(target: Path, pts: List<Offset>) {
+                            target.reset()
+                            if (pts.isEmpty()) return
+                            target.moveTo(pts.first().x, pts.first().y)
                             for (i in 1 until pts.size) {
                                 val prev = pts[i - 1]
                                 val curr = pts[i]
                                 val cx = (prev.x + curr.x) / 2f
-                                path.cubicTo(cx, prev.y, cx, curr.y, curr.x, curr.y)
+                                target.cubicTo(cx, prev.y, cx, curr.y, curr.x, curr.y)
                             }
-                            return path
                         }
 
                         // Crosshair vertical tracking indicator
@@ -386,7 +389,7 @@ fun InteractiveTrendChart(
                                 start = Offset(cx, padTop - 4.dp.toPx()),
                                 end = Offset(cx, size.height - padBottom),
                                 strokeWidth = 1.4.dp.toPx(),
-                                pathEffect = dash,
+                                pathEffect = dashEffect,
                             )
                         }
 
@@ -397,26 +400,21 @@ fun InteractiveTrendChart(
                             withArea: Boolean = false,
                         ) {
                             if (pts.isEmpty()) return
-                            val line = smoothPath(pts)
+                            fillSmoothPath(reusableLinePath, pts)
                             if (withArea && pts.size > 1) {
-                                val area = Path().apply {
-                                    addPath(line)
-                                    lineTo(pts.last().x, size.height - padBottom)
-                                    lineTo(pts.first().x, size.height - padBottom)
-                                    close()
-                                }
+                                reusableAreaPath.reset()
+                                reusableAreaPath.addPath(reusableLinePath)
+                                reusableAreaPath.lineTo(pts.last().x, size.height - padBottom)
+                                reusableAreaPath.lineTo(pts.first().x, size.height - padBottom)
+                                reusableAreaPath.close()
                                 drawPath(
-                                    path = area,
-                                    brush = Brush.verticalGradient(
-                                        listOf(color.copy(alpha = 0.26f), color.copy(alpha = 0.01f)),
-                                        startY = padTop,
-                                        endY = size.height - padBottom,
-                                    ),
+                                    path = reusableAreaPath,
+                                    color = color.copy(alpha = if (semantic.isDark) 0.14f else 0.10f),
                                 )
                             }
                             if (pts.size > 1) {
                                 drawPath(
-                                    path = line,
+                                    path = reusableLinePath,
                                     color = color,
                                     style = Stroke(width = strokeDp.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
                                 )
@@ -582,10 +580,12 @@ fun InteractiveMonthlyBarChart(
         Spacer(Modifier.height(12.dp))
 
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            val avgDash = remember { PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f) }
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(166.dp)
+                    .graphicsLayer {}
                     .pointerInput(points.size) {
                         detectTapGestures { offset ->
                             val groupW = size.width / points.size.toFloat()
@@ -609,13 +609,16 @@ fun InteractiveMonthlyBarChart(
                         start = Offset(0f, avgY),
                         end = Offset(size.width, avgY),
                         strokeWidth = 1.2.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f),
+                        pathEffect = avgDash,
                     )
                 }
 
                 val groupW = size.width / points.size.toFloat()
                 val barW = (groupW * 0.30f).coerceAtLeast(3.dp.toPx())
                 val gap = 2.dp.toPx()
+                val corner = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+                val selCorner = CornerRadius(8.dp.toPx(), 8.dp.toPx())
+                val selBgColor = semantic.accent.copy(alpha = 0.14f)
 
                 points.forEachIndexed { idx, p ->
                     val isSel = idx == selectedIdx
@@ -624,34 +627,26 @@ fun InteractiveMonthlyBarChart(
 
                     if (isSel) {
                         drawRoundRect(
-                            color = semantic.accent.copy(alpha = 0.14f),
+                            color = selBgColor,
                             topLeft = Offset(groupW * idx + 1.dp.toPx(), 0f),
                             size = Size(groupW - 2.dp.toPx(), size.height),
-                            cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
+                            cornerRadius = selCorner,
                         )
                     }
 
                     val sH = ((p.sales / maxVal).toFloat() * size.height * progress.value).coerceAtLeast(if (p.sales > 0) 4f else 2f)
                     val pH = ((p.profit / maxVal).toFloat() * size.height * progress.value).coerceAtLeast(if (p.profit > 0) 4f else 2f)
                     drawRoundRect(
-                        brush = Brush.verticalGradient(
-                            listOf(semantic.accent.copy(alpha = dim), semantic.accent.copy(alpha = 0.52f * dim)),
-                            startY = size.height - sH,
-                            endY = size.height,
-                        ),
+                        color = semantic.accent.copy(alpha = 0.92f * dim),
                         topLeft = Offset(cx - barW - gap / 2f, size.height - sH),
                         size = Size(barW, sH),
-                        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
+                        cornerRadius = corner,
                     )
                     drawRoundRect(
-                        brush = Brush.verticalGradient(
-                            listOf(semantic.success.copy(alpha = dim), semantic.success.copy(alpha = 0.52f * dim)),
-                            startY = size.height - pH,
-                            endY = size.height,
-                        ),
+                        color = semantic.success.copy(alpha = 0.88f * dim),
                         topLeft = Offset(cx + gap / 2f, size.height - pH),
                         size = Size(barW, pH),
-                        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
+                        cornerRadius = corner,
                     )
                 }
             }
@@ -867,6 +862,7 @@ fun InteractiveCategoryDonutChart(
                 Canvas(
                     modifier = Modifier
                         .size(136.dp)
+                        .graphicsLayer {}
                         .pointerInput(items) {
                             detectTapGestures { offset ->
                                 val cx = size.width / 2f
@@ -1067,6 +1063,7 @@ fun GlassCategoryDonutChart(
 
 // ─── Interactive Horizontal Product Ranking Chart ────────────────────────────
 
+@androidx.compose.runtime.Immutable
 data class RankingBarRow(
     val id: String,
     val title: String,
@@ -1171,6 +1168,11 @@ fun InteractiveHorizontalRankingChart(
                         maxLines = 1,
                     )
                 }
+                val barBrush = remember(row.accent) {
+                    Brush.horizontalGradient(
+                        listOf(row.accent, row.accent.copy(alpha = 0.62f)),
+                    )
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1183,11 +1185,7 @@ fun InteractiveHorizontalRankingChart(
                             .fillMaxWidth(animRatio.coerceAtLeast(0.03f))
                             .fillMaxHeight()
                             .clip(CircleShape)
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(row.accent, row.accent.copy(alpha = 0.62f)),
-                                ),
-                            ),
+                            .background(barBrush),
                     )
                 }
             }

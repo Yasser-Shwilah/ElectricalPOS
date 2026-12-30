@@ -1,9 +1,6 @@
 package com.hassani.electricalpos.electrical_pos_mobile.ui.components
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +50,8 @@ import kotlin.math.roundToInt
 
 /**
  * Smoothly animates a monetary value between its previous value and the new target value
- * without restarting on ordinary widget rebuilds or spinning noisy decimal digits on SYP.
+ * while coalescing formatted text updates (~30Hz perceptual smoothing) so Cairo RTL text
+ * shaping & DecimalFormat never cause 120Hz recomposition storms or frame drops.
  */
 @Composable
 fun AnimatedMoneyText(
@@ -66,30 +65,35 @@ fun AnimatedMoneyText(
 ) {
     val reducedMotion = LocalReducedMotion.current
     val safeTarget = MoneyMath.finiteOr(amountUsd)
-    var lastTarget by remember { mutableDoubleStateOf(safeTarget) }
-    val anim = remember { Animatable(0f) }
+    var displayedUsd by remember { mutableDoubleStateOf(safeTarget) }
 
     LaunchedEffect(safeTarget, reducedMotion) {
-        if (reducedMotion || abs(safeTarget - anim.value.toDouble()) < 0.01) {
-            anim.snapTo(safeTarget.toFloat())
-            lastTarget = safeTarget
-        } else {
-            // Animate strictly from the currently displayed value (0 on first mount, previous on update).
-            anim.animateTo(
-                targetValue = safeTarget.toFloat(),
-                animationSpec = tween(durationMillis = PosMotionDurations.COUNTER, easing = PosMotionEasings.Standard),
-            )
-            lastTarget = safeTarget
+        val start = displayedUsd
+        val diff = safeTarget - start
+        if (reducedMotion || abs(diff) < 0.01) {
+            displayedUsd = safeTarget
+            return@LaunchedEffect
         }
+        val durationMs = PosMotionDurations.COUNTER.toLong().coerceAtLeast(180L)
+        val steps = 14
+        val stepDelayMs = durationMs / steps
+        for (i in 1 until steps) {
+            val t = i.toFloat() / steps.toFloat()
+            val eased = PosMotionEasings.Decelerate.transform(t)
+            displayedUsd = start + diff * eased
+            kotlinx.coroutines.delay(stepDelayMs)
+        }
+        displayedUsd = safeTarget
     }
 
-    val displayedUsd = if (anim.isRunning || lastTarget != safeTarget) anim.value.toDouble() else safeTarget
-    val text = DashboardAnalyticsEngine.formatDisplay(
-        amountUsd = displayedUsd,
-        currency = currency,
-        exchangeRate = exchangeRate,
-        compact = compact,
-    )
+    val text = remember(displayedUsd, currency, exchangeRate, compact) {
+        DashboardAnalyticsEngine.formatDisplay(
+            amountUsd = displayedUsd,
+            currency = currency,
+            exchangeRate = exchangeRate,
+            compact = compact,
+        )
+    }
 
     Text(
         text = text,
@@ -108,21 +112,28 @@ fun AnimatedCountText(
     maxLines: Int = 1,
 ) {
     val reducedMotion = LocalReducedMotion.current
-    val anim = remember { Animatable(0f) }
+    var displayed by remember { androidx.compose.runtime.mutableIntStateOf(count) }
 
     LaunchedEffect(count, reducedMotion) {
-        if (reducedMotion || count == 0) {
-            anim.snapTo(count.toFloat())
-        } else {
-            anim.animateTo(
-                targetValue = count.toFloat(),
-                animationSpec = tween(durationMillis = PosMotionDurations.EMPHASIS, easing = PosMotionEasings.Standard),
-            )
+        val start = displayed
+        val diff = count - start
+        if (reducedMotion || diff == 0) {
+            displayed = count
+            return@LaunchedEffect
         }
+        val steps = abs(diff).coerceIn(1, 10)
+        val stepDelayMs = (PosMotionDurations.EMPHASIS / steps).toLong().coerceAtLeast(24L)
+        for (i in 1 until steps) {
+            val eased = PosMotionEasings.Decelerate.transform(i.toFloat() / steps.toFloat())
+            displayed = (start + diff * eased).roundToInt()
+            kotlinx.coroutines.delay(stepDelayMs)
+        }
+        displayed = count
     }
 
+    val formatted = remember(displayed) { PosFormatters.intCount(displayed) }
     Text(
-        text = PosFormatters.intCount(anim.value.roundToInt()),
+        text = formatted,
         style = style,
         modifier = modifier,
         maxLines = maxLines,
@@ -139,7 +150,7 @@ fun BiStaggeredEntrance(
     content: @Composable () -> Unit,
 ) {
     val reducedMotion = LocalReducedMotion.current
-    var shown by remember { mutableStateOf(reducedMotion) }
+    var shown by rememberSaveable { mutableStateOf(reducedMotion) }
 
     LaunchedEffect(Unit) {
         if (!reducedMotion && !shown) {
@@ -162,8 +173,8 @@ fun BiStaggeredEntrance(
 
     androidx.compose.foundation.layout.Box(
         modifier = modifier.graphicsLayer {
-            this.alpha = alpha
-            this.translationY = translationY
+            this.alpha = if (alpha < 0.999f) alpha else 1f
+            this.translationY = if (translationY > 0.1f) translationY else 0f
         },
     ) {
         content()

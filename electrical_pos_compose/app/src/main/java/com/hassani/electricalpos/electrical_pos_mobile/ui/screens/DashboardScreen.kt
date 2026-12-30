@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
@@ -86,8 +87,6 @@ import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosPinnedGl
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.rememberDelayedSkeletonVisibility
 import com.kyant.capsule.ContinuousRoundedRectangle
 import io.github.neoruaa.glasmio.core.GlasmioTheme
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.glass.GlassSurface
 import io.github.neoruaa.glasmio.glass.GlasmioToolbarActionStyle
 import io.github.neoruaa.glasmio.icons.SfIcon
 import io.github.neoruaa.glasmio.scaffold.GlasmioPullToRefreshBox
@@ -541,20 +540,19 @@ fun DashboardScreen(
             if (activeSection == DashboardSection.OVERVIEW) {
                 item(key = "hero") {
                     BiStaggeredEntrance(index = 0) {
-                        GlassSurface(
+                        PosFrostedCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
                                     state.haptics.sheetOpen()
                                     selectedKpiSheet = KpiMetricKey.REVENUE
                                 },
-                            shape = ContinuousRoundedRectangle(28.dp),
-                            emphasis = GlassEmphasis.Regular,
+                            cornerRadius = PosRadii.hero,
                         ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(20.dp),
+                                    .padding(PosSpacing.heroPadding),
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -570,7 +568,7 @@ fun DashboardScreen(
                                             size = 44.dp,
                                             cornerRadius = 13.dp,
                                             useGlassFrame = false,
-                                            ambientPulse = true,
+                                            ambientPulse = false,
                                             onTap = { state.haptics.logoPulse() },
                                         )
                                         Column {
@@ -1269,7 +1267,12 @@ private fun FrostedChartCard(
     content: @Composable () -> Unit,
 ) {
     val colors = GlasmioTheme.colors
-    PosFrostedCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 26.dp) {
+    PosFrostedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {},
+        cornerRadius = 26.dp,
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

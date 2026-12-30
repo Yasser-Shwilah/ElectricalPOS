@@ -168,7 +168,7 @@ fun MoreScreen(
                         size = 60.dp,
                         cornerRadius = 18.dp,
                         useGlassFrame = true,
-                        ambientPulse = true,
+                        ambientPulse = false,
                         onTap = { state.haptics.logoPulse() },
                     )
                     Column(modifier = Modifier.weight(1f)) {

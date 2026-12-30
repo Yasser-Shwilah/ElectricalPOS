@@ -439,7 +439,7 @@ private fun RetainedTabSlot(
         if (active) {
             keepBehind = true
         } else {
-            delay(130L)
+            delay(110L)
             keepBehind = false
         }
     }
@@ -448,14 +448,14 @@ private fun RetainedTabSlot(
     val alpha by animateFloatAsState(
         targetValue = if (active) 1f else 0f,
         animationSpec = com.hassani.electricalpos.electrical_pos_mobile.core.PosMotion.fadeSpec(
-            durationMs = if (active) 150 else 1,
+            durationMs = if (active) 115 else 1,
             reducedMotion = reducedMotion,
         ),
         label = "tab_alpha",
     )
     val liftY by animateFloatAsState(
-        targetValue = if (active) 0f else 12f,
-        animationSpec = com.hassani.electricalpos.electrical_pos_mobile.core.PosMotion.standard(reducedMotion),
+        targetValue = if (active) 0f else 10f,
+        animationSpec = com.hassani.electricalpos.electrical_pos_mobile.core.PosMotion.snappy(reducedMotion),
         label = "tab_lift_y",
     )
     val isVisible = active || keepBehind || warmDraw
@@ -480,8 +480,8 @@ private fun RetainedTabSlot(
                 }
             }
             .graphicsLayer {
-                this.alpha = if (active) alpha else 1f
-                translationY = if (active && !reducedMotion) liftY else 0f
+                this.alpha = if (active && alpha < 0.999f) alpha else 1f
+                translationY = if (active && !reducedMotion && liftY > 0.1f) liftY else 0f
             }
             .drawWithContent {
                 if (isVisible) drawContent()

@@ -73,6 +73,7 @@ enum class KpiMetricKey(val title: String) {
     INVENTORY_ALERTS("تنبيهات المخزون"),
 }
 
+@androidx.compose.runtime.Immutable
 data class PeriodWindow(
     val from: Date,
     val to: Date,
@@ -86,6 +87,7 @@ data class PeriodWindow(
  * Exact comparison delta between a current value and a comparable previous value.
  * [percentChange] is strictly `null` when previous data is missing or zero — NEVER fabricates 0%.
  */
+@androidx.compose.runtime.Immutable
 data class MetricDelta(
     val current: Double,
     val previous: Double?,
@@ -97,6 +99,7 @@ data class MetricDelta(
     val isDown: Boolean get() = (absoluteDiff ?: 0.0) < -0.0001
 }
 
+@androidx.compose.runtime.Immutable
 data class FinancialSeriesPoint(
     val label: String,
     val fullDateLabel: String,
@@ -107,6 +110,7 @@ data class FinancialSeriesPoint(
     val invoicesCount: Int,
 )
 
+@androidx.compose.runtime.Immutable
 data class ProductPerformanceItem(
     val productId: Int?,
     val name: String,
@@ -118,6 +122,7 @@ data class ProductPerformanceItem(
     val estimatedGrossProfitUsd: Double,
 )
 
+@androidx.compose.runtime.Immutable
 data class AnalyticsInsight(
     val id: String,
     val category: String,
@@ -131,6 +136,7 @@ data class AnalyticsInsight(
     val targetName: String? = null,
 )
 
+@androidx.compose.runtime.Immutable
 data class PeriodKpiSnapshot(
     val revenueUsd: Double,
     val grossProfitUsd: Double,
