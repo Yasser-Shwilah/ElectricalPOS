@@ -20,12 +20,14 @@ namespace ElectricalPOS.Services
                 return null;
             }
             
-            // Hash the provided password
-            var hashedPassword = PasswordHasher.HashPassword(password);
-            
-            // Compare the hashes
-            if (user.Password == hashedPassword)
+            // Verify password (supports both upgraded PBKDF2-SHA512 and legacy SHA-256 hashes)
+            if (PasswordHasher.VerifyPassword(password, user.Password))
             {
+                if (PasswordHasher.NeedsRehash(user.Password))
+                {
+                    user.Password = PasswordHasher.HashPassword(password);
+                    await context.SaveChangesAsync();
+                }
                 return user;
             }
             

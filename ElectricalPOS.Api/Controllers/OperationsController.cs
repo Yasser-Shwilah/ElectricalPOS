@@ -84,6 +84,8 @@ public sealed class OperationsController(PosDbContext db) : ControllerBase
         if (request.Amount <= 0)
             return BadRequest(new { message = "مبلغ الدفعة يجب أن يكون أكبر من صفر" });
 
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+
         var entity = await db.Customers.FirstOrDefaultAsync(c => c.Id == id);
         if (entity == null)
             return NotFound(new { message = "العميل غير موجود" });
@@ -93,16 +95,18 @@ public sealed class OperationsController(PosDbContext db) : ControllerBase
         if (isSyp && rate <= 0)
             return BadRequest(new { message = "يجب تحديد سعر الصرف أولاً للدفع بالليرة السورية" });
 
-        var amountUsd = isSyp ? decimal.Round(request.Amount / rate, 2, MidpointRounding.AwayFromZero) : decimal.Round(request.Amount, 2);
-        entity.TotalDebt = Math.Max(0, entity.TotalDebt - amountUsd);
+        var amountUsd = isSyp
+            ? decimal.Round(request.Amount / rate, 2, MidpointRounding.AwayFromZero)
+            : decimal.Round(request.Amount, 2, MidpointRounding.AwayFromZero);
+        entity.TotalDebt = Math.Max(0m, decimal.Round(entity.TotalDebt - amountUsd, 2, MidpointRounding.AwayFromZero));
 
         db.CashTransactions.Add(new CashTransactionEntity
         {
             Date = DateTime.Now,
-            Type = "Income",
+            Type = CashTransactionTypes.IncomeEn,
             Amount = amountUsd,
             Currency = isSyp ? "SYP" : "USD",
-            OriginalAmount = request.Amount,
+            OriginalAmount = decimal.Round(request.Amount, 2, MidpointRounding.AwayFromZero),
             ExchangeRateAtTransaction = rate > 0 ? rate : null,
             Description = string.IsNullOrWhiteSpace(request.Notes)
                 ? $"تسديد ذمة من العميل: {entity.Name}"
@@ -110,6 +114,7 @@ public sealed class OperationsController(PosDbContext db) : ControllerBase
         });
 
         await db.SaveChangesAsync();
+        await tx.CommitAsync();
         return Ok(new PartnerDto(entity.Id, entity.Name, entity.ContactInfo, entity.TotalDebt));
     }
 
@@ -137,7 +142,7 @@ public sealed class OperationsController(PosDbContext db) : ControllerBase
         {
             Name = name,
             ContactInfo = request.ContactInfo?.Trim() ?? string.Empty,
-            TotalDebt = Math.Max(0, decimal.Round(request.TotalDebt, 2))
+            TotalDebt = Math.Max(0m, decimal.Round(request.TotalDebt, 2, MidpointRounding.AwayFromZero))
         };
         db.Suppliers.Add(entity);
         await db.SaveChangesAsync();
@@ -157,7 +162,7 @@ public sealed class OperationsController(PosDbContext db) : ControllerBase
 
         entity.Name = name;
         entity.ContactInfo = request.ContactInfo?.Trim() ?? string.Empty;
-        entity.TotalDebt = Math.Max(0, decimal.Round(request.TotalDebt, 2));
+        entity.TotalDebt = Math.Max(0m, decimal.Round(request.TotalDebt, 2, MidpointRounding.AwayFromZero));
         await db.SaveChangesAsync();
         return Ok(new PartnerDto(entity.Id, entity.Name, entity.ContactInfo, entity.TotalDebt));
     }
@@ -184,6 +189,8 @@ public sealed class OperationsController(PosDbContext db) : ControllerBase
         if (request.Amount <= 0)
             return BadRequest(new { message = "مبلغ الدفعة يجب أن يكون أكبر من صفر" });
 
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+
         var entity = await db.Suppliers.FirstOrDefaultAsync(s => s.Id == id);
         if (entity == null)
             return NotFound(new { message = "المورد غير موجود" });
@@ -193,16 +200,18 @@ public sealed class OperationsController(PosDbContext db) : ControllerBase
         if (isSyp && rate <= 0)
             return BadRequest(new { message = "يجب تحديد سعر الصرف أولاً للدفع بالليرة السورية" });
 
-        var amountUsd = isSyp ? decimal.Round(request.Amount / rate, 2, MidpointRounding.AwayFromZero) : decimal.Round(request.Amount, 2);
-        entity.TotalDebt = Math.Max(0, entity.TotalDebt - amountUsd);
+        var amountUsd = isSyp
+            ? decimal.Round(request.Amount / rate, 2, MidpointRounding.AwayFromZero)
+            : decimal.Round(request.Amount, 2, MidpointRounding.AwayFromZero);
+        entity.TotalDebt = Math.Max(0m, decimal.Round(entity.TotalDebt - amountUsd, 2, MidpointRounding.AwayFromZero));
 
         db.CashTransactions.Add(new CashTransactionEntity
         {
             Date = DateTime.Now,
-            Type = "Expense",
+            Type = CashTransactionTypes.ExpenseEn,
             Amount = amountUsd,
             Currency = isSyp ? "SYP" : "USD",
-            OriginalAmount = request.Amount,
+            OriginalAmount = decimal.Round(request.Amount, 2, MidpointRounding.AwayFromZero),
             ExchangeRateAtTransaction = rate > 0 ? rate : null,
             Description = string.IsNullOrWhiteSpace(request.Notes)
                 ? $"سداد ذمة للمورد: {entity.Name}"
@@ -210,6 +219,7 @@ public sealed class OperationsController(PosDbContext db) : ControllerBase
         });
 
         await db.SaveChangesAsync();
+        await tx.CommitAsync();
         return Ok(new PartnerDto(entity.Id, entity.Name, entity.ContactInfo, entity.TotalDebt));
     }
 

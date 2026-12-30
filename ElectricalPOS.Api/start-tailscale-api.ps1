@@ -70,8 +70,24 @@ if ($lanIp) {
 }
 Write-Host "  Swagger UI    : http://localhost:$Port/swagger" -ForegroundColor DarkGray
 Write-Host "  Health Check  : http://localhost:$Port/api/health" -ForegroundColor DarkGray
+Write-Host "  HTTPS (Opt.)  : tailscale serve --bg https / http://127.0.0.1:$Port" -ForegroundColor DarkCyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host ""
+
+if ([string]::IsNullOrWhiteSpace($env:JWT_SECRET)) {
+    $secretDir = Join-Path $env:LOCALAPPDATA "ElectricalPOS"
+    $secretFile = Join-Path $secretDir "jwt_secret.key"
+    if (Test-Path $secretFile) {
+        $env:JWT_SECRET = (Get-Content -Path $secretFile -Raw).Trim()
+    } else {
+        New-Item -ItemType Directory -Path $secretDir -Force | Out-Null
+        $bytes = New-Object byte[] 48
+        [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+        $env:JWT_SECRET = [Convert]::ToBase64String($bytes)
+        Set-Content -Path $secretFile -Value $env:JWT_SECRET -NoNewline
+        Write-Host "[OK] Generated strong local JWT signing key at $secretFile" -ForegroundColor Green
+    }
+}
 
 $env:ASPNETCORE_URLS = "http://0.0.0.0:$Port"
 dotnet run --project "$PSScriptRoot\ElectricalPOS.Api.csproj"

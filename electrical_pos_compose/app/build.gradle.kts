@@ -63,6 +63,7 @@ android {
             } else if (requireReleaseSigning) {
                 throw GradleException("Missing electrical_pos_compose/key.properties while REQUIRE_RELEASE_SIGNING=true.")
             } else {
+                logger.warn("WARNING [SEC-09]: Signing release build with DEBUG keystore because key.properties is missing and REQUIRE_RELEASE_SIGNING is not true.")
                 signingConfig = signingConfigs.getByName("debug")
             }
         }

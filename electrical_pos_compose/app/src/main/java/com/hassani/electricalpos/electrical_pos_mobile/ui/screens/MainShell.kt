@@ -3,6 +3,7 @@ package com.hassani.electricalpos.electrical_pos_mobile.ui.screens
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -292,6 +294,43 @@ fun MainShell(state: PosAppState) {
                         compactProgress = navScrollState.compactProgress,
                         detachTrailingItem = true,
                         backdrop = navigationBackdrop,
+                    )
+                }
+            }
+
+            val statusBannerText = when {
+                !state.isDemoMode && !state.isOnline -> "لا يوجد اتصال بالشبكة — البيع المباشر متوقف"
+                !state.isDemoMode && !state.partialSyncWarning.isNullOrBlank() -> state.partialSyncWarning
+                else -> null
+            }
+            val bannerTopInset = WindowInsets.statusBars
+                .union(WindowInsets.displayCutout)
+                .only(WindowInsetsSides.Top)
+                .asPaddingValues()
+                .calculateTopPadding()
+            androidx.compose.animation.AnimatedVisibility(
+                visible = statusBannerText != null,
+                enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { -it / 2 },
+                exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { -it / 2 },
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = bannerTopInset + 56.dp, start = 16.dp, end = 16.dp)
+                    .zIndex(21f),
+            ) {
+                if (statusBannerText != null) {
+                    val semantic = com.hassani.electricalpos.electrical_pos_mobile.theme.LocalPosSemanticColors.current
+                    com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassStatusPill(
+                        text = statusBannerText,
+                        tint = if (!state.isOnline) semantic.danger else semantic.warning,
+                        background = if (!state.isOnline) semantic.dangerSoft else semantic.warningSoft,
+                        systemName = if (!state.isOnline) "wifi.slash" else "exclamationmark.triangle",
+                        modifier = Modifier.clickable {
+                            if (state.isOnline) {
+                                state.refreshAllAsync()
+                            } else {
+                                state.showToast("تحقق من اتصال Wi-Fi أو Tailscale")
+                            }
+                        },
                     )
                 }
             }

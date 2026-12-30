@@ -62,16 +62,28 @@ public sealed class SalesController(PosDbContext db) : ControllerBase
             return Unauthorized(new { message = "تعذر تحديد المستخدم الحالي" });
 
         var isSyp = string.Equals(request.InvoiceCurrency, "SYP", StringComparison.OrdinalIgnoreCase);
+        var isAdmin = User.IsInRole("Admin");
+
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+
         var activeRate = await db.ExchangeRates.AsNoTracking()
             .Where(r => r.IsActive)
             .OrderByDescending(r => r.EffectiveAt)
+            .ThenByDescending(r => r.Id)
             .Select(r => r.USDToSYP)
             .FirstOrDefaultAsync();
 
         if (isSyp && activeRate <= 0)
             return BadRequest(new { message = "يجب تحديد سعر الصرف أولاً قبل إصدار فاتورة بالليرة السورية" });
 
-        await using var transaction = await db.Database.BeginTransactionAsync();
+        if (isSyp && request.ExpectedExchangeRate.HasValue && request.ExpectedExchangeRate.Value > 0 &&
+            Math.Abs(request.ExpectedExchangeRate.Value - activeRate) > 0.01m)
+        {
+            return Conflict(new
+            {
+                message = $"تغيّر سعر الصرف إلى {activeRate:N0} ل.س. يرجى تحديث الفاتورة وإعادة المحاولة."
+            });
+        }
 
         var productIds = request.Items.Select(i => i.ProductId).Distinct().ToList();
         var products = await db.Products.Where(p => productIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id);
@@ -86,8 +98,8 @@ public sealed class SalesController(PosDbContext db) : ControllerBase
 
         foreach (var item in request.Items)
         {
-            if (item.Quantity <= 0 || item.UnitPrice <= 0)
-                return BadRequest(new { message = "الكمية والسعر يجب أن يكونا أكبر من صفر" });
+            if (item.Quantity <= 0)
+                return BadRequest(new { message = "الكمية يجب أن تكون أكبر من صفر" });
 
             if (!products.TryGetValue(item.ProductId, out var product))
                 return NotFound(new { message = $"المنتج رقم {item.ProductId} غير موجود" });
@@ -95,24 +107,47 @@ public sealed class SalesController(PosDbContext db) : ControllerBase
             if (item.Quantity > product.Quantity)
                 return BadRequest(new { message = $"الكمية المتوفرة غير كافية للمنتج: {product.Name} (المتوفر: {product.Quantity})" });
 
-            var displayLineTotal = decimal.Round(item.UnitPrice * item.Quantity, 2, MidpointRounding.AwayFromZero);
-            var rawItemDiscount = item.DiscountAmount;
+            // Server-authoritative pricing: non-Admin clients can never override product.SalePrice.
+            decimal unitPriceUsd;
+            decimal displayUnitPrice;
+            if (isAdmin && item.UnitPrice > 0m)
+            {
+                unitPriceUsd = isSyp
+                    ? decimal.Round(item.UnitPrice / activeRate, 2, MidpointRounding.AwayFromZero)
+                    : decimal.Round(item.UnitPrice, 2, MidpointRounding.AwayFromZero);
+                displayUnitPrice = isSyp
+                    ? decimal.Round(item.UnitPrice, 2, MidpointRounding.AwayFromZero)
+                    : unitPriceUsd;
+            }
+            else
+            {
+                unitPriceUsd = decimal.Round(product.SalePrice, 2, MidpointRounding.AwayFromZero);
+                displayUnitPrice = isSyp
+                    ? decimal.Round(unitPriceUsd * activeRate, 2, MidpointRounding.AwayFromZero)
+                    : unitPriceUsd;
+            }
+
+            if (unitPriceUsd <= 0m)
+                return BadRequest(new { message = $"سعر المنتج {product.Name} غير صالح" });
+
+            var displayLineTotal = decimal.Round(displayUnitPrice * item.Quantity, 2, MidpointRounding.AwayFromZero);
+            var rawItemDiscount = decimal.Round(item.DiscountAmount, 2, MidpointRounding.AwayFromZero);
             if (rawItemDiscount < 0 || rawItemDiscount > displayLineTotal)
                 return BadRequest(new { message = $"خصم {product.Name} يجب ألا يتجاوز إجمالي سعره." });
 
-            var unitPriceUsd = isSyp ? decimal.Round(item.UnitPrice / activeRate, 2, MidpointRounding.AwayFromZero) : item.UnitPrice;
             var lineTotalUsd = decimal.Round(unitPriceUsd * item.Quantity, 2, MidpointRounding.AwayFromZero);
             var lineTotalSyp = isSyp ? displayLineTotal : (decimal?)null;
             var itemDiscountUsd = isSyp
                 ? decimal.Round(rawItemDiscount / activeRate, 2, MidpointRounding.AwayFromZero)
-                : decimal.Round(rawItemDiscount, 2, MidpointRounding.AwayFromZero);
-            var itemDiscountSyp = isSyp ? decimal.Round(rawItemDiscount, 2, MidpointRounding.AwayFromZero) : (decimal?)null;
+                : rawItemDiscount;
+            itemDiscountUsd = Math.Min(itemDiscountUsd, lineTotalUsd);
+            var itemDiscountSyp = isSyp ? rawItemDiscount : (decimal?)null;
 
             subtotalUsd += lineTotalUsd;
             if (lineTotalSyp.HasValue) subtotalSyp += lineTotalSyp.Value;
             itemsDiscountUsd += itemDiscountUsd;
             if (itemDiscountSyp.HasValue) itemsDiscountSyp += itemDiscountSyp.Value;
-            totalCostUsd += product.PurchasePrice * item.Quantity;
+            totalCostUsd += decimal.Round(product.PurchasePrice * item.Quantity, 2, MidpointRounding.AwayFromZero);
 
             product.Quantity -= item.Quantity;
             product.LastSaleDate = DateTime.Now;
@@ -124,26 +159,40 @@ public sealed class SalesController(PosDbContext db) : ControllerBase
                 UnitPrice = unitPriceUsd,
                 TotalPrice = lineTotalUsd,
                 DiscountAmount = itemDiscountUsd,
-                OriginalSYPUnitPrice = isSyp ? item.UnitPrice : null,
+                OriginalSYPUnitPrice = isSyp ? displayUnitPrice : null,
                 OriginalSYPTotalPrice = lineTotalSyp,
                 OriginalSYPDiscountAmount = itemDiscountSyp
             });
         }
 
         // Preserve backward compatibility: if client passes per-item discounts, sum them (matching desktop);
-        // otherwise honor header-level request.Discount.
+        // otherwise honor header-level request.Discount (strictly capped to subtotal!).
+        var requestedHeaderDiscount = Math.Max(0m, request.Discount);
         var totalDiscountDisplay = hasPerItemDiscounts
             ? (isSyp ? itemsDiscountSyp : itemsDiscountUsd)
-            : Math.Max(0m, request.Discount);
+            : Math.Min(requestedHeaderDiscount, isSyp ? subtotalSyp : subtotalUsd);
         var discountUsd = hasPerItemDiscounts
             ? itemsDiscountUsd
-            : (isSyp ? decimal.Round(Math.Max(0m, request.Discount) / activeRate, 2, MidpointRounding.AwayFromZero) : Math.Max(0m, request.Discount));
+            : (isSyp ? decimal.Round(totalDiscountDisplay / activeRate, 2, MidpointRounding.AwayFromZero) : decimal.Round(totalDiscountDisplay, 2, MidpointRounding.AwayFromZero));
+        discountUsd = Math.Clamp(discountUsd, 0m, subtotalUsd);
 
-        var finalUsd = Math.Max(0, decimal.Round(subtotalUsd - discountUsd, 2, MidpointRounding.AwayFromZero));
-        var profitUsd = Math.Max(0, decimal.Round(finalUsd - totalCostUsd, 2, MidpointRounding.AwayFromZero));
+        var finalUsd = Math.Max(0m, decimal.Round(subtotalUsd - discountUsd, 2, MidpointRounding.AwayFromZero));
+        var profitUsd = Math.Max(0m, decimal.Round(finalUsd - totalCostUsd, 2, MidpointRounding.AwayFromZero));
+
+        // Collision-safe sequence inside Serializable transaction (immune to deleted invoices!).
         var todayPrefix = $"INV-{DateTime.Now:yyyyMMdd}-";
-        var todaySeq = await db.Sales.CountAsync(s => s.InvoiceNumber.StartsWith(todayPrefix)) + 1;
-        var invoiceNumber = $"{todayPrefix}{todaySeq:0000}";
+        var existingNumbers = await db.Sales.AsNoTracking()
+            .Where(s => s.InvoiceNumber.StartsWith(todayPrefix))
+            .Select(s => s.InvoiceNumber)
+            .ToListAsync();
+        var maxSeq = 0;
+        foreach (var num in existingNumbers)
+        {
+            var suffix = num[todayPrefix.Length..];
+            if (int.TryParse(suffix, out var parsed) && parsed > maxSeq)
+                maxSeq = parsed;
+        }
+        var invoiceNumber = $"{todayPrefix}{maxSeq + 1:0000}";
 
         var sale = new SaleEntity
         {
@@ -158,7 +207,7 @@ public sealed class SalesController(PosDbContext db) : ControllerBase
             Notes = request.Notes?.Trim(),
             InvoiceCurrency = isSyp ? "SYP" : "USD",
             ExchangeRateAtSale = activeRate > 0 ? activeRate : null,
-            OriginalSYPTotal = isSyp ? Math.Max(0, subtotalSyp - totalDiscountDisplay) : null,
+            OriginalSYPTotal = isSyp ? Math.Max(0m, subtotalSyp - totalDiscountDisplay) : null,
             SaleItems = saleItems
         };
 
@@ -183,8 +232,10 @@ public sealed class SalesController(PosDbContext db) : ControllerBase
             Type = CashTransactionTypes.IncomeEn,
             Amount = finalUsd,
             Currency = sale.InvoiceCurrency,
-            OriginalAmount = isSyp ? (sale.OriginalSYPTotal ?? finalUsd * activeRate) : finalUsd,
+            OriginalAmount = isSyp ? (sale.OriginalSYPTotal ?? decimal.Round(finalUsd * activeRate, 2, MidpointRounding.AwayFromZero)) : finalUsd,
             ExchangeRateAtTransaction = activeRate > 0 ? activeRate : null,
+            ReferenceNumber = invoiceNumber,
+            RecordedByUserId = userId,
             Description = $"مبيعات فاتورة {invoiceNumber}"
         });
 
@@ -213,13 +264,13 @@ public sealed class SalesController(PosDbContext db) : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DeleteSale(int id)
     {
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+
         var sale = await db.Sales
             .Include(s => s.SaleItems)
             .FirstOrDefaultAsync(s => s.Id == id);
         if (sale == null)
             return NotFound(new { message = "الفاتورة غير موجودة" });
-
-        await using var tx = await db.Database.BeginTransactionAsync();
 
         var productIds = sale.SaleItems.Select(i => i.ProductId).Distinct().ToList();
         var products = await db.Products.Where(p => productIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id);
@@ -240,8 +291,15 @@ public sealed class SalesController(PosDbContext db) : ControllerBase
             }
         }
 
+        // Exact token matching prevents INV-20260101-001 from deleting INV-20260101-0010 entries.
+        var exactSaleDesc = $"مبيعات فاتورة {sale.InvoiceNumber}";
+        var exactPayDesc = $"دفعة على فاتورة {sale.InvoiceNumber}";
         var cashRows = await db.CashTransactions
-            .Where(t => t.Description.Contains(sale.InvoiceNumber))
+            .Where(t =>
+                t.ReferenceNumber == sale.InvoiceNumber ||
+                t.Description == exactSaleDesc ||
+                t.Description == exactPayDesc ||
+                t.Description.StartsWith(exactPayDesc + " "))
             .ToListAsync();
         if (cashRows.Count > 0)
             db.CashTransactions.RemoveRange(cashRows);
@@ -273,30 +331,46 @@ public sealed class SalesController(PosDbContext db) : ControllerBase
         if (request.Amount <= 0)
             return BadRequest(new { message = "مبلغ الدفعة يجب أن يكون أكبر من صفر" });
 
-        var sale = await db.Sales.FirstOrDefaultAsync(s => s.Id == id);
-        if (sale == null)
-            return NotFound(new { message = "الفاتورة غير موجودة" });
-
         var userId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var uid) ? uid : 0;
         if (userId <= 0)
             return Unauthorized(new { message = "تعذر تحديد المستخدم الحالي" });
+
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+
+        var sale = await db.Sales.FirstOrDefaultAsync(s => s.Id == id);
+        if (sale == null)
+            return NotFound(new { message = "الفاتورة غير موجودة" });
 
         var isSyp = string.Equals(request.Currency, "SYP", StringComparison.OrdinalIgnoreCase);
         var rate = await db.ExchangeRates.AsNoTracking()
             .Where(r => r.IsActive)
             .OrderByDescending(r => r.EffectiveAt)
+            .ThenByDescending(r => r.Id)
             .Select(r => r.USDToSYP)
             .FirstOrDefaultAsync();
-        if (rate <= 0) rate = sale.ExchangeRateAtSale ?? 1m;
+        if (rate <= 0) rate = sale.ExchangeRateAtSale ?? 0m;
+        if (isSyp && rate <= 0)
+            return BadRequest(new { message = "يجب تحديد سعر الصرف أولاً للدفع بالليرة السورية" });
 
-        var amountUsd = isSyp ? decimal.Round(request.Amount / rate, 2, MidpointRounding.AwayFromZero) : decimal.Round(request.Amount, 2);
+        var amountUsd = isSyp
+            ? decimal.Round(request.Amount / rate, 2, MidpointRounding.AwayFromZero)
+            : decimal.Round(request.Amount, 2, MidpointRounding.AwayFromZero);
+
+        var alreadyPaidUsd = await db.CustomerPayments
+            .Where(p => p.SaleId == sale.Id)
+            .SumAsync(p => (decimal?)p.AmountInUSD) ?? 0m;
+        var remainingUsd = Math.Max(0m, decimal.Round(sale.TotalAmount - alreadyPaidUsd, 2, MidpointRounding.AwayFromZero));
+        if (remainingUsd <= 0m)
+            return BadRequest(new { message = "تم سداد كامل قيمة هذه الفاتورة مسبقاً" });
+        if (amountUsd > remainingUsd)
+            return BadRequest(new { message = $"مبلغ الدفعة يتجاوز المتبقي على الفاتورة (${remainingUsd:N2})" });
 
         var payment = new CustomerPaymentEntity
         {
             SaleId = sale.Id,
-            OriginalAmount = decimal.Round(request.Amount, 2),
+            OriginalAmount = decimal.Round(request.Amount, 2, MidpointRounding.AwayFromZero),
             PaymentCurrency = isSyp ? "SYP" : "USD",
-            ExchangeRateAtPayment = rate,
+            ExchangeRateAtPayment = rate > 0 ? rate : 1m,
             AmountInUSD = amountUsd,
             PaymentDate = DateTime.Now,
             AccountantId = userId,
@@ -307,15 +381,19 @@ public sealed class SalesController(PosDbContext db) : ControllerBase
         db.CashTransactions.Add(new CashTransactionEntity
         {
             Date = payment.PaymentDate,
-            Type = "Income",
+            Type = CashTransactionTypes.IncomeEn,
             Amount = amountUsd,
             Currency = payment.PaymentCurrency,
             OriginalAmount = payment.OriginalAmount,
-            ExchangeRateAtTransaction = rate,
+            ExchangeRateAtTransaction = rate > 0 ? rate : null,
+            ReferenceNumber = sale.InvoiceNumber,
+            RecordedByUserId = userId,
             Description = $"دفعة على فاتورة {sale.InvoiceNumber}"
         });
 
         await db.SaveChangesAsync();
+        await tx.CommitAsync();
+
         var accName = User.FindFirstValue("fullName") ?? User.FindFirstValue(ClaimTypes.Name);
         return Ok(new CustomerPaymentDto(
             payment.Id, payment.SaleId, payment.OriginalAmount, payment.PaymentCurrency,

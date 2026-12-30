@@ -46,7 +46,8 @@ public record CreateSaleRequest(
     string InvoiceCurrency,
     string? CustomerName,
     string? CustomerPhone,
-    string? Notes);
+    string? Notes,
+    decimal? ExpectedExchangeRate = null);
 
 public record SaleItemDto(
     int ProductId,

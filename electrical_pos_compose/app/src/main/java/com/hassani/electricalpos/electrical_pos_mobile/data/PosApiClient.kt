@@ -350,6 +350,11 @@ class PosApiClient(initialBaseUrl: String) {
             .put("invoiceCurrency", currency)
             .put("customerName", customerName?.trim()?.takeIf { it.isNotEmpty() })
             .put("customerPhone", customerPhone?.trim()?.takeIf { it.isNotEmpty() })
+            .apply {
+                if (isSyp && MoneyMath.isPositiveFinite(rate)) {
+                    put("expectedExchangeRate", rate)
+                }
+            }
         val req = requestBuilder("/api/sales", idempotencyKey = idempotencyKey)
             .post(payload.toString().toRequestBody(jsonMedia))
             .build()

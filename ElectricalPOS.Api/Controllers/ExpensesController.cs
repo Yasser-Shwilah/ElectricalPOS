@@ -91,32 +91,45 @@ public sealed class ExpensesController(PosDbContext db) : ControllerBase
             .Select(r => r.USDToSYP)
             .FirstOrDefaultAsync();
 
-        var allTx = await db.CashTransactions.AsNoTracking().ToListAsync();
-        var totalIncome = allTx.Where(ct => CashTransactionTypes.IsIncome(ct.Type)).Sum(ct => ct.Amount);
-        var totalExpenses = allTx.Where(ct => CashTransactionTypes.IsExpense(ct.Type)).Sum(ct => ct.Amount);
+        var totalIncome = await db.CashTransactions.AsNoTracking()
+            .Where(ct => ct.Type == CashTransactionTypes.IncomeEn || ct.Type == CashTransactionTypes.IncomeAr)
+            .SumAsync(ct => (decimal?)ct.Amount) ?? 0m;
+        var totalExpenses = await db.CashTransactions.AsNoTracking()
+            .Where(ct => ct.Type == CashTransactionTypes.ExpenseEn || ct.Type == CashTransactionTypes.ExpenseAr)
+            .SumAsync(ct => (decimal?)ct.Amount) ?? 0m;
         var currentBalance = totalIncome - totalExpenses;
 
-        var shopExpenses = allTx
-            .Where(ct => CashTransactionTypes.IsExpense(ct.Type) && ct.ExpenseCategory != null)
-            .ToList();
+        var shopExpensesQuery = db.CashTransactions.AsNoTracking()
+            .Where(ct => (ct.Type == CashTransactionTypes.ExpenseAr || ct.Type == CashTransactionTypes.ExpenseEn)
+                         && ct.ExpenseCategory != null);
 
-        decimal ToSyp(CashTransactionEntity ct) =>
-            string.Equals(ct.Currency, "SYP", StringComparison.OrdinalIgnoreCase) && ct.OriginalAmount > 0
-                ? ct.OriginalAmount
-                : activeRate > 0 ? decimal.Round(ct.Amount * activeRate, 0, MidpointRounding.AwayFromZero) : 0m;
+        var tomorrow = today.AddDays(1);
+        var minDate = rangeStart < monthStart ? rangeStart : monthStart;
+        var maxDate = rangeEndExclusive > tomorrow ? rangeEndExclusive : tomorrow;
 
-        var todayRows = shopExpenses.Where(ct => ct.Date.Date == today).ToList();
-        var monthRows = shopExpenses.Where(ct => ct.Date >= monthStart && ct.Date < today.AddDays(1)).ToList();
-        var filteredRows = shopExpenses.Where(ct => ct.Date >= rangeStart && ct.Date < rangeEndExclusive).ToList();
+        // Only pull rows within the requested reporting window (never the entire historical ledger).
+        var windowRows = await shopExpensesQuery
+            .Where(ct => ct.Date >= minDate && ct.Date < maxDate)
+            .Select(ct => new { ct.Date, ct.Amount, ct.Currency, ct.OriginalAmount })
+            .ToListAsync();
+
+        decimal ToSyp(decimal amount, string currency, decimal originalAmount) =>
+            string.Equals(currency, "SYP", StringComparison.OrdinalIgnoreCase) && originalAmount > 0
+                ? originalAmount
+                : activeRate > 0 ? decimal.Round(amount * activeRate, 0, MidpointRounding.AwayFromZero) : 0m;
+
+        var todayRows = windowRows.Where(ct => ct.Date >= today && ct.Date < tomorrow).ToList();
+        var monthRows = windowRows.Where(ct => ct.Date >= monthStart && ct.Date < tomorrow).ToList();
+        var filteredRows = windowRows.Where(ct => ct.Date >= rangeStart && ct.Date < rangeEndExclusive).ToList();
 
         return Ok(new ShopExpensesSummaryDto(
-            CurrentBalanceUsd: decimal.Round(currentBalance, 2),
-            TodayExpensesUsd: decimal.Round(todayRows.Sum(r => r.Amount), 2),
-            TodayExpensesSyp: todayRows.Sum(ToSyp),
-            MonthExpensesUsd: decimal.Round(monthRows.Sum(r => r.Amount), 2),
-            MonthExpensesSyp: monthRows.Sum(ToSyp),
-            FilteredExpensesUsd: decimal.Round(filteredRows.Sum(r => r.Amount), 2),
-            FilteredExpensesSyp: filteredRows.Sum(ToSyp),
+            CurrentBalanceUsd: decimal.Round(currentBalance, 2, MidpointRounding.AwayFromZero),
+            TodayExpensesUsd: decimal.Round(todayRows.Sum(r => r.Amount), 2, MidpointRounding.AwayFromZero),
+            TodayExpensesSyp: todayRows.Sum(r => ToSyp(r.Amount, r.Currency, r.OriginalAmount)),
+            MonthExpensesUsd: decimal.Round(monthRows.Sum(r => r.Amount), 2, MidpointRounding.AwayFromZero),
+            MonthExpensesSyp: monthRows.Sum(r => ToSyp(r.Amount, r.Currency, r.OriginalAmount)),
+            FilteredExpensesUsd: decimal.Round(filteredRows.Sum(r => r.Amount), 2, MidpointRounding.AwayFromZero),
+            FilteredExpensesSyp: filteredRows.Sum(r => ToSyp(r.Amount, r.Currency, r.OriginalAmount)),
             ActiveExchangeRate: activeRate,
             FilteredCount: filteredRows.Count));
     }
@@ -162,11 +175,12 @@ public sealed class ExpensesController(PosDbContext db) : ControllerBase
             amountInUsd = decimal.Round(request.Amount / activeRate, 2, MidpointRounding.AwayFromZero);
         }
 
-        var allTx = await db.CashTransactions.AsNoTracking()
-            .Select(ct => new { ct.Type, ct.Amount })
-            .ToListAsync();
-        var totalIncome = allTx.Where(ct => CashTransactionTypes.IsIncome(ct.Type)).Sum(ct => ct.Amount);
-        var totalExpenses = allTx.Where(ct => CashTransactionTypes.IsExpense(ct.Type)).Sum(ct => ct.Amount);
+        var totalIncome = await db.CashTransactions
+            .Where(ct => ct.Type == CashTransactionTypes.IncomeEn || ct.Type == CashTransactionTypes.IncomeAr)
+            .SumAsync(ct => (decimal?)ct.Amount) ?? 0m;
+        var totalExpenses = await db.CashTransactions
+            .Where(ct => ct.Type == CashTransactionTypes.ExpenseEn || ct.Type == CashTransactionTypes.ExpenseAr)
+            .SumAsync(ct => (decimal?)ct.Amount) ?? 0m;
         var currentBalance = totalIncome - totalExpenses;
         if (amountInUsd > currentBalance)
             return BadRequest(new { message = $"رصيد الصندوق غير كافٍ. المتاح {currentBalance:N2} USD، وقيمة المصروف {amountInUsd:N2} USD." });
