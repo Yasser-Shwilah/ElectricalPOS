@@ -65,6 +65,7 @@ data class PosSemanticColors(
     val canvasBottom: Color,
     val chartPalette: List<Color>,
     val tabularStyle: TextStyle,
+    val glass: PosGlassSurfaceTokens = posGlassSurfaceTokens(isDark),
 )
 
 val LocalPosSemanticColors = staticCompositionLocalOf {
@@ -97,6 +98,7 @@ fun posSemanticColors(isDark: Boolean): PosSemanticColors = if (isDark) {
             fontFeatureSettings = "tnum",
             platformStyle = PlatformTextStyle(includeFontPadding = false),
         ),
+        glass = posGlassSurfaceTokens(isDark = true),
     )
 } else {
     PosSemanticColors(
@@ -124,6 +126,7 @@ fun posSemanticColors(isDark: Boolean): PosSemanticColors = if (isDark) {
             fontFeatureSettings = "tnum",
             platformStyle = PlatformTextStyle(includeFontPadding = false),
         ),
+        glass = posGlassSurfaceTokens(isDark = false),
     )
 }
 

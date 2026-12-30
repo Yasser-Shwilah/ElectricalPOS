@@ -169,8 +169,8 @@ class ThemeCircularRevealController {
                         progress.animateTo(
                             targetValue = 1f,
                             animationSpec = tween(
-                                durationMillis = 460,
-                                easing = CircularRevealEasing,
+                                durationMillis = com.hassani.electricalpos.electrical_pos_mobile.core.PosMotionDurations.REVEAL,
+                                easing = com.hassani.electricalpos.electrical_pos_mobile.core.PosMotionEasings.Decelerate,
                             ),
                         )
                         if (mySeq == requestSeq) {

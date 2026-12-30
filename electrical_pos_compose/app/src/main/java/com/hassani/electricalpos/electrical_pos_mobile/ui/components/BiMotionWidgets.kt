@@ -26,6 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,7 +42,10 @@ import com.hassani.electricalpos.electrical_pos_mobile.core.MetricDelta
 import com.hassani.electricalpos.electrical_pos_mobile.core.MoneyMath
 import com.hassani.electricalpos.electrical_pos_mobile.core.PosFormatters
 import com.hassani.electricalpos.electrical_pos_mobile.core.PosMotion
+import com.hassani.electricalpos.electrical_pos_mobile.core.PosMotionDurations
+import com.hassani.electricalpos.electrical_pos_mobile.core.PosMotionEasings
 import com.hassani.electricalpos.electrical_pos_mobile.theme.LocalPosSemanticColors
+import com.hassani.electricalpos.electrical_pos_mobile.theme.PosRadii
 import io.github.neoruaa.glasmio.icons.SfIcon
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -71,7 +77,7 @@ fun AnimatedMoneyText(
             // Animate strictly from the currently displayed value (0 on first mount, previous on update).
             anim.animateTo(
                 targetValue = safeTarget.toFloat(),
-                animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing),
+                animationSpec = tween(durationMillis = PosMotionDurations.COUNTER, easing = PosMotionEasings.Standard),
             )
             lastTarget = safeTarget
         }
@@ -110,7 +116,7 @@ fun AnimatedCountText(
         } else {
             anim.animateTo(
                 targetValue = count.toFloat(),
-                animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+                animationSpec = tween(durationMillis = PosMotionDurations.EMPHASIS, easing = PosMotionEasings.Standard),
             )
         }
     }
@@ -137,7 +143,7 @@ fun BiStaggeredEntrance(
 
     LaunchedEffect(Unit) {
         if (!reducedMotion && !shown) {
-            val delayMs = (index.coerceAtMost(5) * 42L)
+            val delayMs = (index.coerceAtMost(5) * 40L)
             if (delayMs > 0L) kotlinx.coroutines.delay(delayMs)
             shown = true
         }
@@ -145,7 +151,7 @@ fun BiStaggeredEntrance(
 
     val alpha by animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
-        animationSpec = PosMotion.fadeSpec(240, reducedMotion),
+        animationSpec = PosMotion.fadeSpec(PosMotionDurations.STANDARD, reducedMotion),
         label = "bi_enter_alpha",
     )
     val translationY by animateFloatAsState(
@@ -165,13 +171,13 @@ fun BiStaggeredEntrance(
 }
 
 /**
- * Interactive frosted glass card with spring press response and subtle tap affordance.
+ * Interactive frosted glass card with spring press response, accessibility role, and subtle tap affordance.
  */
 @Composable
 fun BiPressCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 24.dp,
+    cornerRadius: Dp = PosRadii.card,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     val reducedMotion = LocalReducedMotion.current
@@ -185,6 +191,7 @@ fun BiPressCard(
 
     PosFrostedCard(
         modifier = modifier
+            .semantics { role = Role.Button }
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale

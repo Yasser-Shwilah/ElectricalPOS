@@ -138,7 +138,7 @@ fun InteractiveTrendChart(
     )
     val safeMax = animatedMax.toDouble().coerceAtLeast(1.0)
 
-    val purchaseColor = Color(0xFF8B5CF6)
+    val purchaseColor = semantic.glass.chartPurple
     val expenseColor = semantic.warning
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -200,17 +200,17 @@ fun InteractiveTrendChart(
         val inspectedPoint = points.getOrNull(selectedIdx)
         AnimatedVisibility(
             visible = inspectedPoint != null,
-            enter = fadeIn(tween(150)) + expandVertically(),
-            exit = fadeOut(tween(120)) + shrinkVertically(),
+            enter = PosMotion.expandEnter(reducedMotion),
+            exit = PosMotion.expandExit(reducedMotion),
         ) {
             inspectedPoint?.let { pt ->
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 10.dp)
-                        .clip(ContinuousRoundedRectangle(14.dp))
-                        .background(if (semantic.isDark) Color(0x3820324D) else Color(0x120B5CD6))
-                        .border(0.75.dp, semantic.accent.copy(alpha = 0.25f), ContinuousRoundedRectangle(14.dp))
+                        .clip(ContinuousRoundedRectangle(com.hassani.electricalpos.electrical_pos_mobile.theme.PosRadii.md))
+                        .background(if (semantic.isDark) semantic.accentSoft else semantic.glass.subtleOverlay)
+                        .border(0.75.dp, semantic.accent.copy(alpha = 0.28f), ContinuousRoundedRectangle(com.hassani.electricalpos.electrical_pos_mobile.theme.PosRadii.md))
                         .padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {

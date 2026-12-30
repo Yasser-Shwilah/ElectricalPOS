@@ -62,6 +62,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -91,37 +94,28 @@ import kotlinx.coroutines.delay
 @Composable
 fun PosFrostedCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 24.dp,
+    cornerRadius: Dp = com.hassani.electricalpos.electrical_pos_mobile.theme.PosRadii.card,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val semantic = LocalPosSemanticColors.current
     val isDark = semantic.isDark
+    val glass = semantic.glass
     val reduce = GlasmioTheme.appearance.reduceTransparency
     val shape = remember(cornerRadius) { ContinuousRoundedRectangle(cornerRadius) }
 
-    val fillBrush = remember(isDark, reduce) {
+    val fillBrush = remember(isDark, reduce, glass) {
         when {
-            reduce && isDark -> Brush.verticalGradient(listOf(Color(0xFF171C24), Color(0xFF141920)))
-            reduce -> Brush.verticalGradient(listOf(Color.White, Color(0xFFFAFBFD)))
-            isDark -> Brush.verticalGradient(
-                listOf(Color(0xBA1A202B), Color(0xA3121720)),
-            )
-            else -> Brush.verticalGradient(
-                listOf(Color(0xE8FFFFFF), Color(0xCEF7F9FC)),
-            )
+            reduce && isDark -> Brush.verticalGradient(listOf(glass.cardFillSolid, Color(0xFF141920)))
+            reduce -> Brush.verticalGradient(listOf(glass.cardFillSolid, Color(0xFFFAFBFD)))
+            else -> Brush.verticalGradient(listOf(glass.cardFillTop, glass.cardFillBottom))
         }
     }
 
-    val borderBrush = remember(isDark, reduce) {
+    val borderBrush = remember(isDark, reduce, glass) {
         when {
-            reduce && isDark -> Brush.verticalGradient(listOf(Color(0x22FFFFFF), Color(0x0EFFFFFF)))
-            reduce -> Brush.verticalGradient(listOf(Color(0x180B1F3A), Color(0x0E0B1F3A)))
-            isDark -> Brush.verticalGradient(
-                listOf(Color(0x2AFFFFFF), Color(0x0EFFFFFF), Color(0x14FFFFFF)),
-            )
-            else -> Brush.verticalGradient(
-                listOf(Color(0xFFFFFFFF), Color(0x140B1F3A), Color(0x220B1F3A)),
-            )
+            reduce && isDark -> Brush.verticalGradient(listOf(glass.borderSubtle, glass.cardBorderMid))
+            reduce -> Brush.verticalGradient(listOf(glass.borderSubtle, glass.cardBorderMid))
+            else -> Brush.verticalGradient(listOf(glass.cardBorderTop, glass.cardBorderMid, glass.cardBorderBottom))
         }
     }
 
@@ -347,21 +341,23 @@ fun GlassCategoryChip(
     val interactionSource = remember { MutableInteractionSource() }
     val targetBg = when {
         selected -> semantic.accent
-        semantic.isDark -> Color(0x1CFFFFFF)
-        else -> Color(0xD8FFFFFF)
+        else -> semantic.glass.chipSurfaceSubtle
     }
     val targetFg = if (selected) Color.White else colors.content
     val targetBorder = when {
         selected -> Color.Transparent
-        semantic.isDark -> Color(0x1FFFFFFF)
-        else -> Color(0x160B1F3A)
+        else -> semantic.glass.chipBorder
     }
-    val bg by animateColorAsState(targetBg, PosMotion.snappy(reduced), label = "chip_bg")
-    val fg by animateColorAsState(targetFg, PosMotion.snappy(reduced), label = "chip_fg")
-    val borderColor by animateColorAsState(targetBorder, PosMotion.snappy(reduced), label = "chip_border")
+    val bg by animateColorAsState(targetBg, PosMotion.colorSpec(reducedMotion = reduced), label = "chip_bg")
+    val fg by animateColorAsState(targetFg, PosMotion.colorSpec(reducedMotion = reduced), label = "chip_fg")
+    val borderColor by animateColorAsState(targetBorder, PosMotion.colorSpec(reducedMotion = reduced), label = "chip_border")
 
     Box(
         modifier = modifier
+            .semantics {
+                this.role = androidx.compose.ui.semantics.Role.Button
+                this.selected = selected
+            }
             .posPressScale(pressedScale = 0.94f, interactionSource = interactionSource)
             .clip(CircleShape)
             .background(bg)

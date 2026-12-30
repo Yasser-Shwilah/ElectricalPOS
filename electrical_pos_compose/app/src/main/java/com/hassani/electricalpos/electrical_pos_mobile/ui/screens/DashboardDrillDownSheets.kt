@@ -265,7 +265,7 @@ fun KpiDetailSheet(
                             if (activeMetric == KpiMetricKey.EXPENSES_AND_PURCHASES) {
                                 Spacer(Modifier.height(4.dp))
                                 SummaryMetricRow("مصاريف تشغيلية", DashboardAnalyticsEngine.formatDisplay(kpi.operatingExpensesUsd, currency, rate), valueColor = semantic.warning)
-                                SummaryMetricRow("تكاليف مشتريات", DashboardAnalyticsEngine.formatDisplay(kpi.purchaseCostsUsd, currency, rate), valueColor = Color(0xFF8B5CF6))
+                                SummaryMetricRow("تكاليف مشتريات", DashboardAnalyticsEngine.formatDisplay(kpi.purchaseCostsUsd, currency, rate), valueColor = semantic.glass.chartPurple)
                                 SummaryMetricRow("الصافي التشغيلي (ربح − مصاريف)", DashboardAnalyticsEngine.formatDisplay(kpi.netOperatingUsd, currency, rate), bold = true)
                             } else if (activeMetric == KpiMetricKey.GROSS_PROFIT) {
                                 Spacer(Modifier.height(4.dp))
@@ -537,22 +537,12 @@ fun CategoryDetailSheet(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         RankingSort.entries.forEach { s ->
-                            val isSel = sort == s
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(if (isSel) semantic.accent else if (semantic.isDark) Color(0x28FFFFFF) else Color(0x120B1F3A))
-                                    .clickable { state.haptics.selection(); sort = s }
-                                    .padding(horizontal = 12.dp, vertical = 5.dp),
-                            ) {
-                                Text(
-                                    text = s.label,
-                                    style = GlasmioTheme.typography.labelSmall.copy(
-                                        color = if (isSel) Color.White else GlasmioTheme.colors.content,
-                                        fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
-                                    ),
-                                )
-                            }
+                            com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosGlassChip(
+                                label = s.label,
+                                selected = sort == s,
+                                onClick = { state.haptics.selection(); sort = s },
+                                verticalPadding = 5.dp,
+                            )
                         }
                     }
                 }

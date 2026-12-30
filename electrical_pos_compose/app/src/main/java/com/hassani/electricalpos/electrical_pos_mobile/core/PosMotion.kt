@@ -44,6 +44,21 @@ fun rememberSystemReducedMotion(): Boolean {
     return remember(context) { isSystemReducedMotion(context) }
 }
 
+object PosMotionDurations {
+    const val MICRO: Int = 130
+    const val SMALL: Int = 180
+    const val STANDARD: Int = 260
+    const val EMPHASIS: Int = 340
+    const val REVEAL: Int = 460
+    const val COUNTER: Int = 500
+}
+
+object PosMotionEasings {
+    val Decelerate = androidx.compose.animation.core.CubicBezierEasing(0.22f, 1.0f, 0.36f, 1.0f)
+    val Standard = androidx.compose.animation.core.FastOutSlowInEasing
+    val Exit = androidx.compose.animation.core.CubicBezierEasing(0.4f, 0.0f, 1.0f, 1.0f)
+}
+
 /**
  * Centralized physics-based motion language for ElectricalPOS.
  * Tuned for crisp, zero-jitter 120Hz responsiveness without excessive bouncing.
@@ -78,8 +93,30 @@ object PosMotion {
         )
 
     /** Fast opacity settle paired with spring translations. */
-    fun fadeSpec(durationMs: Int = 180, reducedMotion: Boolean = false): FiniteAnimationSpec<Float> =
-        if (reducedMotion) snap() else tween(durationMillis = durationMs)
+    fun fadeSpec(durationMs: Int = PosMotionDurations.SMALL, reducedMotion: Boolean = false): FiniteAnimationSpec<Float> =
+        if (reducedMotion) snap() else tween(durationMillis = durationMs, easing = PosMotionEasings.Standard)
+
+    /** Consistent color tint transition for chips, tabs, borders, and selection indicators. */
+    fun colorSpec(durationMs: Int = PosMotionDurations.MICRO, reducedMotion: Boolean = false): FiniteAnimationSpec<androidx.compose.ui.graphics.Color> =
+        if (reducedMotion) snap() else tween(durationMillis = durationMs, easing = PosMotionEasings.Standard)
+
+    /** Smooth enter transition for expandable lists and contextual tooltips. */
+    fun expandEnter(reducedMotion: Boolean = false): androidx.compose.animation.EnterTransition =
+        if (reducedMotion) {
+            androidx.compose.animation.fadeIn(snap())
+        } else {
+            androidx.compose.animation.fadeIn(tween(PosMotionDurations.MICRO, easing = PosMotionEasings.Decelerate)) +
+                androidx.compose.animation.expandVertically(standard(false))
+        }
+
+    /** Clean exit transition for expandable lists and contextual tooltips. */
+    fun expandExit(reducedMotion: Boolean = false): androidx.compose.animation.ExitTransition =
+        if (reducedMotion) {
+            androidx.compose.animation.fadeOut(snap())
+        } else {
+            androidx.compose.animation.fadeOut(tween(PosMotionDurations.MICRO, easing = PosMotionEasings.Exit)) +
+                androidx.compose.animation.shrinkVertically(snappy(false))
+        }
 }
 
 /**

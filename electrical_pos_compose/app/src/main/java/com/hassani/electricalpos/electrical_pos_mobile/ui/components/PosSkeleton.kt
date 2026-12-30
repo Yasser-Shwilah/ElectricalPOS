@@ -32,6 +32,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -66,9 +68,10 @@ fun rememberDelayedSkeletonVisibility(isLoading: Boolean, delayMs: Long = 180L):
 
 @Composable
 fun rememberPosShimmerBrush(): Brush {
-    val isDark = LocalPosSemanticColors.current.isDark
+    val semantic = LocalPosSemanticColors.current
+    val isDark = semantic.isDark
     val reducedMotion = LocalReducedMotion.current
-    val base = if (isDark) Color(0x1CFFFFFF) else Color(0x140B1F3A)
+    val base = if (isDark) semantic.glass.chipSurfaceSubtle else semantic.glass.barTrack
     val highlight = if (isDark) Color(0x36FFFFFF) else Color(0x2EFFFFFF)
 
     if (reducedMotion) {
@@ -99,7 +102,7 @@ fun rememberPosShimmerBrush(): Brush {
 fun PosSkeletonBlock(
     modifier: Modifier = Modifier,
     brush: Brush = rememberPosShimmerBrush(),
-    shape: Shape = ContinuousRoundedRectangle(10.dp),
+    shape: Shape = ContinuousRoundedRectangle(com.hassani.electricalpos.electrical_pos_mobile.theme.PosRadii.xs),
 ) {
     Box(
         modifier = modifier
@@ -116,8 +119,10 @@ fun PosSkeletonBlock(
 fun DashboardSkeletonSection(modifier: Modifier = Modifier) {
     val brush = rememberPosShimmerBrush()
     Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = "جارٍ تحميل مؤشرات لوحة التحكم" },
+        verticalArrangement = Arrangement.spacedBy(com.hassani.electricalpos.electrical_pos_mobile.theme.PosSpacing.lg),
     ) {
         PosFrostedCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 28.dp) {
             Column(

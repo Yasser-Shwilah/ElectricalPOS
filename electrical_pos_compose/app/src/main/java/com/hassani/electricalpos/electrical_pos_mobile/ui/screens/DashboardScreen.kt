@@ -62,6 +62,8 @@ import com.hassani.electricalpos.electrical_pos_mobile.data.ProductModel
 import com.hassani.electricalpos.electrical_pos_mobile.data.ReportSummaryModel
 import com.hassani.electricalpos.electrical_pos_mobile.theme.HassaniLogoEmblem
 import com.hassani.electricalpos.electrical_pos_mobile.theme.LocalPosSemanticColors
+import com.hassani.electricalpos.electrical_pos_mobile.theme.PosRadii
+import com.hassani.electricalpos.electrical_pos_mobile.theme.PosSpacing
 import com.hassani.electricalpos.electrical_pos_mobile.ui.charts.InteractiveCategoryDonutChart
 import com.hassani.electricalpos.electrical_pos_mobile.ui.charts.InteractiveHorizontalRankingChart
 import com.hassani.electricalpos.electrical_pos_mobile.ui.charts.InteractiveMonthlyBarChart
@@ -77,7 +79,9 @@ import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassIconBa
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassStatusPill
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosErrorRetryCard
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosFrostedCard
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosGlassChip
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosGlassSearchBar
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosGlassSegmentedTabs
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosPinnedGlassListPage
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.rememberDelayedSkeletonVisibility
 import com.kyant.capsule.ContinuousRoundedRectangle
@@ -460,52 +464,33 @@ fun DashboardScreen(
                         }
 
                         // Comparison Toggle + Reset Chip
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(PosSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
                             if (selectedPeriod != AnalyticsPeriod.TODAY) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(if (semantic.isDark) Color(0x22FFFFFF) else Color(0x100B1F3A))
-                                        .clickable {
-                                            state.haptics.tap()
-                                            selectedPeriod = AnalyticsPeriod.TODAY
-                                        }
-                                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                                ) {
-                                    Text(
-                                        text = "إعادة ضبط",
-                                        style = GlasmioTheme.typography.labelSmall.copy(color = colors.secondaryContent, fontSize = 10.5.sp),
-                                    )
-                                }
-                            }
-                            Row(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(if (compareEnabled) semantic.accentSoft else if (semantic.isDark) Color(0x22FFFFFF) else Color(0x100B1F3A))
-                                    .border(0.6.dp, if (compareEnabled) semantic.accent.copy(alpha = 0.35f) else Color.Transparent, CircleShape)
-                                    .clickable {
-                                        state.haptics.selection()
-                                        compareEnabled = !compareEnabled
-                                    }
-                                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                SfIcon(
-                                    "arrow.left.arrow.right",
-                                    null,
-                                    tint = if (compareEnabled) semantic.accent else colors.secondaryContent,
-                                    size = 11.dp,
-                                )
-                                Text(
-                                    text = "مقارنة",
-                                    style = GlasmioTheme.typography.labelSmall.copy(
-                                        color = if (compareEnabled) semantic.accent else colors.secondaryContent,
-                                        fontWeight = if (compareEnabled) FontWeight.Bold else FontWeight.Medium,
-                                        fontSize = 11.sp,
-                                    ),
+                                PosGlassChip(
+                                    label = "إعادة ضبط",
+                                    selected = false,
+                                    useSubtleSurface = true,
+                                    fontSizeSp = 10.5f,
+                                    horizontalPadding = 10.dp,
+                                    verticalPadding = 5.dp,
+                                    onClick = {
+                                        state.haptics.tap()
+                                        selectedPeriod = AnalyticsPeriod.TODAY
+                                    },
                                 )
                             }
+                            PosGlassChip(
+                                label = "مقارنة",
+                                selected = compareEnabled,
+                                leadingSystemName = "arrow.left.arrow.right",
+                                fontSizeSp = 11f,
+                                horizontalPadding = 10.dp,
+                                verticalPadding = 5.dp,
+                                onClick = {
+                                    state.haptics.selection()
+                                    compareEnabled = !compareEnabled
+                                },
+                            )
                         }
                     }
 
@@ -517,102 +502,38 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(7.dp),
                     ) {
                         AnalyticsPeriod.entries.forEach { period ->
-                            val isSel = period == selectedPeriod
-                            val bg by animateColorAsState(
-                                targetValue = if (isSel) semantic.accent else if (semantic.isDark) Color(0x22FFFFFF) else Color(0x100B1F3A),
-                                animationSpec = tween(160),
-                                label = "period_chip_bg",
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(bg)
-                                    .clickable {
-                                        state.haptics.selection()
-                                        if (period == AnalyticsPeriod.CUSTOM) {
-                                            showCustomDateSheet = true
-                                        } else {
-                                            selectedPeriod = period
-                                        }
+                            PosGlassChip(
+                                label = period.shortLabel,
+                                selected = period == selectedPeriod,
+                                onClick = {
+                                    state.haptics.selection()
+                                    if (period == AnalyticsPeriod.CUSTOM) {
+                                        showCustomDateSheet = true
+                                    } else {
+                                        selectedPeriod = period
                                     }
-                                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                            ) {
-                                Text(
-                                    text = period.shortLabel,
-                                    style = GlasmioTheme.typography.labelSmall.copy(
-                                        color = if (isSel) Color.White else colors.content,
-                                        fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
-                                        fontSize = 11.5.sp,
-                                    ),
-                                    maxLines = 1,
-                                )
-                            }
+                                },
+                            )
                         }
                     }
 
-                    // Progressive Disclosure Section Tabs
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(ContinuousRoundedRectangle(14.dp))
-                            .background(if (semantic.isDark) Color(0x280B1018) else Color(0x100B1F3A))
-                            .border(0.6.dp, if (semantic.isDark) Color(0x1EFFFFFF) else Color(0x140B1F3A), ContinuousRoundedRectangle(14.dp))
-                            .padding(3.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        DashboardSection.entries.forEach { sec ->
-                            val isSel = sec == activeSection
-                            val bg by animateColorAsState(
-                                targetValue = if (isSel) (if (semantic.isDark) Color(0x454EA1FF) else Color.White) else Color.Transparent,
-                                animationSpec = tween(160),
-                                label = "sec_bg",
-                            )
-                            val badgeCount = if (sec == DashboardSection.INSIGHTS) insights.count { it.severity == InsightSeverity.CRITICAL || it.severity == InsightSeverity.WARNING } else 0
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(ContinuousRoundedRectangle(11.dp))
-                                    .background(bg)
-                                    .clickable {
-                                        if (!isSel) {
-                                            state.haptics.tabSwitch()
-                                            activeSection = sec
-                                        }
-                                    }
-                                    .padding(vertical = 7.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    Text(
-                                        text = sec.label,
-                                        style = GlasmioTheme.typography.labelMedium.copy(
-                                            fontSize = 12.sp,
-                                            fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
-                                            color = if (isSel) (if (semantic.isDark) Color.White else semantic.accent) else colors.secondaryContent,
-                                        ),
-                                        maxLines = 1,
-                                    )
-                                    if (badgeCount > 0) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(16.dp)
-                                                .clip(CircleShape)
-                                                .background(semantic.warning),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Text(
-                                                text = badgeCount.toString(),
-                                                style = semantic.tabularStyle.copy(fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = Color.White),
-                                            )
-                                        }
-                                    }
-                                }
+                    // Progressive Disclosure Section Tabs (Spring-animated frosted thumb + Role.Tab semantics)
+                    PosGlassSegmentedTabs(
+                        items = DashboardSection.entries,
+                        selectedItem = activeSection,
+                        labelProvider = { it.label },
+                        badgeCountProvider = { sec ->
+                            if (sec == DashboardSection.INSIGHTS) {
+                                insights.count { it.severity == InsightSeverity.CRITICAL || it.severity == InsightSeverity.WARNING }
+                            } else 0
+                        },
+                        onSelected = { sec ->
+                            if (sec != activeSection) {
+                                state.haptics.tabSwitch()
+                                activeSection = sec
                             }
-                        }
-                    }
+                        },
+                    )
                 }
             }
 
@@ -1036,24 +957,14 @@ fun DashboardScreen(
                                 onQueryChange = { productQuery = it },
                                 placeholder = "ابحث باسم الصنف أو التصنيف...",
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(PosSpacing.xs)) {
                                 RankingSort.entries.forEach { s ->
-                                    val isSel = productSort == s
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(if (isSel) semantic.accent else if (semantic.isDark) Color(0x28FFFFFF) else Color(0x120B1F3A))
-                                            .clickable { state.haptics.selection(); productSort = s }
-                                            .padding(horizontal = 12.dp, vertical = 5.dp),
-                                    ) {
-                                        Text(
-                                            text = s.label,
-                                            style = GlasmioTheme.typography.labelSmall.copy(
-                                                color = if (isSel) Color.White else colors.content,
-                                                fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
-                                            ),
-                                        )
-                                    }
+                                    PosGlassChip(
+                                        label = s.label,
+                                        selected = productSort == s,
+                                        onClick = { state.haptics.selection(); productSort = s },
+                                        verticalPadding = 5.dp,
+                                    )
                                 }
                             }
                             val rows = productRanking.take(10).mapIndexed { idx, p ->
