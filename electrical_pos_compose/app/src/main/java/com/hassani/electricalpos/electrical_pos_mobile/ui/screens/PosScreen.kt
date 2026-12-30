@@ -445,13 +445,21 @@ private fun CheckoutSheet(
 
     val isSyp = state.invoiceCurrency.equals("SYP", true)
     val subtotalInCurrency = if (isSyp) state.cartSubtotalUsd * state.exchangeRate else state.cartSubtotalUsd
-    val discountVal = discountText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
-    val finalInCurrency = max(0.0, subtotalInCurrency - discountVal)
+    val hasPerItemDiscounts = state.cartHasPerItemDiscounts
+    val effectiveDiscountDisplay = if (hasPerItemDiscounts) {
+        state.cart.sumOf { it.discountInCurrency.coerceAtLeast(0.0) }
+    } else {
+        discountText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+    }
+    val finalInCurrency = max(0.0, subtotalInCurrency - effectiveDiscountDisplay)
     val finalUsd = if (isSyp && state.exchangeRate > 0) finalInCurrency / state.exchangeRate else finalInCurrency
 
     GlasmioBottomSheet(
         visible = visible,
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            state.haptics.sheetDismiss()
+            onDismiss()
+        },
         skipPartiallyExpanded = true,
         topBar = { GlasmioSheetTopToolbar(title = "مراجعة وإتمام الفاتورة") },
         topBarBlurProgress = rememberGlasmioHeaderScrollEdge(listState),
@@ -470,17 +478,96 @@ private fun CheckoutSheet(
             ),
         ) {
             item(key = "checkout_items") {
-                GlasmioGroupedList {
-                    state.cart.forEachIndexed { idx, line ->
-                        val unitText = if (isSyp) PosFormatters.syp(line.unitPriceUsd * state.exchangeRate) else PosFormatters.usd(line.unitPriceUsd)
-                        val lineText = if (isSyp) PosFormatters.syp(line.lineTotalUsd * state.exchangeRate) else PosFormatters.usd(line.lineTotalUsd)
-                        GlasmioListRow(
-                            title = line.product.name,
-                            subtitle = PosFormatters.qtyTimesPrice(line.quantity, unitText),
-                            detail = lineText,
-                            showTopSeparator = idx > 0,
-                            showDisclosure = false,
+                PosFrostedCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = "الأصناف والخصم على كل صنف",
+                            style = GlasmioTheme.typography.labelLarge.copy(
+                                color = colors.content,
+                                fontWeight = FontWeight.Bold,
+                            ),
                         )
+                        state.cart.forEachIndexed { idx, line ->
+                            val unitText = if (isSyp) PosFormatters.syp(line.unitPriceUsd * state.exchangeRate) else PosFormatters.usd(line.unitPriceUsd)
+                            val netUsd = line.lineNetUsd(state.invoiceCurrency, state.exchangeRate)
+                            val netText = if (isSyp) PosFormatters.syp(netUsd * state.exchangeRate) else PosFormatters.usd(netUsd)
+                            var itemDiscText by remember(visible, line.product.id, state.invoiceCurrency) {
+                                mutableStateOf(
+                                    if (line.discountInCurrency > 0.0) {
+                                        if (isSyp) line.discountInCurrency.toLong().toString()
+                                        else line.discountInCurrency.toString()
+                                    } else "",
+                                )
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                if (idx > 0) {
+                                    androidx.compose.foundation.layout.Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(0.7.dp)
+                                            .padding(vertical = 2.dp),
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = line.product.name,
+                                            style = GlasmioTheme.typography.titleSmall.copy(
+                                                color = colors.content,
+                                                fontWeight = FontWeight.SemiBold,
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = PosFormatters.qtyTimesPrice(line.quantity, unitText),
+                                            style = semantic.tabularStyle.copy(
+                                                fontSize = 11.5.sp,
+                                                color = colors.secondaryContent,
+                                            ),
+                                        )
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = netText,
+                                        style = semantic.tabularStyle.copy(
+                                            fontSize = 13.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = semantic.accent,
+                                        ),
+                                    )
+                                }
+                                PosGlassInputField(
+                                    value = itemDiscText,
+                                    onValueChange = { raw ->
+                                        itemDiscText = raw
+                                        val parsed = raw.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+                                        state.updateCartItemDiscount(line.product.id, parsed)
+                                    },
+                                    placeholder = if (isSyp) "خصم الصنف (ل.س) — اختياري" else "خصم الصنف (USD) — اختياري",
+                                    leadingSystemName = "tag.fill",
+                                    isLtr = true,
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Decimal,
+                                        imeAction = ImeAction.Next,
+                                    ),
+                                    onFocusTick = { state.haptics.focus() },
+                                    onClearClick = {
+                                        state.haptics.tap()
+                                        state.updateCartItemDiscount(line.product.id, 0.0)
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -493,20 +580,30 @@ private fun CheckoutSheet(
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        PosGlassInputField(
-                            value = discountText,
-                            onValueChange = { discountText = it },
-                            placeholder = "0",
-                            label = if (isSyp) "الخصم (ل.س)" else "الخصم (USD)",
-                            leadingSystemName = "tag.fill",
-                            isLtr = true,
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Decimal,
-                                imeAction = ImeAction.Next,
-                            ),
-                            onFocusTick = { state.haptics.focus() },
-                            onClearClick = { state.haptics.tap() },
-                        )
+                        if (!hasPerItemDiscounts) {
+                            PosGlassInputField(
+                                value = discountText,
+                                onValueChange = { discountText = it },
+                                placeholder = "0",
+                                label = if (isSyp) "خصم إجمالي على الفاتورة (ل.س)" else "خصم إجمالي على الفاتورة (USD)",
+                                leadingSystemName = "percent",
+                                isLtr = true,
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Decimal,
+                                    imeAction = ImeAction.Next,
+                                ),
+                                onFocusTick = { state.haptics.focus() },
+                                onClearClick = { state.haptics.tap() },
+                            )
+                        } else {
+                            GlassStatusPill(
+                                text = "الخصم الإجمالي محسوب تلقائياً من خصومات الأصناف",
+                                tint = semantic.accent,
+                                background = semantic.accentSoft,
+                                systemName = "tag.fill",
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                         PosGlassInputField(
                             value = customerName,
                             onValueChange = { customerName = it },
@@ -543,10 +640,10 @@ private fun CheckoutSheet(
                             label = "المجموع الفرعي",
                             value = if (isSyp) PosFormatters.syp(subtotalInCurrency) else PosFormatters.usd(subtotalInCurrency),
                         )
-                        if (discountVal > 0) {
+                        if (effectiveDiscountDisplay > 0) {
                             SummaryMetricRow(
-                                label = "الخصم",
-                                value = PosFormatters.ltr("- ") + if (isSyp) PosFormatters.syp(discountVal) else PosFormatters.usd(discountVal),
+                                label = if (hasPerItemDiscounts) "إجمالي خصومات الأصناف" else "الخصم",
+                                value = PosFormatters.ltr("- ") + if (isSyp) PosFormatters.syp(effectiveDiscountDisplay) else PosFormatters.usd(effectiveDiscountDisplay),
                                 valueColor = semantic.warning,
                             )
                         }
@@ -570,7 +667,7 @@ private fun CheckoutSheet(
                     onClick = {
                         state.haptics.tap()
                         scope.launch {
-                            val rec = state.completeSale(discountVal, customerName, customerPhone)
+                            val rec = state.completeSale(effectiveDiscountDisplay, customerName, customerPhone)
                             if (rec != null) onCompleted(rec)
                         }
                     },

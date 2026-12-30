@@ -120,7 +120,7 @@ fun PurchasesSheet(
                         if (state.isAdmin) {
                             Spacer(Modifier.height(4.dp))
                             GlasmioButton(
-                                onClick = { showCreate = true },
+                                onClick = { state.haptics.sheetOpen(); showCreate = true },
                                 modifier = Modifier.fillMaxWidth(),
                                 size = GlasmioButtonSize.Medium,
                                 emphasis = GlassEmphasis.Prominent,
@@ -160,7 +160,7 @@ fun PurchasesSheet(
                                     )
                                 },
                                 showTopSeparator = idx > 0,
-                                onClick = { selected = pur },
+                                onClick = { state.haptics.sheetOpen(); selected = pur },
                             )
                         }
                     }
@@ -511,6 +511,20 @@ fun ReportsSheet(
                     onSelected = { preset = it; state.haptics.stepper() },
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
+
+            if (report == null) {
+                item(key = "rep_skeleton") {
+                    val showRepSkeleton = com.hassani.electricalpos.electrical_pos_mobile.ui.components.rememberDelayedSkeletonVisibility(
+                        isLoading = true,
+                        delayMs = 140L,
+                    )
+                    if (showRepSkeleton) {
+                        com.hassani.electricalpos.electrical_pos_mobile.ui.components.ReportsSkeletonSection()
+                    } else {
+                        Spacer(Modifier.height(1.dp))
+                    }
+                }
             }
 
             report?.let { r ->

@@ -39,7 +39,7 @@ public record StockMovementDto(
     DateTime Date,
     string RelatedDocument);
 
-public record CreateSaleItemRequest(int ProductId, int Quantity, decimal UnitPrice);
+public record CreateSaleItemRequest(int ProductId, int Quantity, decimal UnitPrice, decimal DiscountAmount = 0m);
 public record CreateSaleRequest(
     List<CreateSaleItemRequest> Items,
     decimal Discount,
@@ -48,7 +48,16 @@ public record CreateSaleRequest(
     string? CustomerPhone,
     string? Notes);
 
-public record SaleItemDto(int ProductId, string ProductName, int Quantity, decimal UnitPrice, decimal TotalPrice);
+public record SaleItemDto(
+    int ProductId,
+    string ProductName,
+    int Quantity,
+    decimal UnitPrice,
+    decimal TotalPrice,
+    decimal DiscountAmount = 0m,
+    decimal? OriginalSYPUnitPrice = null,
+    decimal? OriginalSYPTotalPrice = null,
+    decimal? OriginalSYPDiscountAmount = null);
 public record SaleSummaryDto(
     int Id,
     string InvoiceNumber,
@@ -104,9 +113,54 @@ public record PayPurchaseDebtRequest(decimal Amount, string Currency, string? No
 public record ExchangeRateDto(int Id, decimal USDToSYP, DateTime EffectiveAt, bool IsActive, string? CreatedBy);
 public record SetExchangeRateRequest(decimal Rate);
 
-public record CashTransactionDto(int Id, DateTime Date, string Type, decimal Amount, string Currency, decimal OriginalAmount, string Description);
+public record CashTransactionDto(
+    int Id,
+    DateTime Date,
+    string Type,
+    decimal Amount,
+    string Currency,
+    decimal OriginalAmount,
+    string Description,
+    string? ExpenseCategory = null,
+    string? PaidTo = null,
+    string? ReferenceNumber = null,
+    string? RecordedByName = null,
+    decimal? ExchangeRateAtTransaction = null);
 public record CreateCashTransactionRequest(string Type, decimal Amount, string Currency, string Description);
 public record UpdateCashTransactionRequest(string Type, decimal Amount, string Currency, string Description);
+
+public record ShopExpenseDto(
+    int Id,
+    DateTime Date,
+    decimal AmountUsd,
+    decimal OriginalAmount,
+    string Currency,
+    decimal? ExchangeRateAtTransaction,
+    string ExpenseCategory,
+    string Description,
+    string? PaidTo,
+    string? ReferenceNumber,
+    string? RecordedByName);
+
+public record CreateShopExpenseRequest(
+    decimal Amount,
+    string Currency,
+    string Category,
+    string Description,
+    string? PaidTo,
+    string? ReferenceNumber,
+    DateTime? ExpenseDate);
+
+public record ShopExpensesSummaryDto(
+    decimal CurrentBalanceUsd,
+    decimal TodayExpensesUsd,
+    decimal TodayExpensesSyp,
+    decimal MonthExpensesUsd,
+    decimal MonthExpensesSyp,
+    decimal FilteredExpensesUsd,
+    decimal FilteredExpensesSyp,
+    decimal ActiveExchangeRate,
+    int FilteredCount);
 
 public record PartnerDto(int Id, string Name, string ContactInfo, decimal TotalDebt);
 public record UpsertPartnerRequest(string Name, string ContactInfo, decimal TotalDebt);

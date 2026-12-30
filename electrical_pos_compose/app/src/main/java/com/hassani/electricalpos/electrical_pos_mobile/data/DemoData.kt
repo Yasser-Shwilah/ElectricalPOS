@@ -202,11 +202,77 @@ object DemoData {
         PartnerModel(2, "الوكيل المعتمد للأجهزة الحديثة", "0944 990 112", 1850.0),
     )
 
+    val SHOP_EXPENSE_CATEGORIES = listOf(
+        "إيجار المحل",
+        "رواتب وأجور",
+        "كهرباء ومياه",
+        "اتصالات وإنترنت",
+        "نقل ومواصلات",
+        "صيانة وإصلاح",
+        "مستلزمات وقرطاسية",
+        "ضيافة ونظافة",
+        "رسوم حكومية",
+        "أخرى",
+    )
+
     fun createCashTransactions(): List<CashTransactionModel> = listOf(
         CashTransactionModel(1, ago(minutes = 25), "Income", 1150.0, "USD", 1150.0, "مبيعات فاتورة INV-20261227-0014"),
         CashTransactionModel(2, ago(hours = 2), "Income", 560.0, "SYP", 560.0 * DEFAULT_EXCHANGE_RATE, "مبيعات فاتورة INV-20261227-0013"),
-        CashTransactionModel(3, ago(hours = 6), "Expense", 180.0, "USD", 180.0, "شحن ونقل بضاعة"),
-        CashTransactionModel(4, ago(days = 1), "Expense", 95.0, "SYP", 95.0 * DEFAULT_EXCHANGE_RATE, "مصاريف كهرباء وصيانة المعرض"),
+        CashTransactionModel(
+            id = 3,
+            date = ago(hours = 6),
+            type = "مصروف",
+            amountUsd = 180.0,
+            currency = "USD",
+            originalAmount = 180.0,
+            description = "شحن ونقل بضاعة",
+            expenseCategory = "نقل ومواصلات",
+            paidTo = "مكتب الشام للشحن",
+            referenceNumber = "EXP-104",
+            recordedByName = "نبيل الحساني",
+        ),
+        CashTransactionModel(
+            id = 4,
+            date = ago(days = 1),
+            type = "مصروف",
+            amountUsd = 95.0,
+            currency = "SYP",
+            originalAmount = 95.0 * DEFAULT_EXCHANGE_RATE,
+            description = "مصاريف كهرباء وصيانة المعرض",
+            expenseCategory = "كهرباء ومياه",
+            paidTo = "شركة الكهرباء",
+            referenceNumber = "EXP-103",
+            recordedByName = "نبيل الحساني",
+            exchangeRateAtTransaction = DEFAULT_EXCHANGE_RATE,
+        ),
+    )
+
+    fun createShopExpenses(): List<ShopExpenseModel> = listOf(
+        ShopExpenseModel(
+            id = 3,
+            date = ago(hours = 6),
+            amountUsd = 180.0,
+            originalAmount = 180.0,
+            currency = "USD",
+            category = "نقل ومواصلات",
+            description = "شحن ونقل بضاعة",
+            paidTo = "مكتب الشام للشحن",
+            referenceNumber = "EXP-104",
+            recordedByName = "نبيل الحساني",
+        ),
+        ShopExpenseModel(
+            id = 4,
+            date = ago(days = 1),
+            amountUsd = 95.0,
+            originalAmount = 95.0 * DEFAULT_EXCHANGE_RATE,
+            currency = "SYP",
+            exchangeRateAtTransaction = DEFAULT_EXCHANGE_RATE,
+            category = "كهرباء ومياه",
+            description = "مصاريف كهرباء وصيانة المعرض",
+            paidTo = "شركة الكهرباء",
+            referenceNumber = "EXP-103",
+            recordedByName = "نبيل الحساني",
+        ),
     )
 
     fun createDashboard(rate: Double): DashboardData = DashboardData(

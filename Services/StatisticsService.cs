@@ -22,30 +22,23 @@ namespace ElectricalPOS.Services
             var startOfWeek = today.AddDays(-(int)today.DayOfWeek);
             var startOfMonth = new DateTime(today.Year, today.Month, 1);
 
-            // Today's stats
-            var todaySales = await context.Sales
-                .Where(s => s.Date.Date == today)
-                .ToListAsync();
+            var todayEnd = today.AddDays(1);
 
-            var todaySalesTotal = todaySales.Sum(s => s.TotalAmount);
-            var todayProfit = todaySales.Sum(s => s.Profit);
-            var todaySalesCount = todaySales.Count;
+            // Today's stats (SQL aggregate — zero row materialization)
+            var todayQuery = context.Sales.AsNoTracking().Where(s => s.Date >= today && s.Date < todayEnd);
+            var todaySalesTotal = await todayQuery.SumAsync(s => (decimal?)s.TotalAmount) ?? 0m;
+            var todayProfit = await todayQuery.SumAsync(s => (decimal?)s.Profit) ?? 0m;
+            var todaySalesCount = await todayQuery.CountAsync();
 
             // This week's stats
-            var weekSales = await context.Sales
-                .Where(s => s.Date.Date >= startOfWeek)
-                .ToListAsync();
-
-            var weekSalesTotal = weekSales.Sum(s => s.TotalAmount);
-            var weekProfit = weekSales.Sum(s => s.Profit);
+            var weekQuery = context.Sales.AsNoTracking().Where(s => s.Date >= startOfWeek && s.Date < todayEnd);
+            var weekSalesTotal = await weekQuery.SumAsync(s => (decimal?)s.TotalAmount) ?? 0m;
+            var weekProfit = await weekQuery.SumAsync(s => (decimal?)s.Profit) ?? 0m;
 
             // This month's stats
-            var monthSales = await context.Sales
-                .Where(s => s.Date.Date >= startOfMonth)
-                .ToListAsync();
-
-            var monthSalesTotal = monthSales.Sum(s => s.TotalAmount);
-            var monthProfit = monthSales.Sum(s => s.Profit);
+            var monthQuery = context.Sales.AsNoTracking().Where(s => s.Date >= startOfMonth && s.Date < todayEnd);
+            var monthSalesTotal = await monthQuery.SumAsync(s => (decimal?)s.TotalAmount) ?? 0m;
+            var monthProfit = await monthQuery.SumAsync(s => (decimal?)s.Profit) ?? 0m;
 
             // Total counts
             var totalProducts = await context.Products.SumAsync(p => p.Quantity);

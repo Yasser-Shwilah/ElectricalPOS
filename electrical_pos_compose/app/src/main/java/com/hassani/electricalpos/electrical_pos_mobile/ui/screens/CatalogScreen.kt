@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -88,6 +90,7 @@ fun CatalogScreen(
     var showCategoriesSheet by remember { mutableStateOf(false) }
     var showMovementsSheet by remember { mutableStateOf(false) }
     var movementsFilterProduct by remember { mutableStateOf<ProductModel?>(null) }
+    var showFilterSheet by remember { mutableStateOf(false) }
 
     androidx.compose.runtime.LaunchedEffect(initialSearchActive) {
         if (initialSearchActive) {
@@ -129,6 +132,18 @@ fun CatalogScreen(
         actionsStyle = GlasmioToolbarActionStyle.Separated,
         verticalArrangement = Arrangement.spacedBy(0.dp),
         actions = {
+            GlasmioIconButton(onClick = {
+                state.haptics.sheetOpen()
+                showFilterSheet = true
+            }) {
+                SfIcon(
+                    systemName = "line.3.horizontal.decrease.circle",
+                    contentDescription = "تصفية وترتيب",
+                    tint = if (stockFilter != 0 || sortOrder != 0 || selectedCategoryId != 0) semantic.accent else colors.content,
+                    size = 18.dp,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
             if (state.isAdmin) {
                 GlasmioIconButton(onClick = {
                     state.haptics.sheetOpen()
@@ -157,7 +172,7 @@ fun CatalogScreen(
                     GlasmioIconButton(onClick = open) {
                         SfIcon(
                             systemName = "ellipsis",
-                            contentDescription = "تصفية وترتيب",
+                            contentDescription = "خيارات المخزون",
                             tint = colors.content,
                             size = 18.dp,
                         )
@@ -238,13 +253,20 @@ fun CatalogScreen(
 
         if (filtered.isEmpty()) {
             item(key = "empty") {
-                GlasmioContentUnavailableView(
-                    GlasmioContentUnavailableConfiguration.search(
-                        text = "لا توجد منتجات مطابقة",
-                        secondaryText = "جرّب تغيير البحث أو التصنيف المختار.",
-                    ),
-                    modifier = Modifier.padding(vertical = 48.dp),
+                val showCatalogSkeleton = com.hassani.electricalpos.electrical_pos_mobile.ui.components.rememberDelayedSkeletonVisibility(
+                    isLoading = state.isRefreshing && state.products.isEmpty(),
                 )
+                if (showCatalogSkeleton) {
+                    com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosListRowsSkeleton(rowCount = 6)
+                } else {
+                    GlasmioContentUnavailableView(
+                        GlasmioContentUnavailableConfiguration.search(
+                            text = "لا توجد منتجات مطابقة",
+                            secondaryText = "جرّب تغيير البحث أو التصنيف المختار.",
+                        ),
+                        modifier = Modifier.padding(vertical = 48.dp),
+                    )
+                }
             }
         } else {
             itemsIndexed(
@@ -386,8 +408,91 @@ fun CatalogScreen(
         visible = showMovementsSheet,
         filterProduct = movementsFilterProduct,
         state = state,
-        onDismiss = { showMovementsSheet = false },
+        onDismiss = {
+            state.haptics.sheetDismiss()
+            showMovementsSheet = false
+        },
     )
+
+    GlasmioBottomSheet(
+        visible = showFilterSheet,
+        onDismissRequest = {
+            state.haptics.sheetDismiss()
+            showFilterSheet = false
+        },
+        fitContent = true,
+        topBar = { GlasmioSheetTopToolbar(title = "تصفية وترتيب المنتجات") },
+    ) {
+        val safe = LocalGlasmioSheetContentPadding.current
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = safe.calculateTopPadding() + 10.dp,
+                    bottom = safe.calculateBottomPadding() + 20.dp,
+                ),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(
+                text = "حالة المخزون",
+                style = GlasmioTheme.typography.titleSmall.copy(color = colors.content, fontWeight = FontWeight.Bold),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                GlassCategoryChip("الكل", stockFilter == 0, { state.haptics.selection(); stockFilter = 0 }, Modifier.weight(1f))
+                GlassCategoryChip("منخفض", stockFilter == 1, { state.haptics.selection(); stockFilter = 1 }, Modifier.weight(1f))
+                GlassCategoryChip("نافد", stockFilter == 2, { state.haptics.selection(); stockFilter = 2 }, Modifier.weight(1f))
+            }
+            Text(
+                text = "الترتيب حسب",
+                style = GlasmioTheme.typography.titleSmall.copy(color = colors.content, fontWeight = FontWeight.Bold),
+            )
+            GlasmioGroupedList {
+                listOf(
+                    0 to "الترتيب الافتراضي",
+                    1 to "الأعلى سعراً",
+                    2 to "الأقل كمية في المخزون",
+                    3 to "الاسم (أبجدياً)",
+                ).forEachIndexed { idx, (code, label) ->
+                    GlasmioListRow(
+                        title = label,
+                        detail = if (sortOrder == code) "✓" else "",
+                        showTopSeparator = idx > 0,
+                        showDisclosure = false,
+                        onClick = { state.haptics.selection(); sortOrder = code },
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GlasmioButton(
+                    onClick = {
+                        state.haptics.tap()
+                        selectedCategoryId = 0
+                        stockFilter = 0
+                        sortOrder = 0
+                        showFilterSheet = false
+                    },
+                    modifier = Modifier.weight(1f),
+                    size = GlasmioButtonSize.Medium,
+                ) { Text("إعادة ضبط") }
+                GlasmioButton(
+                    onClick = {
+                        state.haptics.success()
+                        showFilterSheet = false
+                    },
+                    modifier = Modifier.weight(1f),
+                    size = GlasmioButtonSize.Medium,
+                    emphasis = GlassEmphasis.Prominent,
+                ) { Text("تطبيق", color = Color.White) }
+            }
+        }
+    }
 }
 
 @Composable
@@ -409,7 +514,10 @@ private fun StockAuditSheet(
 
     GlasmioBottomSheet(
         visible = product != null,
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            state.haptics.sheetDismiss()
+            onDismiss()
+        },
         fitContent = true,
         topBar = { GlasmioSheetTopToolbar(title = "تفاصيل المنتج والجرد") },
     ) {

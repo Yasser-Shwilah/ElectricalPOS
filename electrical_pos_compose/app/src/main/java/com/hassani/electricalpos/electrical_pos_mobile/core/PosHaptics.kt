@@ -12,11 +12,16 @@ import android.os.VibratorManager
  * when supported by the motor, with tuned waveform fallbacks for universal consistency.
  */
 class PosHaptics(context: Context) {
+    private val appContext = context.applicationContext
+
     @Volatile
     var enabled: Boolean = true
 
+    @Volatile
+    private var lastEventTimeMs: Long = 0L
+
     private val vibrator: Vibrator? = runCatching {
-        val manager = context.applicationContext.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+        val manager = appContext.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
         manager?.defaultVibrator?.takeIf { it.hasVibrator() }
     }.getOrNull()
 
@@ -26,8 +31,16 @@ class PosHaptics(context: Context) {
     private val hasQuickRise: Boolean = vibrator?.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE) == true
     private val hasThud: Boolean = vibrator?.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_THUD) == true
 
+    private fun isSystemHapticAllowed(): Boolean = runCatching {
+        android.provider.Settings.System.getInt(
+            appContext.contentResolver,
+            android.provider.Settings.System.HAPTIC_FEEDBACK_ENABLED,
+            1,
+        ) != 0
+    }.getOrDefault(true)
+
     /** Ultra-delicate mechanical whisper when focusing an input field. */
-    fun focus() = play {
+    fun focus() = play(minIntervalMs = 45L) {
         if (hasLowTick) {
             VibrationEffect.startComposition()
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.30f)
@@ -37,12 +50,12 @@ class PosHaptics(context: Context) {
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.28f)
                 .compose()
         } else {
-            VibrationEffect.createOneShot(6L, 38)
+            VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
         }
     }
 
     /** Crisp detent for chips, segmented controls, sort/filter options, and menu selections. */
-    fun selection() = play {
+    fun selection() = play(minIntervalMs = 38L) {
         if (hasLowTick) {
             VibrationEffect.startComposition()
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.52f)
@@ -52,23 +65,23 @@ class PosHaptics(context: Context) {
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.48f)
                 .compose()
         } else {
-            VibrationEffect.createOneShot(9L, 58)
+            VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
         }
     }
 
     /** Subtle mechanical tick for buttons, rows, and menus. */
-    fun tap() = play {
+    fun tap() = play(minIntervalMs = 35L) {
         if (hasTick) {
             VibrationEffect.startComposition()
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.55f)
                 .compose()
         } else {
-            VibrationEffect.createOneShot(10L, 65)
+            VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
         }
     }
 
     /** Feather-light feedback when opening a modal sheet or dialog. */
-    fun sheetOpen() = play {
+    fun sheetOpen() = play(minIntervalMs = 90L) {
         if (hasLowTick && hasTick) {
             VibrationEffect.startComposition()
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.34f)
@@ -79,12 +92,23 @@ class PosHaptics(context: Context) {
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.44f)
                 .compose()
         } else {
-            VibrationEffect.createOneShot(9L, 52)
+            VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
+        }
+    }
+
+    /** Soft gentle detent when dismissing a sheet. */
+    fun sheetDismiss() = play(minIntervalMs = 90L) {
+        if (hasLowTick) {
+            VibrationEffect.startComposition()
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.32f)
+                .compose()
+        } else {
+            VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
         }
     }
 
     /** Ultra-light detent when switching bottom-bar tabs. */
-    fun tabSwitch() = play {
+    fun tabSwitch() = play(minIntervalMs = 55L) {
         if (hasLowTick) {
             VibrationEffect.startComposition()
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.45f)
@@ -94,12 +118,12 @@ class PosHaptics(context: Context) {
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.40f)
                 .compose()
         } else {
-            VibrationEffect.createOneShot(8L, 48)
+            VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
         }
     }
 
     /** Subtle elastic tick for pull-to-refresh or manual sync triggers. */
-    fun refresh() = play {
+    fun refresh() = play(minIntervalMs = 120L) {
         if (hasTick && hasLowTick) {
             VibrationEffect.startComposition()
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.38f)
@@ -115,7 +139,7 @@ class PosHaptics(context: Context) {
     }
 
     /** Snappy Duolingo-style "pop-tick" when adding a product to the cart. */
-    fun addItem() = play {
+    fun addItem() = play(minIntervalMs = 45L) {
         if (hasLowTick && hasClick) {
             VibrationEffect.startComposition()
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.48f)
@@ -126,27 +150,23 @@ class PosHaptics(context: Context) {
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.70f)
                 .compose()
         } else {
-            VibrationEffect.createWaveform(
-                longArrayOf(0L, 11L, 26L, 14L),
-                intArrayOf(0, 90, 0, 150),
-                -1,
-            )
+            VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
         }
     }
 
     /** Crisp single click for steppers and quantity increments. */
-    fun stepper() = play {
+    fun stepper() = play(minIntervalMs = 32L) {
         if (hasTick) {
             VibrationEffect.startComposition()
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.65f)
                 .compose()
         } else {
-            VibrationEffect.createOneShot(12L, 85)
+            VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
         }
     }
 
     /** Distinctive tactile switch click reflecting on/off state. */
-    fun toggle(checked: Boolean) = play {
+    fun toggle(checked: Boolean) = play(minIntervalMs = 55L) {
         if (checked && hasClick) {
             VibrationEffect.startComposition()
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.72f)
@@ -156,12 +176,14 @@ class PosHaptics(context: Context) {
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.50f)
                 .compose()
         } else {
-            VibrationEffect.createOneShot(if (checked) 16L else 10L, if (checked) 120 else 65)
+            VibrationEffect.createPredefined(
+                if (checked) VibrationEffect.EFFECT_CLICK else VibrationEffect.EFFECT_TICK,
+            )
         }
     }
 
-    /** Signature Duolingo rising celebratory double-pulse (rate saved, CRUD save, login success). */
-    fun success() = play {
+    /** Signature rising celebratory double-pulse (rate saved, CRUD save, login success). */
+    fun success() = play(minIntervalMs = 80L) {
         if (hasLowTick && hasQuickRise) {
             VibrationEffect.startComposition()
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.60f)
@@ -173,11 +195,7 @@ class PosHaptics(context: Context) {
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.95f, 62)
                 .compose()
         } else {
-            VibrationEffect.createWaveform(
-                longArrayOf(0L, 18L, 48L, 28L),
-                intArrayOf(0, 110, 0, 210),
-                -1,
-            )
+            VibrationEffect.createPredefined(VibrationEffect.EFFECT_DOUBLE_CLICK)
         }
     }
 
@@ -185,7 +203,7 @@ class PosHaptics(context: Context) {
      * Celebratory multi-beat crescendo for completed sales — timed with the animated
      * checkmark lock-in and optical pulse rings in [SaleSuccessOverlay].
      */
-    fun saleCelebration() = play {
+    fun saleCelebration() = play(minIntervalMs = 200L) {
         if (hasLowTick && hasTick && hasClick && hasQuickRise) {
             VibrationEffect.startComposition()
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.45f)
@@ -200,32 +218,24 @@ class PosHaptics(context: Context) {
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f, 72)
                 .compose()
         } else {
-            VibrationEffect.createWaveform(
-                longArrayOf(0L, 14L, 46L, 18L, 58L, 34L),
-                intArrayOf(0, 95, 0, 145, 0, 235),
-                -1,
-            )
+            VibrationEffect.createPredefined(VibrationEffect.EFFECT_DOUBLE_CLICK)
         }
     }
 
     /** Soft firm double-thud for validation warnings, out-of-stock, or failed requests. */
-    fun warning() = play {
+    fun warning() = play(minIntervalMs = 80L) {
         if (hasThud) {
             VibrationEffect.startComposition()
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, 0.72f)
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, 0.55f, 75)
                 .compose()
         } else {
-            VibrationEffect.createWaveform(
-                longArrayOf(0L, 28L, 65L, 24L),
-                intArrayOf(0, 155, 0, 115),
-                -1,
-            )
+            VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK)
         }
     }
 
     /** Heavy decisive confirm thud for destructive actions (delete / clear cart). */
-    fun destructive() = play {
+    fun destructive() = play(minIntervalMs = 100L) {
         if (hasThud && hasClick) {
             VibrationEffect.startComposition()
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, 0.88f)
@@ -236,33 +246,29 @@ class PosHaptics(context: Context) {
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, 0.90f)
                 .compose()
         } else {
-            VibrationEffect.createWaveform(
-                longArrayOf(0L, 36L, 50L, 16L),
-                intArrayOf(0, 195, 0, 115),
-                -1,
-            )
+            VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK)
         }
     }
 
     /** Delicate resonant pulse when tapping the living Apex Prism emblem. */
-    fun logoPulse() = play {
+    fun logoPulse() = play(minIntervalMs = 110L) {
         if (hasQuickRise && hasTick) {
             VibrationEffect.startComposition()
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.45f)
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, 0.58f, 38)
                 .compose()
         } else {
-            VibrationEffect.createWaveform(
-                longArrayOf(0L, 10L, 35L, 16L),
-                intArrayOf(0, 75, 0, 125),
-                -1,
-            )
+            VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
         }
     }
 
-    private inline fun play(build: () -> VibrationEffect) {
+    private inline fun play(minIntervalMs: Long = 35L, build: () -> VibrationEffect) {
         if (!enabled) return
+        if (!isSystemHapticAllowed()) return
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastEventTimeMs < minIntervalMs) return
         val v = vibrator ?: return
+        lastEventTimeMs = now
         runCatching {
             val effect = build()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

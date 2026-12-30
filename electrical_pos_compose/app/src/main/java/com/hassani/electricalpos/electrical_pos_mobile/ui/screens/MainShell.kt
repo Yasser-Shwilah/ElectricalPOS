@@ -252,10 +252,15 @@ fun MainShell(state: PosAppState) {
                     fontScale = (currentDensity.fontScale * 0.85f).coerceIn(0.75f, 0.88f),
                 )
             }
+            val horizontalSafePadding = WindowInsets.navigationBars
+                .union(WindowInsets.displayCutout)
+                .only(WindowInsetsSides.Horizontal)
+                .asPaddingValues()
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
+                    .padding(horizontalSafePadding)
                     .padding(horizontal = 16.dp, vertical = 10.dp)
                     .glasmioNavigationScrollHint(navScrollState.scrollHintProgress)
                     .navigationBarsPadding()
@@ -365,10 +370,19 @@ private fun RetainedTabSlot(
         }
     }
 
+    val reducedMotion = com.hassani.electricalpos.electrical_pos_mobile.core.LocalReducedMotion.current
     val alpha by animateFloatAsState(
         targetValue = if (active) 1f else 0f,
-        animationSpec = tween(durationMillis = if (active) 115 else 1, easing = FastOutSlowInEasing),
+        animationSpec = com.hassani.electricalpos.electrical_pos_mobile.core.PosMotion.fadeSpec(
+            durationMs = if (active) 150 else 1,
+            reducedMotion = reducedMotion,
+        ),
         label = "tab_alpha",
+    )
+    val liftY by animateFloatAsState(
+        targetValue = if (active) 0f else 12f,
+        animationSpec = com.hassani.electricalpos.electrical_pos_mobile.core.PosMotion.standard(reducedMotion),
+        label = "tab_lift_y",
     )
     val isVisible = active || keepBehind || warmDraw
     val slotZ = when {
@@ -393,7 +407,7 @@ private fun RetainedTabSlot(
             }
             .graphicsLayer {
                 this.alpha = if (active) alpha else 1f
-                translationY = if (active) (1f - alpha) * 10f else 0f
+                translationY = if (active && !reducedMotion) liftY else 0f
             }
             .drawWithContent {
                 if (isVisible) drawContent()

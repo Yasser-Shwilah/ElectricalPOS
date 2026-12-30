@@ -36,8 +36,8 @@ public sealed class ReportsController(PosDbContext db) : ControllerBase
         var totalDiscount = sales.Sum(s => s.Discount);
         var totalProfit = sales.Sum(s => s.Profit);
         var totalPurchases = purchases.Sum(p => p.TotalAmount);
-        var totalExpenses = cash.Where(c => c.Type.Equals("Expense", StringComparison.OrdinalIgnoreCase)).Sum(c => c.Amount);
-        var totalIncome = cash.Where(c => c.Type.Equals("Income", StringComparison.OrdinalIgnoreCase)).Sum(c => c.Amount);
+        var totalExpenses = cash.Where(c => CashTransactionTypes.IsExpense(c.Type)).Sum(c => c.Amount);
+        var totalIncome = cash.Where(c => CashTransactionTypes.IsIncome(c.Type)).Sum(c => c.Amount);
         var netCash = totalIncome - totalExpenses;
         var margin = totalSales > 0 ? decimal.Round((totalProfit / totalSales) * 100m, 1) : 0m;
 
@@ -53,7 +53,7 @@ public sealed class ReportsController(PosDbContext db) : ControllerBase
 
         var categorySales = sales.SelectMany(s => s.SaleItems)
             .GroupBy(i => i.Product.Category.Name)
-            .Select(g => new NameValueDto(g.Key, g.Sum(x => x.TotalPrice)))
+            .Select(g => new NameValueDto(g.Key, g.Sum(x => x.TotalPrice - x.DiscountAmount)))
             .OrderByDescending(x => x.Value)
             .ToList();
 

@@ -461,60 +461,118 @@ fun ServerConfigSheet(
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
 
-    var draftUrl by remember(visible, state.settings.serverUrl) { mutableStateOf(state.settings.serverUrl) }
+    var draftMode by remember(visible, state.settings.connectionMode) { mutableStateOf(state.settings.connectionMode) }
+    var draftLanUrl by remember(visible, state.settings.lanUrl) { mutableStateOf(state.settings.lanUrl) }
+    var draftTailscaleUrl by remember(visible, state.settings.tailscaleUrl) { mutableStateOf(state.settings.tailscaleUrl) }
     var testing by remember { mutableStateOf(false) }
     var urlError by remember { mutableStateOf(false) }
     var errorShakeCount by remember { mutableIntStateOf(0) }
-    var testResult by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+    var testResult by remember { mutableStateOf<com.hassani.electricalpos.electrical_pos_mobile.data.HealthCheckResult?>(null) }
+
+    val activeDraftUrl = if (draftMode == com.hassani.electricalpos.electrical_pos_mobile.data.ConnectionMode.TAILSCALE) {
+        draftTailscaleUrl
+    } else {
+        draftLanUrl
+    }
 
     val saveUrl: () -> Unit = {
-        val cleaned = draftUrl.trim().trimEnd('/')
-        if (cleaned.isEmpty()) {
+        val cleaned = activeDraftUrl.trim().trimEnd('/')
+        if (cleaned.isEmpty() || (!cleaned.startsWith("http://") && !cleaned.startsWith("https://"))) {
             urlError = true
             errorShakeCount++
             state.haptics.warning()
+            state.showToast("أدخل رابطاً يبدأ بـ http:// أو https://")
         } else {
             focusManager.clearFocus()
             keyboard?.hide()
-            state.updateSettings { it.copy(serverUrl = cleaned) }
+            state.updateSettings {
+                it.copy(
+                    connectionMode = draftMode,
+                    lanUrl = draftLanUrl.trim().trimEnd('/'),
+                    tailscaleUrl = draftTailscaleUrl.trim().trimEnd('/'),
+                )
+            }
             state.haptics.success()
-            state.showToastAfter("تم حفظ عنوان السيرفر", 200L)
+            state.showToastAfter("تم حفظ إعدادات الاتصال (${draftMode.label})", 200L)
             onDismiss()
         }
     }
 
     GlasmioBottomSheet(
         visible = visible,
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            state.haptics.sheetDismiss()
+            onDismiss()
+        },
         fitContent = true,
-        topBar = { GlasmioSheetTopToolbar(title = "عنوان السيرفر المحلي") },
+        topBar = { GlasmioSheetTopToolbar(title = "الاتصال بالكمبيوتر (LAN / Tailscale)") },
     ) {
         val safePadding = LocalGlasmioSheetContentPadding.current
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(
                     start = 20.dp,
                     end = 20.dp,
                     top = safePadding.calculateTopPadding() + 10.dp,
-                    bottom = safePadding.calculateBottomPadding() + 16.dp,
+                    bottom = safePadding.calculateBottomPadding() + 20.dp,
                 ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl(
+                items = listOf(
+                    com.hassani.electricalpos.electrical_pos_mobile.data.ConnectionMode.LAN to "داخل المحل (LAN)",
+                    com.hassani.electricalpos.electrical_pos_mobile.data.ConnectionMode.TAILSCALE to "عن بُعد (Tailscale)",
+                ),
+                selected = draftMode,
+                onSelected = {
+                    if (it != draftMode) {
+                        state.haptics.selection()
+                        draftMode = it
+                        urlError = false
+                        testResult = null
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+
             Text(
-                text = "أدخل عنوان خادم ElectricalPOS.Api على الشبكة المحلية (Wi-Fi) أو عبر Tailscale.",
-                style = GlasmioTheme.typography.bodyMedium.copy(color = colors.secondaryContent, lineHeight = 22.sp),
+                text = if (draftMode == com.hassani.electricalpos.electrical_pos_mobile.data.ConnectionMode.TAILSCALE) {
+                    "اربط الجوال باللابتوب عبر شبكة Tailscale المشفّرة من أي مكان باستخدام عنوان 100.x.y.z أو اسم MagicDNS."
+                } else {
+                    "الاتصال السريع مباشرة داخل المحل عبر شبكة Wi-Fi المحلية دون الحاجة إلى إنترنت."
+                },
+                style = GlasmioTheme.typography.bodySmall.copy(color = colors.secondaryContent, lineHeight = 20.sp),
             )
 
             PosGlassInputField(
-                value = draftUrl,
-                onValueChange = {
-                    draftUrl = it
+                value = activeDraftUrl,
+                onValueChange = { next ->
+                    if (draftMode == com.hassani.electricalpos.electrical_pos_mobile.data.ConnectionMode.TAILSCALE) {
+                        draftTailscaleUrl = next
+                    } else {
+                        draftLanUrl = next
+                    }
                     urlError = false
                     testResult = null
                 },
-                placeholder = "http://192.168.1.100:5000",
-                leadingSystemName = "network",
+                placeholder = if (draftMode == com.hassani.electricalpos.electrical_pos_mobile.data.ConnectionMode.TAILSCALE) {
+                    "http://100.64.0.1:5000"
+                } else {
+                    "http://192.168.1.100:5000"
+                },
+                label = if (draftMode == com.hassani.electricalpos.electrical_pos_mobile.data.ConnectionMode.TAILSCALE) {
+                    "عنوان Tailscale أو MagicDNS"
+                } else {
+                    "عنوان الشبكة المحلية (LAN)"
+                },
+                leadingSystemName = if (draftMode == com.hassani.electricalpos.electrical_pos_mobile.data.ConnectionMode.TAILSCALE) {
+                    "lock.shield.fill"
+                } else {
+                    "wifi"
+                },
                 isLtr = true,
                 isError = urlError,
                 errorTrigger = if (urlError) errorShakeCount else 0,
@@ -527,12 +585,40 @@ fun ServerConfigSheet(
                 onClearClick = { state.haptics.tap() },
             )
 
-            testResult?.let { (ok, msg) ->
+            if (draftMode == com.hassani.electricalpos.electrical_pos_mobile.data.ConnectionMode.TAILSCALE) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassCategoryChip(
+                        label = PosFormatters.ltr("100.x.y.z:5000"),
+                        selected = false,
+                        onClick = {
+                            state.haptics.selection()
+                            draftTailscaleUrl = "http://100.64.0.1:5000"
+                            testResult = null
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    com.hassani.electricalpos.electrical_pos_mobile.ui.components.GlassCategoryChip(
+                        label = PosFormatters.ltr("shop-pc.ts.net"),
+                        selected = false,
+                        onClick = {
+                            state.haptics.selection()
+                            draftTailscaleUrl = "http://shop-pc.tailnet.ts.net:5000"
+                            testResult = null
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            testResult?.let { res ->
                 GlassStatusPill(
-                    text = msg,
-                    tint = if (ok) semantic.success else semantic.danger,
-                    background = if (ok) semantic.successSoft else semantic.dangerSoft,
-                    systemName = if (ok) "checkmark.circle.fill" else "xmark.circle.fill",
+                    text = res.message,
+                    tint = if (res.ok) semantic.success else semantic.danger,
+                    background = if (res.ok) semantic.successSoft else semantic.dangerSoft,
+                    systemName = if (res.ok) "checkmark.circle.fill" else "xmark.circle.fill",
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -546,9 +632,9 @@ fun ServerConfigSheet(
                         state.haptics.tap()
                         scope.launch {
                             testing = true
-                            val ok = state.testConnection(draftUrl)
-                            if (ok) state.haptics.success() else state.haptics.warning()
-                            testResult = ok to if (ok) "الاتصال بالسيرفر ناجح" else "تعذر الوصول إلى السيرفر"
+                            val res = state.testConnectionDetailed(activeDraftUrl)
+                            if (res.ok) state.haptics.success() else state.haptics.warning()
+                            testResult = res
                             testing = false
                         }
                     },
@@ -565,7 +651,7 @@ fun ServerConfigSheet(
                     size = GlasmioButtonSize.Medium,
                     emphasis = GlassEmphasis.Prominent,
                 ) {
-                    Text("حفظ العنوان")
+                    Text("حفظ وتفعيل", color = Color.White)
                 }
             }
         }

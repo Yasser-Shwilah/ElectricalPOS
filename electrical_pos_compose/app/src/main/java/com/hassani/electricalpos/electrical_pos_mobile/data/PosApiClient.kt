@@ -58,12 +58,45 @@ class PosApiClient(initialBaseUrl: String) {
         }
     }
 
-    suspend fun checkHealth(): Boolean = withContext(Dispatchers.IO) {
+    suspend fun checkHealth(): Boolean = checkHealthDetailed().ok
+
+    suspend fun checkHealthDetailed(): HealthCheckResult = withContext(Dispatchers.IO) {
+        val startedNs = System.nanoTime()
         try {
             val req = requestBuilder("/api/health").get().build()
-            client.newCall(req).execute().use { it.isSuccessful }
-        } catch (_: Exception) {
-            false
+            client.newCall(req).execute().use { resp ->
+                val latencyMs = ((System.nanoTime() - startedNs) / 1_000_000L).coerceAtLeast(1L)
+                if (!resp.isSuccessful) {
+                    return@withContext HealthCheckResult(
+                        ok = false,
+                        latencyMs = latencyMs,
+                        message = "السيرفر استجاب برمز خطأ (${resp.code})",
+                    )
+                }
+                val body = resp.body?.string().orEmpty()
+                val obj = runCatching { JSONObject(body) }.getOrNull()
+                val dbOk = obj?.takeIf { it.has("databaseConnected") }?.optBoolean("databaseConnected")
+                val version = obj?.optString("version")?.takeIf { it.isNotBlank() }
+                val dbHint = when (dbOk) {
+                    true -> " • SQL Server متصل"
+                    false -> " • تنبيه: SQL Server غير متصل"
+                    null -> ""
+                }
+                HealthCheckResult(
+                    ok = true,
+                    latencyMs = latencyMs,
+                    databaseConnected = dbOk,
+                    version = version,
+                    message = "متصل (${latencyMs}ms)$dbHint",
+                )
+            }
+        } catch (e: Exception) {
+            val hint = if (baseUrl.contains("100.") || baseUrl.contains(".ts.net")) {
+                "تعذر الوصول — تأكد من تشغيل Tailscale على الجهازين وعمل الخادم"
+            } else {
+                "تعذر الوصول إلى السيرفر — تحقق من العنوان والشبكة والمنفذ 5000"
+            }
+            HealthCheckResult(ok = false, message = hint)
         }
     }
 
@@ -232,7 +265,8 @@ class PosApiClient(initialBaseUrl: String) {
                 JSONObject()
                     .put("productId", line.product.id)
                     .put("quantity", line.quantity)
-                    .put("unitPrice", unitPriceForApi),
+                    .put("unitPrice", unitPriceForApi)
+                    .put("discountAmount", line.discountInCurrency.coerceAtLeast(0.0)),
             )
         }
         val payload = JSONObject()
@@ -387,6 +421,70 @@ class PosApiClient(initialBaseUrl: String) {
         executeJson(requestBuilder("/api/cash/$id").delete().build())
     }
 
+    // ─── Shop Expenses (Admin) ────────────────────────────────────────────────
+
+    suspend fun fetchShopExpenses(
+        startDateIso: String? = null,
+        endDateIso: String? = null,
+        category: String? = null,
+        take: Int = 150,
+    ): List<ShopExpenseModel> = withContext(Dispatchers.IO) {
+        val params = mutableListOf("take=$take")
+        startDateIso?.takeIf { it.isNotBlank() }?.let { params.add("startDate=$it") }
+        endDateIso?.takeIf { it.isNotBlank() }?.let { params.add("endDate=$it") }
+        category?.takeIf { it.isNotBlank() }?.let {
+            params.add("category=${java.net.URLEncoder.encode(it, "UTF-8")}")
+        }
+        val arr = JSONArray(executeJson(requestBuilder("/api/expenses?${params.joinToString("&")}").get().build()))
+        List(arr.length()) { i -> arr.getJSONObject(i).toShopExpense() }
+    }
+
+    suspend fun fetchShopExpensesSummary(
+        startDateIso: String? = null,
+        endDateIso: String? = null,
+    ): ShopExpensesSummaryModel = withContext(Dispatchers.IO) {
+        val params = mutableListOf<String>()
+        startDateIso?.takeIf { it.isNotBlank() }?.let { params.add("startDate=$it") }
+        endDateIso?.takeIf { it.isNotBlank() }?.let { params.add("endDate=$it") }
+        val suffix = if (params.isEmpty()) "" else "?${params.joinToString("&")}"
+        val o = JSONObject(executeJson(requestBuilder("/api/expenses/summary$suffix").get().build()))
+        ShopExpensesSummaryModel(
+            currentBalanceUsd = o.optDouble("currentBalanceUsd"),
+            todayExpensesUsd = o.optDouble("todayExpensesUsd"),
+            todayExpensesSyp = o.optDouble("todayExpensesSyp"),
+            monthExpensesUsd = o.optDouble("monthExpensesUsd"),
+            monthExpensesSyp = o.optDouble("monthExpensesSyp"),
+            filteredExpensesUsd = o.optDouble("filteredExpensesUsd"),
+            filteredExpensesSyp = o.optDouble("filteredExpensesSyp"),
+            activeExchangeRate = o.optDouble("activeExchangeRate"),
+            filteredCount = o.optInt("filteredCount"),
+        )
+    }
+
+    suspend fun createShopExpense(
+        amount: Double,
+        currency: String,
+        category: String,
+        description: String,
+        paidTo: String?,
+        referenceNumber: String?,
+        expenseDateIso: String?,
+    ): ShopExpenseModel = withContext(Dispatchers.IO) {
+        val payload = JSONObject()
+            .put("amount", amount)
+            .put("currency", currency)
+            .put("category", category.trim())
+            .put("description", description.trim())
+            .put("paidTo", paidTo?.trim()?.takeIf { it.isNotEmpty() })
+            .put("referenceNumber", referenceNumber?.trim()?.takeIf { it.isNotEmpty() })
+            .put("expenseDate", expenseDateIso?.takeIf { it.isNotBlank() })
+        JSONObject(executeJson(requestBuilder("/api/expenses").post(payload.toString().toRequestBody(jsonMedia)).build())).toShopExpense()
+    }
+
+    suspend fun deleteShopExpense(id: Int): Unit = withContext(Dispatchers.IO) {
+        executeJson(requestBuilder("/api/expenses/$id").delete().build())
+    }
+
     // ─── Users CRUD ───────────────────────────────────────────────────────────
 
     suspend fun fetchUsers(): List<UserModel> = withContext(Dispatchers.IO) {
@@ -491,6 +589,10 @@ class PosApiClient(initialBaseUrl: String) {
                 quantity = itObj.optInt("quantity"),
                 unitPrice = itObj.optDouble("unitPrice"),
                 totalPrice = itObj.optDouble("totalPrice"),
+                discountAmount = itObj.optDouble("discountAmount", 0.0),
+                originalSypUnitPrice = if (itObj.isNull("originalSYPUnitPrice")) null else itObj.optDouble("originalSYPUnitPrice"),
+                originalSypTotalPrice = if (itObj.isNull("originalSYPTotalPrice")) null else itObj.optDouble("originalSYPTotalPrice"),
+                originalSypDiscountAmount = if (itObj.isNull("originalSYPDiscountAmount")) null else itObj.optDouble("originalSYPDiscountAmount"),
             )
         }
         return SaleRecord(
@@ -551,6 +653,25 @@ class PosApiClient(initialBaseUrl: String) {
         currency = optString("currency", "USD"),
         originalAmount = optDouble("originalAmount"),
         description = optString("description"),
+        expenseCategory = if (isNull("expenseCategory")) null else optString("expenseCategory").takeIf { it.isNotBlank() },
+        paidTo = if (isNull("paidTo")) null else optString("paidTo").takeIf { it.isNotBlank() },
+        referenceNumber = if (isNull("referenceNumber")) null else optString("referenceNumber").takeIf { it.isNotBlank() },
+        recordedByName = if (isNull("recordedByName")) null else optString("recordedByName").takeIf { it.isNotBlank() },
+        exchangeRateAtTransaction = if (isNull("exchangeRateAtTransaction")) null else optDouble("exchangeRateAtTransaction"),
+    )
+
+    private fun JSONObject.toShopExpense(): ShopExpenseModel = ShopExpenseModel(
+        id = optInt("id"),
+        date = PosFormatters.parseIsoDate(optString("date")),
+        amountUsd = optDouble("amountUsd"),
+        originalAmount = optDouble("originalAmount"),
+        currency = optString("currency", "USD"),
+        exchangeRateAtTransaction = if (isNull("exchangeRateAtTransaction")) null else optDouble("exchangeRateAtTransaction"),
+        category = optString("expenseCategory", "أخرى"),
+        description = optString("description"),
+        paidTo = if (isNull("paidTo")) null else optString("paidTo").takeIf { it.isNotBlank() },
+        referenceNumber = if (isNull("referenceNumber")) null else optString("referenceNumber").takeIf { it.isNotBlank() },
+        recordedByName = if (isNull("recordedByName")) null else optString("recordedByName").takeIf { it.isNotBlank() },
     )
 
     private fun JSONObject.toBackup(): BackupRecord = BackupRecord(

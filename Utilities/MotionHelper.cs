@@ -22,6 +22,11 @@ namespace ElectricalPOS.Utilities
         }
 
         /// <summary>
+        /// Honors Windows "Show animations in Windows" accessibility setting.
+        /// </summary>
+        public static bool AnimationsEnabled => SystemParameters.ClientAreaAnimation;
+
+        /// <summary>
         /// Ensures an element has a mutable TranslateTransform inside a TransformGroup or directly.
         /// </summary>
         private static TranslateTransform EnsureTranslateTransform(FrameworkElement element)
@@ -49,11 +54,20 @@ namespace ElectricalPOS.Utilities
         /// <summary>
         /// Elegant fade + subtle vertical rise used when switching pages inside MainWindow.
         /// </summary>
-        public static void AnimatePageTransition(FrameworkElement element, double offsetY = 18, int durationMs = 260)
+        public static void AnimatePageTransition(FrameworkElement element, double offsetY = 18, int durationMs = 240)
         {
             if (element == null) return;
 
             var translate = EnsureTranslateTransform(element);
+            if (!AnimationsEnabled)
+            {
+                element.BeginAnimation(UIElement.OpacityProperty, null);
+                translate.BeginAnimation(TranslateTransform.YProperty, null);
+                element.Opacity = 1;
+                translate.Y = 0;
+                return;
+            }
+
             element.Opacity = 0;
             translate.Y = offsetY;
 
@@ -61,7 +75,7 @@ namespace ElectricalPOS.Utilities
             {
                 EasingFunction = EaseOut
             };
-            var slide = new DoubleAnimation(offsetY, 0, TimeSpan.FromMilliseconds(durationMs + 40))
+            var slide = new DoubleAnimation(offsetY, 0, TimeSpan.FromMilliseconds(durationMs + 30))
             {
                 EasingFunction = QuintEaseOut
             };
@@ -73,9 +87,19 @@ namespace ElectricalPOS.Utilities
         /// <summary>
         /// Staggered entrance animation for cards or list containers.
         /// </summary>
-        public static void AnimateStaggeredChildren(Panel panel, int stepDelayMs = 45, int durationMs = 280)
+        public static void AnimateStaggeredChildren(Panel panel, int stepDelayMs = 40, int durationMs = 240)
         {
             if (panel == null) return;
+
+            if (!AnimationsEnabled)
+            {
+                foreach (UIElement child in panel.Children)
+                {
+                    if (child is FrameworkElement fe && fe.Visibility == Visibility.Visible)
+                        fe.Opacity = 1;
+                }
+                return;
+            }
 
             int index = 0;
             foreach (UIElement child in panel.Children)
@@ -86,14 +110,14 @@ namespace ElectricalPOS.Utilities
                 var translate = EnsureTranslateTransform(fe);
                 var delay = TimeSpan.FromMilliseconds(index * stepDelayMs);
                 fe.Opacity = 0;
-                translate.Y = 16;
+                translate.Y = 14;
 
                 var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(durationMs))
                 {
                     BeginTime = delay,
                     EasingFunction = EaseOut
                 };
-                var slide = new DoubleAnimation(16, 0, TimeSpan.FromMilliseconds(durationMs + 40))
+                var slide = new DoubleAnimation(14, 0, TimeSpan.FromMilliseconds(durationMs + 30))
                 {
                     BeginTime = delay,
                     EasingFunction = QuintEaseOut
@@ -110,18 +134,18 @@ namespace ElectricalPOS.Utilities
         /// </summary>
         public static void AnimateShake(FrameworkElement element)
         {
-            if (element == null) return;
+            if (element == null || !AnimationsEnabled) return;
 
             var translate = EnsureTranslateTransform(element);
             var keyframes = new DoubleAnimationUsingKeyFrames
             {
-                Duration = TimeSpan.FromMilliseconds(360)
+                Duration = TimeSpan.FromMilliseconds(320)
             };
             keyframes.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromPercent(0)));
-            keyframes.KeyFrames.Add(new EasingDoubleKeyFrame(-10, KeyTime.FromPercent(0.15)));
-            keyframes.KeyFrames.Add(new EasingDoubleKeyFrame(9, KeyTime.FromPercent(0.32)));
-            keyframes.KeyFrames.Add(new EasingDoubleKeyFrame(-6, KeyTime.FromPercent(0.50)));
-            keyframes.KeyFrames.Add(new EasingDoubleKeyFrame(4, KeyTime.FromPercent(0.68)));
+            keyframes.KeyFrames.Add(new EasingDoubleKeyFrame(-8, KeyTime.FromPercent(0.15)));
+            keyframes.KeyFrames.Add(new EasingDoubleKeyFrame(7, KeyTime.FromPercent(0.32)));
+            keyframes.KeyFrames.Add(new EasingDoubleKeyFrame(-5, KeyTime.FromPercent(0.50)));
+            keyframes.KeyFrames.Add(new EasingDoubleKeyFrame(3, KeyTime.FromPercent(0.68)));
             keyframes.KeyFrames.Add(new EasingDoubleKeyFrame(-2, KeyTime.FromPercent(0.84)));
             keyframes.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromPercent(1.0)));
 
@@ -135,53 +159,50 @@ namespace ElectricalPOS.Utilities
         {
             if (element == null) return;
 
+            if (!AnimationsEnabled)
+            {
+                element.Opacity = 1;
+                return;
+            }
+
             element.RenderTransformOrigin = new Point(0.5, 0.5);
-            var scale = new ScaleTransform(0.95, 0.95);
-            var translate = new TranslateTransform(0, -10);
+            var scale = new ScaleTransform(0.96, 0.96);
+            var translate = new TranslateTransform(0, -8);
             var group = new TransformGroup();
             group.Children.Add(scale);
             group.Children.Add(translate);
             element.RenderTransform = group;
             element.Opacity = 0;
 
-            var duration = TimeSpan.FromMilliseconds(220);
+            var duration = TimeSpan.FromMilliseconds(190);
             element.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = EaseOut });
-            scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.95, 1, duration) { EasingFunction = QuintEaseOut });
-            scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.95, 1, duration) { EasingFunction = QuintEaseOut });
-            translate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-10, 0, duration) { EasingFunction = QuintEaseOut });
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.96, 1, duration) { EasingFunction = QuintEaseOut });
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.96, 1, duration) { EasingFunction = QuintEaseOut });
+            translate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-8, 0, duration) { EasingFunction = QuintEaseOut });
         }
 
         /// <summary>
-        /// Ambient slow floating loop for decorative brand orbs (very lightweight GPU transform).
+        /// Retained for API compatibility. Continuous background animations are intentionally
+        /// disabled to keep idle CPU/GPU consumption minimal on Intel UHD 620 / low-power hardware.
         /// </summary>
         public static void StartAmbientFloat(FrameworkElement element, double deltaX, double deltaY, double durationSeconds)
         {
-            if (element == null) return;
-
-            var translate = EnsureTranslateTransform(element);
-            var animX = new DoubleAnimation(0, deltaX, TimeSpan.FromSeconds(durationSeconds))
-            {
-                AutoReverse = true,
-                RepeatBehavior = RepeatBehavior.Forever,
-                EasingFunction = EaseInOut
-            };
-            var animY = new DoubleAnimation(0, deltaY, TimeSpan.FromSeconds(durationSeconds * 1.25))
-            {
-                AutoReverse = true,
-                RepeatBehavior = RepeatBehavior.Forever,
-                EasingFunction = EaseInOut
-            };
-
-            translate.BeginAnimation(TranslateTransform.XProperty, animX);
-            translate.BeginAnimation(TranslateTransform.YProperty, animY);
+            // No-op by design: static radial gradient orbs look crisp with 0% idle GPU overhead.
         }
 
         /// <summary>
         /// Smoothly animates a Grid ColumnDefinition width (used for collapsible sidebar).
         /// </summary>
-        public static void AnimateColumnWidth(ColumnDefinition column, double toWidth, int durationMs = 240)
+        public static void AnimateColumnWidth(ColumnDefinition column, double toWidth, int durationMs = 200)
         {
             if (column == null) return;
+
+            if (!AnimationsEnabled)
+            {
+                column.BeginAnimation(ColumnDefinition.WidthProperty, null);
+                column.Width = new GridLength(toWidth, GridUnitType.Pixel);
+                return;
+            }
 
             var fromWidth = column.ActualWidth > 0 ? column.ActualWidth : column.Width.Value;
             var animation = new GridLengthAnimation

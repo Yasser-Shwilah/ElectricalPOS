@@ -10,6 +10,7 @@ namespace ElectricalPOS.Services
         {
             using var context = new ElectricalPOSContext();
             return await context.CashTransactions
+                .AsNoTracking()
                 .OrderByDescending(ct => ct.Date)
                 .ToListAsync();
         }
@@ -17,9 +18,11 @@ namespace ElectricalPOS.Services
         public async Task<List<CashTransaction>> GetCashTransactionsByDateRangeAsync(DateTime startDate, DateTime endDate)
         {
             using var context = new ElectricalPOSContext();
-            // Use .Date to compare only the date part, ignoring time
+            var start = startDate.Date;
+            var endExclusive = endDate.Date.AddDays(1);
             return await context.CashTransactions
-                .Where(ct => ct.Date.Date >= startDate.Date && ct.Date.Date <= endDate.Date)
+                .AsNoTracking()
+                .Where(ct => ct.Date >= start && ct.Date < endExclusive)
                 .OrderByDescending(ct => ct.Date)
                 .ToListAsync();
         }
@@ -27,12 +30,15 @@ namespace ElectricalPOS.Services
         public async Task<List<CashTransaction>> GetShopExpensesAsync(DateTime startDate, DateTime endDate)
         {
             using var context = new ElectricalPOSContext();
+            var start = startDate.Date;
+            var endExclusive = endDate.Date.AddDays(1);
             return await context.CashTransactions
+                .AsNoTracking()
                 .Include(ct => ct.RecordedBy)
                 .Where(ct => ct.Type == "مصروف"
                     && ct.ExpenseCategory != null
-                    && ct.Date >= startDate.Date
-                    && ct.Date < endDate.Date.AddDays(1))
+                    && ct.Date >= start
+                    && ct.Date < endExclusive)
                 .OrderByDescending(ct => ct.Date)
                 .ThenByDescending(ct => ct.Id)
                 .ToListAsync();
@@ -175,11 +181,11 @@ namespace ElectricalPOS.Services
         public async Task<decimal> GetTodayIncomeAsync(DateTime date)
         {
             using var context = new ElectricalPOSContext();
-            var transactions = await context.CashTransactions
-                .Where(ct => ct.Date.Date == date.Date && ct.Type == "إيراد")
-                .ToListAsync();
-
-            return transactions.Sum(t => t.Amount);
+            var start = date.Date;
+            var endExclusive = start.AddDays(1);
+            return await context.CashTransactions
+                .Where(ct => ct.Date >= start && ct.Date < endExclusive && ct.Type == "إيراد")
+                .SumAsync(ct => (decimal?)ct.Amount) ?? 0m;
         }
 
         public async Task<decimal> GetTotalIncomeAsync(DateTime? startDate = null, DateTime? endDate = null)
@@ -192,7 +198,7 @@ namespace ElectricalPOS.Services
             if (endDate.HasValue)
                 query = query.Where(ct => ct.Date <= endDate.Value);
 
-            return await query.SumAsync(ct => ct.Amount);
+            return await query.SumAsync(ct => (decimal?)ct.Amount) ?? 0m;
         }
 
         public async Task<decimal> GetTotalExpenseAsync(DateTime? startDate = null, DateTime? endDate = null)
@@ -205,16 +211,18 @@ namespace ElectricalPOS.Services
             if (endDate.HasValue)
                 query = query.Where(ct => ct.Date <= endDate.Value);
 
-            return await query.SumAsync(ct => ct.Amount);
+            return await query.SumAsync(ct => (decimal?)ct.Amount) ?? 0m;
         }
 
         public async Task<decimal> GetCurrentCashBalanceAsync()
         {
             using var context = new ElectricalPOSContext();
-            var allTransactions = await context.CashTransactions.ToListAsync();
-            
-            decimal income = allTransactions.Where(t => t.Type == "إيراد").Sum(t => t.Amount);
-            decimal expense = allTransactions.Where(t => t.Type == "مصروف").Sum(t => t.Amount);
+            var income = await context.CashTransactions
+                .Where(t => t.Type == "إيراد")
+                .SumAsync(t => (decimal?)t.Amount) ?? 0m;
+            var expense = await context.CashTransactions
+                .Where(t => t.Type == "مصروف")
+                .SumAsync(t => (decimal?)t.Amount) ?? 0m;
 
             return income - expense;
         }
@@ -222,11 +230,11 @@ namespace ElectricalPOS.Services
         public async Task<decimal> GetTodayExpenseAsync(DateTime date)
         {
             using var context = new ElectricalPOSContext();
-            var transactions = await context.CashTransactions
-                .Where(ct => ct.Date.Date == date.Date && ct.Type == "مصروف")
-                .ToListAsync();
-
-            return transactions.Sum(t => t.Amount);
+            var start = date.Date;
+            var endExclusive = start.AddDays(1);
+            return await context.CashTransactions
+                .Where(ct => ct.Date >= start && ct.Date < endExclusive && ct.Type == "مصروف")
+                .SumAsync(ct => (decimal?)ct.Amount) ?? 0m;
         }
 
         public async Task<decimal> GetMonthlyExpenseAsync(DateTime date)
@@ -234,12 +242,9 @@ namespace ElectricalPOS.Services
             using var context = new ElectricalPOSContext();
             var startOfMonth = new DateTime(date.Year, date.Month, 1);
             var startOfNextMonth = startOfMonth.AddMonths(1);
-            // Use half-open interval [startOfMonth, startOfNextMonth) to include all times
-            var transactions = await context.CashTransactions
+            return await context.CashTransactions
                 .Where(ct => ct.Date >= startOfMonth && ct.Date < startOfNextMonth && ct.Type == "مصروف")
-                .ToListAsync();
-
-            return transactions.Sum(t => t.Amount);
+                .SumAsync(ct => (decimal?)ct.Amount) ?? 0m;
         }
 
         public async Task<decimal> GetYearlyIncomeAsync(DateTime date)

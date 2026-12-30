@@ -154,12 +154,15 @@ namespace ElectricalPOS.Views
             _viewModel.ToggleThemeCommand.Execute(null);
             UpdateThemeIcon();
 
-            // Satisfying spin animation on Sun/Moon icon
-            var spin = new DoubleAnimation(ThemeIconRotate.Angle, ThemeIconRotate.Angle + 180, TimeSpan.FromMilliseconds(320))
+            // Satisfying spin animation on Sun/Moon icon (skipped if OS reduced motion is active)
+            if (MotionHelper.AnimationsEnabled)
             {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-            };
-            ThemeIconRotate.BeginAnimation(RotateTransform.AngleProperty, spin);
+                var spin = new DoubleAnimation(ThemeIconRotate.Angle, ThemeIconRotate.Angle + 180, TimeSpan.FromMilliseconds(260))
+                {
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                };
+                ThemeIconRotate.BeginAnimation(RotateTransform.AngleProperty, spin);
+            }
         }
 
         private void UpdateThemeIcon()
@@ -199,18 +202,24 @@ namespace ElectricalPOS.Views
                 return;
             }
 
-            if (Keyboard.Modifiers == ModifierKeys.Alt && e.SystemKey == Key.D1)
+            if (Keyboard.Modifiers == ModifierKeys.Alt)
             {
-                _viewModel.NavigateByKey("Sales");
-                e.Handled = true;
-                return;
-            }
-
-            if (Keyboard.Modifiers == ModifierKeys.Alt && e.SystemKey == Key.D2)
-            {
-                _viewModel.NavigateByKey("PriceList");
-                e.Handled = true;
-                return;
+                var target = e.SystemKey switch
+                {
+                    Key.D1 => "Sales",
+                    Key.D2 => "PriceList",
+                    Key.D3 => "Products",
+                    Key.D4 => "Invoices",
+                    Key.D5 => "Cash",
+                    Key.D6 => "Statistics",
+                    _ => null
+                };
+                if (target != null)
+                {
+                    _viewModel.NavigateByKey(target);
+                    e.Handled = true;
+                    return;
+                }
             }
         }
 
@@ -391,11 +400,20 @@ namespace ElectricalPOS.Views
 
             ToastHost.Children.Add(card);
 
-            // Animate In
-            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-            card.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease });
-            ((TranslateTransform)card.RenderTransform).BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(22, 0, TimeSpan.FromMilliseconds(260)) { EasingFunction = ease });
-            ((ScaleTransform)progressBar.RenderTransform).BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(toast.DurationMs)));
+            // Animate In (instant when OS animations are disabled)
+            if (MotionHelper.AnimationsEnabled)
+            {
+                var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+                ease.Freeze();
+                card.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = ease });
+                ((TranslateTransform)card.RenderTransform).BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(20, 0, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease });
+                ((ScaleTransform)progressBar.RenderTransform).BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(toast.DurationMs)));
+            }
+            else
+            {
+                card.Opacity = 1;
+                ((TranslateTransform)card.RenderTransform).Y = 0;
+            }
 
             bool dismissed = false;
             var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(toast.DurationMs) };
@@ -404,10 +422,15 @@ namespace ElectricalPOS.Views
                 if (dismissed) return;
                 dismissed = true;
                 timer.Stop();
-                var fadeOut = new DoubleAnimation(card.Opacity, 0, TimeSpan.FromMilliseconds(180));
+                if (!MotionHelper.AnimationsEnabled)
+                {
+                    ToastHost.Children.Remove(card);
+                    return;
+                }
+                var fadeOut = new DoubleAnimation(card.Opacity, 0, TimeSpan.FromMilliseconds(160));
                 fadeOut.Completed += (_, _) => ToastHost.Children.Remove(card);
                 card.BeginAnimation(OpacityProperty, fadeOut);
-                ((TranslateTransform)card.RenderTransform).BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, 14, TimeSpan.FromMilliseconds(180)));
+                ((TranslateTransform)card.RenderTransform).BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, 12, TimeSpan.FromMilliseconds(160)));
             }
 
             timer.Tick += (_, _) => Dismiss();

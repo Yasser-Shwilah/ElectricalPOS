@@ -542,7 +542,7 @@ fun PartnersManagementSheet(
                         )
                         if (state.isAdmin) {
                             GlasmioButton(
-                                onClick = { editing = null; showForm = true },
+                                onClick = { state.haptics.sheetOpen(); editing = null; showForm = true },
                                 modifier = Modifier.fillMaxWidth(),
                                 size = GlasmioButtonSize.Medium,
                                 emphasis = GlassEmphasis.Prominent,
@@ -838,7 +838,7 @@ fun UsersSheet(
         ) {
             item(key = "usr_add") {
                 GlasmioButton(
-                    onClick = { editing = null; showForm = true },
+                    onClick = { state.haptics.sheetOpen(); editing = null; showForm = true },
                     modifier = Modifier.fillMaxWidth(),
                     size = GlasmioButtonSize.Medium,
                     emphasis = GlassEmphasis.Prominent,
@@ -866,7 +866,7 @@ fun UsersSheet(
                                 )
                             },
                             showTopSeparator = idx > 0,
-                            onClick = { editing = user; showForm = true },
+                            onClick = { state.haptics.sheetOpen(); editing = user; showForm = true },
                         )
                     }
                 }

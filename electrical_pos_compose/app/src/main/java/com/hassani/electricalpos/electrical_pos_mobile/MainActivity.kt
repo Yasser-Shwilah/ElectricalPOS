@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
             val scope = rememberCoroutineScope()
             val appState = remember { PosAppState(applicationContext, scope) }
             val s = appState.settings
+            val reducedMotion = com.hassani.electricalpos.electrical_pos_mobile.core.rememberSystemReducedMotion()
             var showStartup by rememberSaveable { mutableStateOf(true) }
 
             SideEffect {
@@ -52,6 +53,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.hassani.electricalpos.electrical_pos_mobile.core.LocalReducedMotion provides reducedMotion,
+            ) {
             ElectricalPosGlasmioTheme(
                 isDark = s.isDark,
                 liquidGlassEnabled = s.liquidGlassEnabled,
@@ -61,7 +65,7 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize()) {
                     Crossfade(
                         targetState = appState.isAuthenticated,
-                        animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
+                        animationSpec = com.hassani.electricalpos.electrical_pos_mobile.core.PosMotion.fadeSpec(190, reducedMotion),
                         label = "auth_switch",
                     ) { authenticated ->
                         if (authenticated) {
@@ -88,6 +92,7 @@ class MainActivity : ComponentActivity() {
                         CinematicStartupOverlay(onFinished = { showStartup = false })
                     }
                 }
+            }
             }
         }
     }

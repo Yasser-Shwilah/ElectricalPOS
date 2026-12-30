@@ -162,16 +162,29 @@ fun DashboardScreen(
             },
         ) {
             if (dash == null) {
-                item(key = "loading") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 72.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        GlasmioContentUnavailableView(
-                            GlasmioContentUnavailableConfiguration.loading(text = "جارٍ تحميل المؤشرات..."),
-                        )
+                item(key = "dash_state") {
+                    val showSkeleton = com.hassani.electricalpos.electrical_pos_mobile.ui.components.rememberDelayedSkeletonVisibility(
+                        isLoading = state.isRefreshing || state.isLoading || state.errorMessage == null,
+                        delayMs = 150L,
+                    )
+                    when {
+                        !state.errorMessage.isNullOrBlank() && !state.isRefreshing -> {
+                            com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosErrorRetryCard(
+                                title = "تعذر تحميل المؤشرات",
+                                message = state.errorMessage.orEmpty(),
+                                onRetry = {
+                                    state.haptics.refresh()
+                                    state.refreshAllAsync()
+                                },
+                                modifier = Modifier.padding(top = 12.dp),
+                            )
+                        }
+                        showSkeleton -> {
+                            com.hassani.electricalpos.electrical_pos_mobile.ui.components.DashboardSkeletonSection()
+                        }
+                        else -> {
+                            Spacer(Modifier.height(1.dp))
+                        }
                     }
                 }
                 return@PosPinnedGlassListPage

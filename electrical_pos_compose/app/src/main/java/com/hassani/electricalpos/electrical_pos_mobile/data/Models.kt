@@ -30,12 +30,38 @@ data class ProductModel(
     val isOutOfStock: Boolean get() = quantity <= 0
 }
 
+enum class ConnectionMode(val label: String) {
+    LAN("شبكة محلية (LAN)"),
+    TAILSCALE("عن بُعد (Tailscale)"),
+}
+
+data class HealthCheckResult(
+    val ok: Boolean,
+    val latencyMs: Long = 0L,
+    val databaseConnected: Boolean? = null,
+    val version: String? = null,
+    val message: String = "",
+)
+
 data class CartLine(
     val product: ProductModel,
     val quantity: Int,
     val unitPriceUsd: Double,
+    val discountInCurrency: Double = 0.0,
 ) {
     val lineTotalUsd: Double get() = quantity * unitPriceUsd
+
+    fun lineDiscountUsd(currency: String, exchangeRate: Double): Double {
+        val safe = discountInCurrency.coerceAtLeast(0.0)
+        return if (currency.equals("SYP", ignoreCase = true) && exchangeRate > 0.0) {
+            (safe / exchangeRate).coerceAtMost(lineTotalUsd)
+        } else {
+            safe.coerceAtMost(lineTotalUsd)
+        }
+    }
+
+    fun lineNetUsd(currency: String, exchangeRate: Double): Double =
+        (lineTotalUsd - lineDiscountUsd(currency, exchangeRate)).coerceAtLeast(0.0)
 }
 
 data class SaleItemDetail(
@@ -44,7 +70,13 @@ data class SaleItemDetail(
     val quantity: Int,
     val unitPrice: Double,
     val totalPrice: Double,
-)
+    val discountAmount: Double = 0.0,
+    val originalSypUnitPrice: Double? = null,
+    val originalSypTotalPrice: Double? = null,
+    val originalSypDiscountAmount: Double? = null,
+) {
+    val netTotalUsd: Double get() = (totalPrice - discountAmount).coerceAtLeast(0.0)
+}
 
 data class SaleRecord(
     val id: Int,
@@ -115,11 +147,47 @@ data class PartnerModel(
 data class CashTransactionModel(
     val id: Int,
     val date: Date,
-    val type: String, // "Income" or "Expense"
+    val type: String, // "Income"/"إيراد" or "Expense"/"مصروف"
     val amountUsd: Double,
     val currency: String,
     val originalAmount: Double,
     val description: String,
+    val expenseCategory: String? = null,
+    val paidTo: String? = null,
+    val referenceNumber: String? = null,
+    val recordedByName: String? = null,
+    val exchangeRateAtTransaction: Double? = null,
+) {
+    val isIncome: Boolean
+        get() = type.equals("Income", ignoreCase = true) || type == "إيراد"
+    val isExpense: Boolean
+        get() = type.equals("Expense", ignoreCase = true) || type == "مصروف"
+}
+
+data class ShopExpenseModel(
+    val id: Int,
+    val date: Date,
+    val amountUsd: Double,
+    val originalAmount: Double,
+    val currency: String,
+    val exchangeRateAtTransaction: Double? = null,
+    val category: String,
+    val description: String,
+    val paidTo: String? = null,
+    val referenceNumber: String? = null,
+    val recordedByName: String? = null,
+)
+
+data class ShopExpensesSummaryModel(
+    val currentBalanceUsd: Double,
+    val todayExpensesUsd: Double,
+    val todayExpensesSyp: Double,
+    val monthExpensesUsd: Double,
+    val monthExpensesSyp: Double,
+    val filteredExpensesUsd: Double,
+    val filteredExpensesSyp: Double,
+    val activeExchangeRate: Double,
+    val filteredCount: Int,
 )
 
 data class BackupRecord(

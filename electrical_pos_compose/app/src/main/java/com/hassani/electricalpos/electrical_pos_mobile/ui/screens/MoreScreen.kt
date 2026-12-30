@@ -93,6 +93,7 @@ fun MoreScreen(
     var showCustomersSheet by remember { mutableStateOf(false) }
     var showSuppliersSheet by remember { mutableStateOf(false) }
     var showCashSheet by remember { mutableStateOf(false) }
+    var showShopExpensesSheet by remember { mutableStateOf(false) }
     var showReportsSheet by remember { mutableStateOf(false) }
     var showUsersSheet by remember { mutableStateOf(false) }
     var showBackupsSheet by remember { mutableStateOf(false) }
@@ -184,10 +185,26 @@ fun MoreScreen(
                         )
                         Spacer(Modifier.height(6.dp))
                         GlassStatusPill(
-                            text = if (state.isDemoMode) "وضع التجربة (كافة الوظائف)" else "متصل بالسيرفر الرسمي",
-                            tint = if (state.isDemoMode) semantic.warning else semantic.success,
-                            background = if (state.isDemoMode) semantic.warningSoft else semantic.successSoft,
-                            systemName = if (state.isDemoMode) "sparkles" else "checkmark.seal.fill",
+                            text = when {
+                                state.isDemoMode -> "وضع التجربة (كافة الوظائف)"
+                                state.settings.connectionMode == com.hassani.electricalpos.electrical_pos_mobile.data.ConnectionMode.TAILSCALE -> "متصل عبر Tailscale المشفّر"
+                                else -> "متصل عبر الشبكة المحلية (LAN)"
+                            },
+                            tint = when {
+                                state.isDemoMode -> semantic.warning
+                                state.settings.connectionMode == com.hassani.electricalpos.electrical_pos_mobile.data.ConnectionMode.TAILSCALE -> semantic.accent
+                                else -> semantic.success
+                            },
+                            background = when {
+                                state.isDemoMode -> semantic.warningSoft
+                                state.settings.connectionMode == com.hassani.electricalpos.electrical_pos_mobile.data.ConnectionMode.TAILSCALE -> semantic.accentSoft
+                                else -> semantic.successSoft
+                            },
+                            systemName = when {
+                                state.isDemoMode -> "sparkles"
+                                state.settings.connectionMode == com.hassani.electricalpos.electrical_pos_mobile.data.ConnectionMode.TAILSCALE -> "lock.shield.fill"
+                                else -> "checkmark.seal.fill"
+                            },
                         )
                     }
                 }
@@ -296,6 +313,15 @@ fun MoreScreen(
                         leading = { GlassIconBadge("banknote.fill", semantic.accent, semantic.accentSoft, sizeDp = 34) },
                         onClick = { state.haptics.sheetOpen(); showCashSheet = true },
                     )
+                    if (state.isAdmin) {
+                        GlasmioListRow(
+                            title = "مصاريف المحل التشغيلية",
+                            subtitle = "إيجار، رواتب، كهرباء، نقل — مع التحقق من الرصيد",
+                            detail = PosFormatters.intCount(state.shopExpenses.size),
+                            leading = { GlassIconBadge("creditcard.fill", semantic.danger, semantic.dangerSoft, sizeDp = 34) },
+                            onClick = { state.haptics.sheetOpen(); showShopExpensesSheet = true },
+                        )
+                    }
                     GlasmioListRow(
                         title = "التقارير المالية المفصّلة",
                         subtitle = "اليوم / الأسبوع / الشهر / السنة + طباعة PDF",
@@ -390,7 +416,9 @@ fun MoreScreen(
                         adjustment = {
                             GlasmioSlider(
                                 value = state.settings.glassDiffusion,
-                                onValueChange = { v -> state.updateSettings { it.copy(glassDiffusion = v) } },
+                                onValueChange = { v ->
+                                    state.updateSettings { it.copy(glassDiffusion = v) }
+                                },
                                 valueRange = 0f..1f,
                                 enabled = !state.settings.reduceTransparency,
                             )
@@ -402,36 +430,58 @@ fun MoreScreen(
 
         item(key = "connection_group") {
             Column {
-                GlasmioCardTitle("الاتصال والحساب")
+                GlasmioCardTitle("الاتصال والحساب (LAN / Tailscale)")
                 GlasmioGroupedList {
                     GlasmioListRow(
-                        title = "إعدادات السيرفر",
-                        subtitle = PosFormatters.ltr(state.settings.serverUrl),
-                        leading = { GlassIconBadge("server.rack", semantic.accent, semantic.accentSoft, sizeDp = 34) },
+                        title = if (state.settings.connectionMode == com.hassani.electricalpos.electrical_pos_mobile.data.ConnectionMode.TAILSCALE) {
+                            "التبديل السريع إلى الشبكة المحلية (LAN)"
+                        } else {
+                            "التبديل السريع إلى Tailscale عن بُعد"
+                        },
+                        subtitle = if (state.settings.connectionMode == com.hassani.electricalpos.electrical_pos_mobile.data.ConnectionMode.TAILSCALE) {
+                            PosFormatters.ltr(state.settings.lanUrl)
+                        } else {
+                            PosFormatters.ltr(state.settings.tailscaleUrl)
+                        },
+                        leading = { GlassIconBadge("lock.shield.fill", semantic.accent, semantic.accentSoft, sizeDp = 34) },
                         showTopSeparator = false,
-                        onClick = { showServerSheet = true },
+                        onClick = {
+                            val next = if (state.settings.connectionMode == com.hassani.electricalpos.electrical_pos_mobile.data.ConnectionMode.TAILSCALE) {
+                                com.hassani.electricalpos.electrical_pos_mobile.data.ConnectionMode.LAN
+                            } else {
+                                com.hassani.electricalpos.electrical_pos_mobile.data.ConnectionMode.TAILSCALE
+                            }
+                            state.switchConnectionMode(next)
+                        },
+                    )
+                    GlasmioListRow(
+                        title = "إعدادات السيرفر و Tailscale",
+                        subtitle = PosFormatters.ltr(state.settings.activeServerUrl),
+                        leading = { GlassIconBadge("server.rack", semantic.success, semantic.successSoft, sizeDp = 34) },
+                        onClick = { state.haptics.sheetOpen(); showServerSheet = true },
                     )
                     GlasmioListRow(
                         title = "تسجيل الخروج",
                         titleColor = semantic.danger,
                         leading = { GlassIconBadge("rectangle.portrait.and.arrow.right", semantic.danger, semantic.dangerSoft, sizeDp = 34) },
                         showDisclosure = false,
-                        onClick = { showLogoutDialog = true },
+                        onClick = { state.haptics.warning(); showLogoutDialog = true },
                     )
                 }
             }
         }
     }
 
-    PurchasesSheet(visible = showPurchasesSheet, state = state, onDismiss = { showPurchasesSheet = false })
-    CategoriesSheet(visible = showCategoriesSheet, state = state, onDismiss = { showCategoriesSheet = false })
-    StockMovementsSheet(visible = showMovementsSheet, filterProduct = null, state = state, onDismiss = { showMovementsSheet = false })
-    PartnersManagementSheet(visible = showCustomersSheet, isCustomer = true, state = state, onDismiss = { showCustomersSheet = false })
-    PartnersManagementSheet(visible = showSuppliersSheet, isCustomer = false, state = state, onDismiss = { showSuppliersSheet = false })
-    CashbookSheet(visible = showCashSheet, state = state, onDismiss = { showCashSheet = false })
-    ReportsSheet(visible = showReportsSheet, state = state, onDismiss = { showReportsSheet = false })
-    UsersSheet(visible = showUsersSheet, state = state, onDismiss = { showUsersSheet = false })
-    BackupsSheet(visible = showBackupsSheet, state = state, onDismiss = { showBackupsSheet = false })
+    PurchasesSheet(visible = showPurchasesSheet, state = state, onDismiss = { state.haptics.sheetDismiss(); showPurchasesSheet = false })
+    CategoriesSheet(visible = showCategoriesSheet, state = state, onDismiss = { state.haptics.sheetDismiss(); showCategoriesSheet = false })
+    StockMovementsSheet(visible = showMovementsSheet, filterProduct = null, state = state, onDismiss = { state.haptics.sheetDismiss(); showMovementsSheet = false })
+    PartnersManagementSheet(visible = showCustomersSheet, isCustomer = true, state = state, onDismiss = { state.haptics.sheetDismiss(); showCustomersSheet = false })
+    PartnersManagementSheet(visible = showSuppliersSheet, isCustomer = false, state = state, onDismiss = { state.haptics.sheetDismiss(); showSuppliersSheet = false })
+    CashbookSheet(visible = showCashSheet, state = state, onDismiss = { state.haptics.sheetDismiss(); showCashSheet = false })
+    ShopExpensesSheet(visible = showShopExpensesSheet, state = state, onDismiss = { showShopExpensesSheet = false })
+    ReportsSheet(visible = showReportsSheet, state = state, onDismiss = { state.haptics.sheetDismiss(); showReportsSheet = false })
+    UsersSheet(visible = showUsersSheet, state = state, onDismiss = { state.haptics.sheetDismiss(); showUsersSheet = false })
+    BackupsSheet(visible = showBackupsSheet, state = state, onDismiss = { state.haptics.sheetDismiss(); showBackupsSheet = false })
     ServerConfigSheet(visible = showServerSheet, state = state, onDismiss = { showServerSheet = false })
 
     GlasmioAlertDialog(
@@ -659,15 +709,37 @@ fun InvoicesSheet(
                 }
 
                 if (inv.items.isNotEmpty()) {
+                    val isSypInv = inv.currency.equals("SYP", true)
+                    val invRate = inv.exchangeRateAtSale ?: state.exchangeRate
                     item(key = "inv_det_items") {
                         Column {
                             GlasmioCardTitle("الأصناف")
                             GlasmioGroupedList {
                                 inv.items.forEachIndexed { idx, it ->
+                                    val unitStr = when {
+                                        isSypInv && it.originalSypUnitPrice != null -> PosFormatters.syp(it.originalSypUnitPrice)
+                                        isSypInv && invRate > 0 -> PosFormatters.syp(it.unitPrice * invRate)
+                                        else -> PosFormatters.usd(it.unitPrice)
+                                    }
+                                    val discVal = when {
+                                        isSypInv && it.originalSypDiscountAmount != null -> it.originalSypDiscountAmount
+                                        isSypInv && invRate > 0 -> it.discountAmount * invRate
+                                        else -> it.discountAmount
+                                    }
+                                    val grossVal = when {
+                                        isSypInv && it.originalSypTotalPrice != null -> it.originalSypTotalPrice
+                                        isSypInv && invRate > 0 -> it.totalPrice * invRate
+                                        else -> it.totalPrice
+                                    }
+                                    val netVal = (grossVal - discVal).coerceAtLeast(0.0)
+                                    val discSuffix = if (discVal > 0.0) {
+                                        val dStr = if (isSypInv) PosFormatters.syp(discVal) else PosFormatters.usd(discVal)
+                                        " • خصم $dStr"
+                                    } else ""
                                     GlasmioListRow(
                                         title = it.productName,
-                                        subtitle = "${it.quantity} × ${PosFormatters.usd(it.unitPrice)}",
-                                        detail = PosFormatters.usd(it.totalPrice),
+                                        subtitle = PosFormatters.qtyTimesPrice(it.quantity, unitStr) + discSuffix,
+                                        detail = if (isSypInv) PosFormatters.syp(netVal) else PosFormatters.usd(netVal),
                                         showTopSeparator = idx > 0,
                                         showDisclosure = false,
                                     )
@@ -929,12 +1001,16 @@ private fun CashbookSheet(
                         GlasmioCardTitle("آخر الحركات (اضغط للتعديل أو الحذف)")
                         GlasmioGroupedList {
                             state.cashTransactions.take(40).forEachIndexed { idx, tx ->
-                                val isIncome = tx.type.equals("Income", true)
+                                val isIncome = tx.isIncome
                                 val sign = if (isIncome) "+" else "-"
                                 val display = if (tx.currency.equals("SYP", true)) PosFormatters.syp(tx.originalAmount) else PosFormatters.usd(tx.originalAmount)
+                                val sub = listOfNotNull(
+                                    tx.expenseCategory,
+                                    PosFormatters.dateTime(tx.date),
+                                ).joinToString(" • ")
                                 GlasmioListRow(
                                     title = tx.description.ifBlank { if (isIncome) "إيراد" else "مصروف" },
-                                    subtitle = PosFormatters.dateTime(tx.date),
+                                    subtitle = sub,
                                     detail = "${PosFormatters.ltr(sign)}$display",
                                     leading = {
                                         GlassIconBadge(
@@ -945,7 +1021,7 @@ private fun CashbookSheet(
                                         )
                                     },
                                     showTopSeparator = idx > 0,
-                                    onClick = { editingTx = tx },
+                                    onClick = { state.haptics.selection(); editingTx = tx },
                                 )
                             }
                         }

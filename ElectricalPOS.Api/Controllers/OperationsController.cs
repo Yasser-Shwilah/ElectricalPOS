@@ -220,9 +220,22 @@ public sealed class OperationsController(PosDbContext db) : ControllerBase
     {
         var count = Math.Clamp(take, 1, 250);
         var items = await db.CashTransactions.AsNoTracking()
+            .Include(t => t.RecordedBy)
             .OrderByDescending(t => t.Date)
             .Take(count)
-            .Select(t => new CashTransactionDto(t.Id, t.Date, t.Type, t.Amount, t.Currency, t.OriginalAmount, t.Description))
+            .Select(t => new CashTransactionDto(
+                t.Id,
+                t.Date,
+                CashTransactionTypes.IsExpense(t.Type) ? CashTransactionTypes.ExpenseEn : CashTransactionTypes.IncomeEn,
+                t.Amount,
+                t.Currency,
+                t.OriginalAmount > 0 ? t.OriginalAmount : t.Amount,
+                t.Description,
+                t.ExpenseCategory,
+                t.PaidTo,
+                t.ReferenceNumber,
+                t.RecordedBy != null ? (t.RecordedBy.FullName ?? t.RecordedBy.Username) : null,
+                t.ExchangeRateAtTransaction))
             .ToListAsync();
         return Ok(items);
     }
@@ -233,7 +246,8 @@ public sealed class OperationsController(PosDbContext db) : ControllerBase
         if (request.Amount <= 0)
             return BadRequest(new { message = "المبلغ يجب أن يكون أكبر من صفر" });
 
-        var type = request.Type.Equals("Expense", StringComparison.OrdinalIgnoreCase) ? "Expense" : "Income";
+        var isExpense = CashTransactionTypes.IsExpense(request.Type);
+        var type = isExpense ? CashTransactionTypes.ExpenseEn : CashTransactionTypes.IncomeEn;
         var isSyp = string.Equals(request.Currency, "SYP", StringComparison.OrdinalIgnoreCase);
         var activeRate = await GetActiveRateAsync();
 
@@ -255,7 +269,10 @@ public sealed class OperationsController(PosDbContext db) : ControllerBase
         db.CashTransactions.Add(entity);
         await db.SaveChangesAsync();
 
-        return Ok(new CashTransactionDto(entity.Id, entity.Date, entity.Type, entity.Amount, entity.Currency, entity.OriginalAmount, entity.Description));
+        return Ok(new CashTransactionDto(
+            entity.Id, entity.Date, entity.Type, entity.Amount, entity.Currency,
+            entity.OriginalAmount, entity.Description, entity.ExpenseCategory,
+            entity.PaidTo, entity.ReferenceNumber, null, entity.ExchangeRateAtTransaction));
     }
 
     [HttpPut("cash/{id:int}")]
@@ -268,7 +285,8 @@ public sealed class OperationsController(PosDbContext db) : ControllerBase
         if (entity == null)
             return NotFound(new { message = "الحركة المالية غير موجودة" });
 
-        var type = request.Type.Equals("Expense", StringComparison.OrdinalIgnoreCase) ? "Expense" : "Income";
+        var isExpense = CashTransactionTypes.IsExpense(request.Type);
+        var type = isExpense ? CashTransactionTypes.ExpenseEn : CashTransactionTypes.IncomeEn;
         var isSyp = string.Equals(request.Currency, "SYP", StringComparison.OrdinalIgnoreCase);
         var rate = entity.ExchangeRateAtTransaction ?? await GetActiveRateAsync();
         if (isSyp && rate <= 0)
@@ -282,7 +300,10 @@ public sealed class OperationsController(PosDbContext db) : ControllerBase
         entity.Description = request.Description?.Trim() ?? string.Empty;
 
         await db.SaveChangesAsync();
-        return Ok(new CashTransactionDto(entity.Id, entity.Date, entity.Type, entity.Amount, entity.Currency, entity.OriginalAmount, entity.Description));
+        return Ok(new CashTransactionDto(
+            entity.Id, entity.Date, entity.Type, entity.Amount, entity.Currency,
+            entity.OriginalAmount, entity.Description, entity.ExpenseCategory,
+            entity.PaidTo, entity.ReferenceNumber, null, entity.ExchangeRateAtTransaction));
     }
 
     [HttpDelete("cash/{id:int}")]

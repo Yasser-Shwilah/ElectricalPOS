@@ -9,6 +9,7 @@ namespace ElectricalPOS.Services
         {
             using var context = new ElectricalPOSContext();
             return await context.Customers
+                .AsNoTracking()
                 .Include(c => c.Sales)
                 .ToListAsync();
         }

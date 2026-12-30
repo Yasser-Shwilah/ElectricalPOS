@@ -8,7 +8,7 @@ namespace ElectricalPOS.Services
         public async Task<List<Category>> GetAllCategoriesAsync()
         {
             using var context = new ElectricalPOSContext();
-            return await context.Categories.ToListAsync();
+            return await context.Categories.AsNoTracking().ToListAsync();
         }
 
         public async Task<Category?> GetCategoryByIdAsync(int id)

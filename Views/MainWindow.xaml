@@ -53,12 +53,15 @@
                         <!-- Brand Header -->
                         <StackPanel DockPanel.Dock="Top" Margin="14,18,14,12">
                             <Grid HorizontalAlignment="Center" Margin="0,4,0,12">
-                                <!-- Soft ambient indigo glow behind logo (never blurs icon!) -->
-                                <Border Width="52" Height="52" CornerRadius="16" Background="#4F46E5" Opacity="0.45">
-                                    <Border.Effect>
-                                        <BlurEffect Radius="18"/>
-                                    </Border.Effect>
-                                </Border>
+                                <!-- Lightweight ambient indigo glow behind logo (zero BlurEffect shader) -->
+                                <Ellipse Width="84" Height="84" Margin="-18" IsHitTestVisible="False">
+                                    <Ellipse.Fill>
+                                        <RadialGradientBrush>
+                                            <GradientStop Color="#554F46E5" Offset="0"/>
+                                            <GradientStop Color="#004F46E5" Offset="1"/>
+                                        </RadialGradientBrush>
+                                    </Ellipse.Fill>
+                                </Ellipse>
                                 <Border x:Name="SidebarLogo"
                                         Width="48" Height="48"
                                         CornerRadius="14"

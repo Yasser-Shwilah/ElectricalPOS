@@ -26,13 +26,34 @@ object InvoicePrinter {
         val rate = sale.exchangeRateAtSale ?: activeRate
         val rows = buildString {
             sale.items.forEach { item ->
+                val unitDisplay = when {
+                    isSyp && item.originalSypUnitPrice != null -> PosFormatters.syp(item.originalSypUnitPrice)
+                    isSyp && rate > 0 -> PosFormatters.syp(item.unitPrice * rate)
+                    else -> PosFormatters.usd(item.unitPrice)
+                }
+                val discValue = when {
+                    isSyp && item.originalSypDiscountAmount != null -> item.originalSypDiscountAmount
+                    isSyp && rate > 0 -> item.discountAmount * rate
+                    else -> item.discountAmount
+                }
+                val discDisplay = if (discValue > 0) {
+                    if (isSyp) PosFormatters.syp(discValue) else PosFormatters.usd(discValue)
+                } else "-"
+                val lineGross = when {
+                    isSyp && item.originalSypTotalPrice != null -> item.originalSypTotalPrice
+                    isSyp && rate > 0 -> item.totalPrice * rate
+                    else -> item.totalPrice
+                }
+                val netLine = (lineGross - discValue).coerceAtLeast(0.0)
+                val netDisplay = if (isSyp) PosFormatters.syp(netLine) else PosFormatters.usd(netLine)
                 append(
                     """
                     <tr>
                         <td>${escape(item.productName)}</td>
                         <td class="num">${item.quantity}</td>
-                        <td class="num">${PosFormatters.usd(item.unitPrice)}</td>
-                        <td class="num">${PosFormatters.usd(item.totalPrice)}</td>
+                        <td class="num">${escape(unitDisplay)}</td>
+                        <td class="num">${escape(discDisplay)}</td>
+                        <td class="num">${escape(netDisplay)}</td>
                     </tr>
                     """.trimIndent(),
                 )
@@ -81,12 +102,12 @@ object InvoicePrinter {
               </div>
               <table>
                 <thead>
-                  <tr><th>الصنف</th><th class="num">الكمية</th><th class="num">السعر</th><th class="num">الإجمالي</th></tr>
+                  <tr><th>الصنف</th><th class="num">الكمية</th><th class="num">السعر</th><th class="num">الخصم</th><th class="num">الصافي</th></tr>
                 </thead>
                 <tbody>$rows</tbody>
               </table>
               <div class="totals">
-                ${if (sale.discount > 0) "<div class='row sub'><span>الخصم:</span><span>${escape(PosFormatters.usd(sale.discount))}</span></div>" else ""}
+                ${if (sale.discount > 0) "<div class='row sub'><span>إجمالي الخصم:</span><span>${escape(PosFormatters.usd(sale.discount))}</span></div>" else ""}
                 <div class="row grand"><span>الإجمالي النهائي (USD):</span><span>${escape(PosFormatters.usd(sale.totalAmount))}</span></div>
                 $sypTotalHtml
               </div>

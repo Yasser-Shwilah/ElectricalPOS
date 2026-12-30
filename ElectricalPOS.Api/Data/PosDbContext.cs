@@ -69,8 +69,10 @@ public class SaleItemEntity
     public int Quantity { get; set; }
     [Column(TypeName = "decimal(18,2)")] public decimal UnitPrice { get; set; }
     [Column(TypeName = "decimal(18,2)")] public decimal TotalPrice { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal DiscountAmount { get; set; }
     [Column(TypeName = "decimal(18,2)")] public decimal? OriginalSYPUnitPrice { get; set; }
     [Column(TypeName = "decimal(18,2)")] public decimal? OriginalSYPTotalPrice { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal? OriginalSYPDiscountAmount { get; set; }
     [ForeignKey(nameof(SaleId))] public SaleEntity Sale { get; set; } = null!;
     [ForeignKey(nameof(ProductId))] public ProductEntity Product { get; set; } = null!;
 }
@@ -104,6 +106,22 @@ public class StockMovementEntity
     [MaxLength(200)] public string RelatedDocument { get; set; } = string.Empty;
 }
 
+public static class CashTransactionTypes
+{
+    public const string IncomeEn = "Income";
+    public const string ExpenseEn = "Expense";
+    public const string IncomeAr = "إيراد";
+    public const string ExpenseAr = "مصروف";
+
+    public static bool IsIncome(string? type) =>
+        string.Equals(type, IncomeEn, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(type, IncomeAr, StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsExpense(string? type) =>
+        string.Equals(type, ExpenseEn, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(type, ExpenseAr, StringComparison.OrdinalIgnoreCase);
+}
+
 [Table("CashTransactions")]
 public class CashTransactionEntity
 {
@@ -115,6 +133,11 @@ public class CashTransactionEntity
     [MaxLength(3)] public string Currency { get; set; } = "USD";
     [Column(TypeName = "decimal(18,2)")] public decimal OriginalAmount { get; set; }
     [Column(TypeName = "decimal(18,6)")] public decimal? ExchangeRateAtTransaction { get; set; }
+    [MaxLength(100)] public string? ExpenseCategory { get; set; }
+    [MaxLength(200)] public string? PaidTo { get; set; }
+    [MaxLength(100)] public string? ReferenceNumber { get; set; }
+    public int? RecordedByUserId { get; set; }
+    [ForeignKey(nameof(RecordedByUserId))] public UserEntity? RecordedBy { get; set; }
 }
 
 [Table("ExchangeRates")]
@@ -228,5 +251,7 @@ public class PosDbContext(DbContextOptions<PosDbContext> options) : DbContext(op
             .HasOne(p => p.Sale).WithMany().HasForeignKey(p => p.SaleId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<CustomerPaymentEntity>()
             .HasOne(p => p.Accountant).WithMany().HasForeignKey(p => p.AccountantId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<CashTransactionEntity>()
+            .HasOne(ct => ct.RecordedBy).WithMany().HasForeignKey(ct => ct.RecordedByUserId).OnDelete(DeleteBehavior.SetNull);
     }
 }

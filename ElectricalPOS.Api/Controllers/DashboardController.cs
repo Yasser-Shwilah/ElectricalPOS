@@ -37,7 +37,7 @@ public sealed class DashboardController(PosDbContext db) : ControllerBase
 
         var customersCount = await db.Customers.CountAsync();
         var monthExpenses = await db.CashTransactions.AsNoTracking()
-            .Where(t => t.Type == "Expense" && t.Date >= monthStart)
+            .Where(t => (t.Type == CashTransactionTypes.ExpenseEn || t.Type == CashTransactionTypes.ExpenseAr) && t.Date >= monthStart)
             .SumAsync(t => (decimal?)t.Amount) ?? 0m;
 
         var activeRate = await db.ExchangeRates.AsNoTracking()
@@ -93,13 +93,13 @@ public sealed class DashboardController(PosDbContext db) : ControllerBase
 
         var categorySales = yearItems
             .GroupBy(i => i.Product.Category?.Name ?? "غير مصنّف")
-            .Select(g => new NameValueDto(g.Key, g.Sum(x => x.TotalPrice)))
+            .Select(g => new NameValueDto(g.Key, g.Sum(x => x.TotalPrice - x.DiscountAmount)))
             .OrderByDescending(x => x.Value)
             .ToList();
 
         var profitByCategory = yearItems
             .GroupBy(i => i.Product.Category?.Name ?? "غير مصنّف")
-            .Select(g => new NameValueDto(g.Key, g.Sum(x => (x.UnitPrice - x.Product.PurchasePrice) * x.Quantity)))
+            .Select(g => new NameValueDto(g.Key, g.Sum(x => (x.UnitPrice - x.Product.PurchasePrice) * x.Quantity - x.DiscountAmount)))
             .OrderByDescending(x => x.Value)
             .ToList();
 

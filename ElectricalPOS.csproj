@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <ItemGroup>
@@ -31,8 +32,15 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <Resource Include="Fonts\*.ttf" />
-    <!-- Exclude legacy/partial migration artifacts that break build -->
+    <!-- Exclude legacy/partial migration artifacts and sibling API/mobile projects -->
     <Compile Remove="Data\Migrations\**\*.cs" />
+    <Compile Remove="ElectricalPOS.Api\**\*.cs" />
+    <Content Remove="ElectricalPOS.Api\**\*" />
+    <None Remove="ElectricalPOS.Api\**\*" />
+    <Compile Remove="electrical_pos_compose\**\*.cs" />
+    <None Remove="electrical_pos_compose\**\*" />
+    <Compile Remove="electrical_pos_mobile\**\*.cs" />
+    <None Remove="electrical_pos_mobile\**\*" />
   </ItemGroup>
 
 </Project>

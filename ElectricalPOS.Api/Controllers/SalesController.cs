@@ -37,7 +37,15 @@ public sealed class SalesController(PosDbContext db) : ControllerBase
                 s.CustomerPhone,
                 s.SaleItems.Count,
                 s.SaleItems.Select(i => new SaleItemDto(
-                    i.ProductId, i.Product.Name, i.Quantity, i.UnitPrice, i.TotalPrice)).ToList()))
+                    i.ProductId,
+                    i.Product.Name,
+                    i.Quantity,
+                    i.UnitPrice,
+                    i.TotalPrice,
+                    i.DiscountAmount,
+                    i.OriginalSYPUnitPrice,
+                    i.OriginalSYPTotalPrice,
+                    i.OriginalSYPDiscountAmount)).ToList()))
             .ToListAsync();
 
         return Ok(list);
@@ -70,7 +78,10 @@ public sealed class SalesController(PosDbContext db) : ControllerBase
 
         decimal subtotalUsd = 0m;
         decimal subtotalSyp = 0m;
+        decimal itemsDiscountUsd = 0m;
+        decimal itemsDiscountSyp = 0m;
         decimal totalCostUsd = 0m;
+        var hasPerItemDiscounts = request.Items.Any(i => i.DiscountAmount > 0m);
         var saleItems = new List<SaleItemEntity>();
 
         foreach (var item in request.Items)
@@ -84,12 +95,23 @@ public sealed class SalesController(PosDbContext db) : ControllerBase
             if (item.Quantity > product.Quantity)
                 return BadRequest(new { message = $"الكمية المتوفرة غير كافية للمنتج: {product.Name} (المتوفر: {product.Quantity})" });
 
+            var displayLineTotal = decimal.Round(item.UnitPrice * item.Quantity, 2, MidpointRounding.AwayFromZero);
+            var rawItemDiscount = item.DiscountAmount;
+            if (rawItemDiscount < 0 || rawItemDiscount > displayLineTotal)
+                return BadRequest(new { message = $"خصم {product.Name} يجب ألا يتجاوز إجمالي سعره." });
+
             var unitPriceUsd = isSyp ? decimal.Round(item.UnitPrice / activeRate, 2, MidpointRounding.AwayFromZero) : item.UnitPrice;
             var lineTotalUsd = decimal.Round(unitPriceUsd * item.Quantity, 2, MidpointRounding.AwayFromZero);
-            var lineTotalSyp = isSyp ? decimal.Round(item.UnitPrice * item.Quantity, 2, MidpointRounding.AwayFromZero) : (decimal?)null;
+            var lineTotalSyp = isSyp ? displayLineTotal : (decimal?)null;
+            var itemDiscountUsd = isSyp
+                ? decimal.Round(rawItemDiscount / activeRate, 2, MidpointRounding.AwayFromZero)
+                : decimal.Round(rawItemDiscount, 2, MidpointRounding.AwayFromZero);
+            var itemDiscountSyp = isSyp ? decimal.Round(rawItemDiscount, 2, MidpointRounding.AwayFromZero) : (decimal?)null;
 
             subtotalUsd += lineTotalUsd;
             if (lineTotalSyp.HasValue) subtotalSyp += lineTotalSyp.Value;
+            itemsDiscountUsd += itemDiscountUsd;
+            if (itemDiscountSyp.HasValue) itemsDiscountSyp += itemDiscountSyp.Value;
             totalCostUsd += product.PurchasePrice * item.Quantity;
 
             product.Quantity -= item.Quantity;
@@ -101,16 +123,24 @@ public sealed class SalesController(PosDbContext db) : ControllerBase
                 Quantity = item.Quantity,
                 UnitPrice = unitPriceUsd,
                 TotalPrice = lineTotalUsd,
+                DiscountAmount = itemDiscountUsd,
                 OriginalSYPUnitPrice = isSyp ? item.UnitPrice : null,
-                OriginalSYPTotalPrice = lineTotalSyp
+                OriginalSYPTotalPrice = lineTotalSyp,
+                OriginalSYPDiscountAmount = itemDiscountSyp
             });
         }
 
-        var discountUsd = isSyp
-            ? decimal.Round(request.Discount / activeRate, 2, MidpointRounding.AwayFromZero)
-            : request.Discount;
+        // Preserve backward compatibility: if client passes per-item discounts, sum them (matching desktop);
+        // otherwise honor header-level request.Discount.
+        var totalDiscountDisplay = hasPerItemDiscounts
+            ? (isSyp ? itemsDiscountSyp : itemsDiscountUsd)
+            : Math.Max(0m, request.Discount);
+        var discountUsd = hasPerItemDiscounts
+            ? itemsDiscountUsd
+            : (isSyp ? decimal.Round(Math.Max(0m, request.Discount) / activeRate, 2, MidpointRounding.AwayFromZero) : Math.Max(0m, request.Discount));
+
         var finalUsd = Math.Max(0, decimal.Round(subtotalUsd - discountUsd, 2, MidpointRounding.AwayFromZero));
-        var profitUsd = decimal.Round(finalUsd - totalCostUsd, 2, MidpointRounding.AwayFromZero);
+        var profitUsd = Math.Max(0, decimal.Round(finalUsd - totalCostUsd, 2, MidpointRounding.AwayFromZero));
         var todayPrefix = $"INV-{DateTime.Now:yyyyMMdd}-";
         var todaySeq = await db.Sales.CountAsync(s => s.InvoiceNumber.StartsWith(todayPrefix)) + 1;
         var invoiceNumber = $"{todayPrefix}{todaySeq:0000}";
@@ -128,7 +158,7 @@ public sealed class SalesController(PosDbContext db) : ControllerBase
             Notes = request.Notes?.Trim(),
             InvoiceCurrency = isSyp ? "SYP" : "USD",
             ExchangeRateAtSale = activeRate > 0 ? activeRate : null,
-            OriginalSYPTotal = isSyp ? Math.Max(0, subtotalSyp - request.Discount) : null,
+            OriginalSYPTotal = isSyp ? Math.Max(0, subtotalSyp - totalDiscountDisplay) : null,
             SaleItems = saleItems
         };
 
@@ -150,7 +180,7 @@ public sealed class SalesController(PosDbContext db) : ControllerBase
         db.CashTransactions.Add(new CashTransactionEntity
         {
             Date = sale.Date,
-            Type = "Income",
+            Type = CashTransactionTypes.IncomeEn,
             Amount = finalUsd,
             Currency = sale.InvoiceCurrency,
             OriginalAmount = isSyp ? (sale.OriginalSYPTotal ?? finalUsd * activeRate) : finalUsd,
@@ -165,7 +195,16 @@ public sealed class SalesController(PosDbContext db) : ControllerBase
             sale.Id, sale.InvoiceNumber, sale.Date, sale.TotalAmount, sale.Discount, sale.Profit,
             sale.InvoiceCurrency, sale.ExchangeRateAtSale, sale.OriginalSYPTotal,
             sale.CustomerName, sale.CustomerPhone, saleItems.Count,
-            saleItems.Select(i => new SaleItemDto(i.ProductId, products[i.ProductId].Name, i.Quantity, i.UnitPrice, i.TotalPrice)).ToList());
+            saleItems.Select(i => new SaleItemDto(
+                i.ProductId,
+                products[i.ProductId].Name,
+                i.Quantity,
+                i.UnitPrice,
+                i.TotalPrice,
+                i.DiscountAmount,
+                i.OriginalSYPUnitPrice,
+                i.OriginalSYPTotalPrice,
+                i.OriginalSYPDiscountAmount)).ToList());
 
         return CreatedAtAction(nameof(GetSales), new { id = sale.Id }, dto);
     }
@@ -301,17 +340,29 @@ public sealed class SalesController(PosDbContext db) : ControllerBase
         sb.Append("th,td{border-bottom:1px solid #ddd;padding:6px 4px;text-align:right;font-size:13px}");
         sb.Append(".tot{font-size:16px;font-weight:700;margin-top:12px;text-align:left}");
         sb.Append("</style></head><body>");
+        var isSyp = string.Equals(sale.InvoiceCurrency, "SYP", StringComparison.OrdinalIgnoreCase);
+        var rate = sale.ExchangeRateAtSale ?? 0m;
         sb.Append($"<h2>الحاج حساني للتجارة</h2><div>فاتورة: {WebUtility.HtmlEncode(sale.InvoiceNumber)}</div>");
         sb.Append($"<div>التاريخ: {sale.Date:yyyy-MM-dd HH:mm}</div>");
         sb.Append($"<div>العميل: {WebUtility.HtmlEncode(sale.CustomerName ?? "زبون نقدي")}</div>");
-        sb.Append("<table><thead><tr><th>الصنف</th><th>الكمية</th><th>الإجمالي</th></tr></thead><tbody>");
+        sb.Append("<table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الخصم</th><th>الصافي</th></tr></thead><tbody>");
         foreach (var item in sale.SaleItems)
         {
-            sb.Append($"<tr><td>{WebUtility.HtmlEncode(item.Product.Name)}</td><td>{item.Quantity}</td><td>${item.TotalPrice:F2}</td></tr>");
+            var unitDisplay = isSyp && item.OriginalSYPUnitPrice.HasValue ? item.OriginalSYPUnitPrice.Value
+                : isSyp && rate > 0 ? item.UnitPrice * rate : item.UnitPrice;
+            var totalDisplay = isSyp && item.OriginalSYPTotalPrice.HasValue ? item.OriginalSYPTotalPrice.Value
+                : isSyp && rate > 0 ? item.TotalPrice * rate : item.TotalPrice;
+            var discountDisplay = isSyp && item.OriginalSYPDiscountAmount.HasValue ? item.OriginalSYPDiscountAmount.Value
+                : isSyp && rate > 0 ? item.DiscountAmount * rate : item.DiscountAmount;
+            var netDisplay = Math.Max(0m, totalDisplay - discountDisplay);
+            var unitText = isSyp ? $"{unitDisplay:N0}" : $"${unitDisplay:F2}";
+            var discText = discountDisplay > 0 ? (isSyp ? $"{discountDisplay:N0}" : $"${discountDisplay:F2}") : "-";
+            var netText = isSyp ? $"{netDisplay:N0} ل.س" : $"${netDisplay:F2}";
+            sb.Append($"<tr><td>{WebUtility.HtmlEncode(item.Product.Name)}</td><td>{item.Quantity}</td><td>{unitText}</td><td>{discText}</td><td>{netText}</td></tr>");
         }
         sb.Append("</tbody></table>");
         if (sale.Discount > 0)
-            sb.Append($"<div>الخصم: ${sale.Discount:F2}</div>");
+            sb.Append($"<div>إجمالي الخصم: ${sale.Discount:F2}</div>");
         sb.Append($"<div class='tot'>الإجمالي: ${sale.TotalAmount:F2}</div>");
         if (sale.OriginalSYPTotal.HasValue)
             sb.Append($"<div class='tot'>{sale.OriginalSYPTotal:N0} ل.س</div>");

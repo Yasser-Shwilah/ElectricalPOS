@@ -50,12 +50,28 @@ app.UseCors("MobileLan");
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapGet("/api/health", () => Results.Ok(new
+app.MapGet("/api/health", async (PosDbContext db) =>
 {
-    status = "ok",
-    service = "ElectricalPOS.Api",
-    timestamp = DateTime.UtcNow
-}));
+    var dbConnected = false;
+    try
+    {
+        dbConnected = await db.Database.CanConnectAsync();
+    }
+    catch
+    {
+        dbConnected = false;
+    }
+
+    return Results.Ok(new
+    {
+        status = "ok",
+        service = "ElectricalPOS.Api",
+        version = "4.3.0",
+        databaseConnected = dbConnected,
+        tailscaleReady = true,
+        timestamp = DateTime.UtcNow
+    });
+});
 
 app.MapControllers();
 app.Run();

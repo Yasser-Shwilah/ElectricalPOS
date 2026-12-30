@@ -196,9 +196,9 @@
                 <GradientStop Color="#EF4444" Offset="1"/>
             </LinearGradientBrush>
 
-            <!-- Subtle Reusable Frozen Drop Shadow (low blur for sharp Windows 10 perf) -->
-            <DropShadowEffect x:Key="SoftCardShadow" Color="#0F172A" BlurRadius="14" ShadowDepth="2" Opacity="0.06" Direction="270"/>
-            <DropShadowEffect x:Key="ElevatedCardShadow" Color="#0F172A" BlurRadius="22" ShadowDepth="6" Opacity="0.10" Direction="270"/>
+            <!-- Subtle Reusable Frozen Drop Shadow (tuned with RenderingBias=Performance for Intel UHD 620) -->
+            <DropShadowEffect x:Key="SoftCardShadow" Color="#0F172A" BlurRadius="10" ShadowDepth="2" Opacity="0.06" Direction="270" RenderingBias="Performance"/>
+            <DropShadowEffect x:Key="ElevatedCardShadow" Color="#0F172A" BlurRadius="14" ShadowDepth="4" Opacity="0.09" Direction="270" RenderingBias="Performance"/>
 
             <!-- ==================== Text Styles ==================== -->
             <Style x:Key="CompanyNameStyle" TargetType="TextBlock">
@@ -379,11 +379,7 @@
                                     </TransformGroup>
                                 </Grid.RenderTransform>
                                 <Border x:Name="ShadowLayer" CornerRadius="{Binding Path=(materialDesign:ButtonAssist.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"
-                                        Background="{TemplateBinding Background}" Opacity="0.28" Margin="2,3,2,-2">
-                                    <Border.Effect>
-                                        <BlurEffect Radius="10"/>
-                                    </Border.Effect>
-                                </Border>
+                                        Background="{TemplateBinding Background}" Opacity="0.18" Margin="1,3,1,-2"/>
                                 <Border x:Name="Surface"
                                         Background="{TemplateBinding Background}"
                                         CornerRadius="{Binding Path=(materialDesign:ButtonAssist.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"
@@ -776,9 +772,14 @@
                 <Setter Property="GridLinesVisibility" Value="Horizontal"/>
                 <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource DividerBrush}"/>
                 <Setter Property="EnableRowVirtualization" Value="True"/>
+                <Setter Property="EnableColumnVirtualization" Value="True"/>
                 <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
                 <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
+                <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel"/>
+                <Setter Property="VirtualizingPanel.CacheLength" Value="1,1"/>
+                <Setter Property="VirtualizingPanel.CacheLengthUnit" Value="Page"/>
                 <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
+                <Setter Property="KeyboardNavigation.TabNavigation" Value="Once"/>
                 <Setter Property="RowHeight" Value="44"/>
                 <Setter Property="ColumnHeaderHeight" Value="46"/>
                 <Setter Property="RowStyle">

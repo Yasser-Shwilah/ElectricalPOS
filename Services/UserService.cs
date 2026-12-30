@@ -36,7 +36,7 @@ namespace ElectricalPOS.Services
         public async Task<List<User>> GetAllUsersAsync()
         {
             using var context = new ElectricalPOSContext();
-            return await context.Users.ToListAsync();
+            return await context.Users.AsNoTracking().ToListAsync();
         }
 
         public async Task<User?> GetUserByIdAsync(int id)

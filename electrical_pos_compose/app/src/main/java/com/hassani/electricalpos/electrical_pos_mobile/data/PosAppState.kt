@@ -71,9 +71,29 @@ class PosAppState(
     val customers = mutableStateListOf<PartnerModel>()
     val suppliers = mutableStateListOf<PartnerModel>()
     val cashTransactions = mutableStateListOf<CashTransactionModel>()
+    val shopExpenses = mutableStateListOf<ShopExpenseModel>()
+    var shopExpensesSummary by mutableStateOf<ShopExpensesSummaryModel?>(null)
+        private set
     val users = mutableStateListOf<UserModel>()
     val backups = mutableStateListOf<BackupRecord>()
     val cart = mutableStateListOf<CartLine>()
+
+    var lastHealthCheck by mutableStateOf<HealthCheckResult?>(null)
+        private set
+
+    // Duplicate-submission protection for financial and state-mutating operations.
+    private val inFlightKeys = mutableSetOf<String>()
+
+    fun isActionInFlight(key: String): Boolean = inFlightKeys.contains(key)
+
+    private inline fun <T> withSubmissionGuard(key: String, defaultOnDuplicate: T, block: () -> T): T {
+        if (!inFlightKeys.add(key)) return defaultOnDuplicate
+        return try {
+            block()
+        } finally {
+            inFlightKeys.remove(key)
+        }
+    }
 
     val isAdmin: Boolean
         get() = currentUser?.role.equals("Admin", ignoreCase = true)
@@ -84,11 +104,17 @@ class PosAppState(
     val cartSubtotalUsd: Double
         get() = cart.sumOf { it.lineTotalUsd }
 
+    val cartItemsDiscountUsd: Double
+        get() = cart.sumOf { it.lineDiscountUsd(invoiceCurrency, exchangeRate) }
+
+    val cartHasPerItemDiscounts: Boolean
+        get() = cart.any { it.discountInCurrency > 0.0 }
+
     val lowStockProductsCount: Int
         get() = products.count { it.isLowStock || it.isOutOfStock }
 
     val cashBalanceUsd: Double
-        get() = cashTransactions.sumOf { if (it.type.equals("Income", true)) it.amountUsd else -it.amountUsd }
+        get() = cashTransactions.sumOf { if (it.isIncome) it.amountUsd else -it.amountUsd }
 
     val totalCustomerDebtUsd: Double
         get() = customers.sumOf { it.totalDebt }
@@ -97,11 +123,20 @@ class PosAppState(
         get() = suppliers.sumOf { it.totalDebt }
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
-        val next = transform(settings)
+        val raw = transform(settings)
+        val activeUrl = raw.activeServerUrl
+        val next = raw.copy(serverUrl = activeUrl)
         settings = next
         haptics.enabled = next.hapticsEnabled
         prefs.save(next)
-        api.updateBaseUrl(next.serverUrl)
+        api.updateBaseUrl(activeUrl)
+    }
+
+    fun switchConnectionMode(mode: ConnectionMode) {
+        updateSettings { it.copy(connectionMode = mode) }
+        haptics.selection()
+        lastHealthCheck = null
+        showToast("تم التحويل إلى وضع ${mode.label}")
     }
 
     fun showToast(message: String) {
@@ -127,12 +162,15 @@ class PosAppState(
         errorMessage = null
     }
 
-    suspend fun testConnection(url: String): Boolean {
+    suspend fun testConnection(url: String): Boolean = testConnectionDetailed(url).ok
+
+    suspend fun testConnectionDetailed(url: String): HealthCheckResult {
         val prev = api.baseUrl
         api.updateBaseUrl(url)
-        val ok = api.checkHealth()
-        if (!ok) api.updateBaseUrl(prev)
-        return ok
+        val result = api.checkHealthDetailed()
+        lastHealthCheck = result
+        if (!result.ok) api.updateBaseUrl(prev)
+        return result
     }
 
     fun enterDemoMode() {
@@ -149,6 +187,8 @@ class PosAppState(
         customers.clear(); customers.addAll(DemoData.customers)
         suppliers.clear(); suppliers.addAll(DemoData.suppliers)
         cashTransactions.clear(); cashTransactions.addAll(DemoData.createCashTransactions())
+        shopExpenses.clear(); shopExpenses.addAll(DemoData.createShopExpenses())
+        recomputeDemoShopExpensesSummary()
         users.clear(); users.addAll(DemoData.createUsers())
         backups.clear(); backups.addAll(DemoData.createBackups())
         dashboard = DemoData.createDashboard(exchangeRate)
@@ -200,6 +240,8 @@ class PosAppState(
         customers.clear()
         suppliers.clear()
         cashTransactions.clear()
+        shopExpenses.clear()
+        shopExpensesSummary = null
         users.clear()
         backups.clear()
         errorMessage = null
@@ -230,6 +272,7 @@ class PosAppState(
         if (isDemoMode) {
             isRefreshing = true
             syncDemoCategoryCounts()
+            recomputeDemoShopExpensesSummary()
             refreshDemoDashboard()
             isRefreshing = false
             return
@@ -262,6 +305,12 @@ class PosAppState(
                 }
                 runCatching { api.fetchCashTransactions(80) }.getOrNull()?.let {
                     cashTransactions.clear(); cashTransactions.addAll(it)
+                }
+                runCatching { api.fetchShopExpenses(take = 150) }.getOrNull()?.let {
+                    shopExpenses.clear(); shopExpenses.addAll(it)
+                }
+                runCatching { api.fetchShopExpensesSummary() }.getOrNull()?.let {
+                    shopExpensesSummary = it
                 }
                 runCatching { api.fetchPurchases(80) }.getOrNull()?.let {
                     purchases.clear(); purchases.addAll(it)
@@ -318,6 +367,16 @@ class PosAppState(
         haptics.stepper()
     }
 
+    fun updateCartItemDiscount(productId: Int, discountInCurrency: Double) {
+        val idx = cart.indexOfFirst { it.product.id == productId }
+        if (idx < 0) return
+        val line = cart[idx]
+        val isSyp = invoiceCurrency.equals("SYP", ignoreCase = true)
+        val lineTotalInCurrency = if (isSyp && exchangeRate > 0) line.lineTotalUsd * exchangeRate else line.lineTotalUsd
+        val clamped = discountInCurrency.coerceIn(0.0, lineTotalInCurrency)
+        cart[idx] = line.copy(discountInCurrency = clamped)
+    }
+
     fun clearCart() {
         cart.clear()
         haptics.destructive()
@@ -327,29 +386,62 @@ class PosAppState(
         discountInput: Double,
         customerName: String?,
         customerPhone: String?,
-    ): SaleRecord? {
-        if (cart.isEmpty()) return null
+    ): SaleRecord? = withSubmissionGuard("complete_sale", null) {
+        if (cart.isEmpty()) return@withSubmissionGuard null
         val isSyp = invoiceCurrency.equals("SYP", ignoreCase = true)
         if (isSyp && exchangeRate <= 0) {
             haptics.warning()
             showToast("يرجى ضبط سعر الصرف أولاً قبل البيع بالليرة السورية")
-            return null
+            return@withSubmissionGuard null
+        }
+
+        // Validate per-item discounts never exceed their line total.
+        for (line in cart) {
+            val lineTotalDisplay = if (isSyp) line.lineTotalUsd * exchangeRate else line.lineTotalUsd
+            if (line.discountInCurrency < 0.0 || line.discountInCurrency > lineTotalDisplay + 0.01) {
+                haptics.warning()
+                showToast("خصم ${line.product.name} يجب ألا يتجاوز إجمالي سعره.")
+                return@withSubmissionGuard null
+            }
         }
 
         isSubmitting = true
-        return try {
-            val safeDiscount = discountInput.coerceAtLeast(0.0)
+        try {
+            val hasPerItemDiscounts = cartHasPerItemDiscounts
+            val effectiveDiscountDisplay = if (hasPerItemDiscounts) {
+                cart.sumOf { it.discountInCurrency.coerceAtLeast(0.0) }
+            } else {
+                discountInput.coerceAtLeast(0.0)
+            }
             if (isDemoMode) {
-                val discountUsd = if (isSyp) safeDiscount / exchangeRate else safeDiscount
+                val discountUsd = if (hasPerItemDiscounts) {
+                    cartItemsDiscountUsd
+                } else {
+                    if (isSyp) effectiveDiscountDisplay / exchangeRate else effectiveDiscountDisplay
+                }
                 val subtotalUsd = cartSubtotalUsd
                 val finalUsd = max(0.0, subtotalUsd - discountUsd)
                 val costUsd = cart.sumOf { it.product.purchasePrice * it.quantity }
-                val profitUsd = round((finalUsd - costUsd) * 100.0) / 100.0
+                val profitUsd = max(0.0, round((finalUsd - costUsd) * 100.0) / 100.0)
                 val dayStamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
                 val invNumber = "INV-$dayStamp-${(1000 + invoices.size + 1)}"
 
-                val soldDetails = cart.map {
-                    SaleItemDetail(it.product.id, it.product.name, it.quantity, it.unitPriceUsd, it.lineTotalUsd)
+                val soldDetails = cart.map { line ->
+                    val itemDiscUsd = line.lineDiscountUsd(invoiceCurrency, exchangeRate)
+                    val sypUnit = if (isSyp) line.unitPriceUsd * exchangeRate else null
+                    val sypTotal = if (isSyp) line.lineTotalUsd * exchangeRate else null
+                    val sypDisc = if (isSyp) line.discountInCurrency.coerceAtLeast(0.0) else null
+                    SaleItemDetail(
+                        productId = line.product.id,
+                        productName = line.product.name,
+                        quantity = line.quantity,
+                        unitPrice = line.unitPriceUsd,
+                        totalPrice = line.lineTotalUsd,
+                        discountAmount = itemDiscUsd,
+                        originalSypUnitPrice = sypUnit,
+                        originalSypTotalPrice = sypTotal,
+                        originalSypDiscountAmount = sypDisc,
+                    )
                 }
 
                 cart.forEach { line ->
@@ -382,7 +474,7 @@ class PosAppState(
                     profit = profitUsd,
                     currency = invoiceCurrency,
                     exchangeRateAtSale = exchangeRate,
-                    originalSypTotal = if (isSyp) max(0.0, subtotalUsd * exchangeRate - safeDiscount) else null,
+                    originalSypTotal = if (isSyp) max(0.0, subtotalUsd * exchangeRate - effectiveDiscountDisplay) else null,
                     customerName = customerName?.trim()?.takeIf { it.isNotEmpty() } ?: "زبون نقدي",
                     customerPhone = customerPhone?.trim()?.takeIf { it.isNotEmpty() },
                     itemsCount = cart.size,
@@ -401,6 +493,7 @@ class PosAppState(
                         description = "مبيعات فاتورة $invNumber",
                     ),
                 )
+                recomputeDemoShopExpensesSummary()
                 dashboard?.let { d ->
                     dashboard = d.copy(
                         todaySales = d.todaySales + finalUsd,
@@ -417,7 +510,7 @@ class PosAppState(
             } else {
                 val record = api.createSale(
                     items = cart.toList(),
-                    discount = safeDiscount,
+                    discount = effectiveDiscountDisplay,
                     currency = invoiceCurrency,
                     rate = exchangeRate,
                     customerName = customerName,
@@ -511,41 +604,58 @@ class PosAppState(
 
     // ─── Categories CRUD ──────────────────────────────────────────────────────
 
-    suspend fun saveCategory(editingId: Int?, name: String): Boolean {
-        val clean = name.trim()
-        if (clean.isEmpty()) {
-            haptics.warning()
-            showToast("يرجى إدخال اسم التصنيف")
-            return false
-        }
-        return try {
-            if (isDemoMode) {
-                if (editingId == null) {
-                    val nextId = (categories.maxOfOrNull { it.id } ?: 0) + 1
-                    categories.add(CategoryModel(nextId, clean, 0))
-                } else {
-                    val idx = categories.indexOfFirst { it.id == editingId }
-                    if (idx >= 0) categories[idx] = categories[idx].copy(name = clean)
+    suspend fun saveCategory(editingId: Int?, name: String): Boolean =
+        withSubmissionGuard("save_category_${editingId ?: "new"}", false) {
+            val clean = name.trim()
+            if (clean.isEmpty()) {
+                haptics.warning()
+                showToast("يرجى إدخال اسم التصنيف")
+                return@withSubmissionGuard false
+            }
+
+            // Snapshot for safe Optimistic UI rollback on reversible category renames.
+            val prevCategories = if (editingId != null) categories.toList() else emptyList()
+            val prevProducts = if (editingId != null) products.toList() else emptyList()
+            var appliedOptimistically = false
+
+            if (editingId != null) {
+                val idx = categories.indexOfFirst { it.id == editingId }
+                if (idx >= 0) {
+                    categories[idx] = categories[idx].copy(name = clean)
                     for (i in products.indices) {
                         if (products[i].categoryId == editingId) {
                             products[i] = products[i].copy(categoryName = clean)
                         }
                     }
                     productsRevision++
+                    appliedOptimistically = true
                 }
-            } else {
-                if (editingId == null) api.createCategory(clean) else api.updateCategory(editingId, clean)
-                refreshAll()
             }
-            haptics.success()
-            showToast(if (editingId == null) "تمت إضافة التصنيف" else "تم تحديث التصنيف")
-            true
-        } catch (e: Exception) {
-            haptics.warning()
-            showToast(e.message ?: "تعذر حفظ التصنيف")
-            false
+
+            try {
+                if (isDemoMode) {
+                    if (editingId == null) {
+                        val nextId = (categories.maxOfOrNull { it.id } ?: 0) + 1
+                        categories.add(CategoryModel(nextId, clean, 0))
+                    }
+                } else {
+                    if (editingId == null) api.createCategory(clean) else api.updateCategory(editingId, clean)
+                    refreshAll()
+                }
+                haptics.success()
+                showToast(if (editingId == null) "تمت إضافة التصنيف" else "تم تحديث التصنيف")
+                true
+            } catch (e: Exception) {
+                if (appliedOptimistically) {
+                    categories.clear(); categories.addAll(prevCategories)
+                    products.clear(); products.addAll(prevProducts)
+                    productsRevision++
+                }
+                haptics.warning()
+                showToast(e.message ?: "تعذر حفظ التصنيف — تمت استعادة الاسم السابق")
+                false
+            }
         }
-    }
 
     suspend fun deleteCategory(cat: CategoryModel): Boolean {
         if (cat.productCount > 0) {
@@ -978,17 +1088,205 @@ class PosAppState(
         }
     }
 
-    suspend fun deleteCashEntry(tx: CashTransactionModel): Boolean = try {
-        if (!isDemoMode) api.deleteCashTransaction(tx.id)
-        cashTransactions.removeAll { it.id == tx.id }
-        haptics.success()
-        showToast("تم حذف الحركة المالية")
-        true
-    } catch (e: Exception) {
-        haptics.warning()
-        showToast(e.message ?: "تعذر حذف الحركة")
-        false
+    suspend fun deleteCashEntry(tx: CashTransactionModel): Boolean =
+        withSubmissionGuard("delete_cash_${tx.id}", false) {
+            try {
+                if (!isDemoMode) api.deleteCashTransaction(tx.id)
+                cashTransactions.removeAll { it.id == tx.id }
+                shopExpenses.removeAll { it.id == tx.id }
+                if (isDemoMode) recomputeDemoShopExpensesSummary()
+                haptics.success()
+                showToast("تم حذف الحركة المالية")
+                true
+            } catch (e: Exception) {
+                haptics.warning()
+                showToast(e.message ?: "تعذر حذف الحركة")
+                false
+            }
+        }
+
+    // ─── Shop Expenses Management (Admin, matching Desktop 8975210) ───────────
+
+    private fun recomputeDemoShopExpensesSummary(categoryFilter: String? = null) {
+        val nowCal = java.util.Calendar.getInstance()
+        val todayYear = nowCal.get(java.util.Calendar.YEAR)
+        val todayDay = nowCal.get(java.util.Calendar.DAY_OF_YEAR)
+        val todayMonth = nowCal.get(java.util.Calendar.MONTH)
+
+        fun sameDay(d: Date): Boolean {
+            val c = java.util.Calendar.getInstance().apply { time = d }
+            return c.get(java.util.Calendar.YEAR) == todayYear && c.get(java.util.Calendar.DAY_OF_YEAR) == todayDay
+        }
+
+        fun sameMonth(d: Date): Boolean {
+            val c = java.util.Calendar.getInstance().apply { time = d }
+            return c.get(java.util.Calendar.YEAR) == todayYear && c.get(java.util.Calendar.MONTH) == todayMonth
+        }
+
+        fun toSyp(e: ShopExpenseModel): Double =
+            if (e.currency.equals("SYP", true) && e.originalAmount > 0) e.originalAmount
+            else e.amountUsd * exchangeRate
+
+        val todayRows = shopExpenses.filter { sameDay(it.date) }
+        val monthRows = shopExpenses.filter { sameMonth(it.date) }
+        val filteredRows = if (categoryFilter.isNullOrBlank()) shopExpenses else shopExpenses.filter { it.category == categoryFilter }
+
+        shopExpensesSummary = ShopExpensesSummaryModel(
+            currentBalanceUsd = cashBalanceUsd,
+            todayExpensesUsd = todayRows.sumOf { it.amountUsd },
+            todayExpensesSyp = todayRows.sumOf(::toSyp),
+            monthExpensesUsd = monthRows.sumOf { it.amountUsd },
+            monthExpensesSyp = monthRows.sumOf(::toSyp),
+            filteredExpensesUsd = filteredRows.sumOf { it.amountUsd },
+            filteredExpensesSyp = filteredRows.sumOf(::toSyp),
+            activeExchangeRate = exchangeRate,
+            filteredCount = filteredRows.size,
+        )
     }
+
+    suspend fun refreshShopExpenses(category: String? = null) {
+        if (!isAdmin) return
+        if (isDemoMode) {
+            recomputeDemoShopExpensesSummary(category)
+            return
+        }
+        runCatching { api.fetchShopExpenses(category = category, take = 150) }.getOrNull()?.let {
+            shopExpenses.clear(); shopExpenses.addAll(it)
+        }
+        runCatching { api.fetchShopExpensesSummary() }.getOrNull()?.let {
+            shopExpensesSummary = it
+        }
+    }
+
+    suspend fun createShopExpense(
+        amount: Double,
+        currency: String,
+        category: String,
+        description: String,
+        paidTo: String?,
+        referenceNumber: String?,
+    ): Boolean = withSubmissionGuard("create_shop_expense", false) {
+        if (!isAdmin) {
+            haptics.warning()
+            showToast("تسجيل مصروفات المحل متاح لمدير النظام فقط.")
+            return@withSubmissionGuard false
+        }
+        if (amount <= 0.0) {
+            haptics.warning()
+            showToast("أدخل مبلغ مصروف صحيحاً أكبر من صفر.")
+            return@withSubmissionGuard false
+        }
+        if (category.isBlank()) {
+            haptics.warning()
+            showToast("اختر تصنيف المصروف.")
+            return@withSubmissionGuard false
+        }
+        if (description.isBlank()) {
+            haptics.warning()
+            showToast("أدخل وصفاً واضحاً للمصروف.")
+            return@withSubmissionGuard false
+        }
+        val isSyp = currency.equals("SYP", ignoreCase = true)
+        if (isSyp && exchangeRate <= 0.0) {
+            haptics.warning()
+            showToast("لا يوجد سعر صرف نشط. حدّث سعر الصرف أولاً.")
+            return@withSubmissionGuard false
+        }
+        val amountUsd = if (isSyp) amount / exchangeRate else amount
+        val availableBalance = shopExpensesSummary?.currentBalanceUsd ?: cashBalanceUsd
+        if (isDemoMode && amountUsd > availableBalance) {
+            haptics.warning()
+            showToast("رصيد الصندوق غير كافٍ لتغطية هذا المصروف.")
+            return@withSubmissionGuard false
+        }
+
+        try {
+            if (isDemoMode) {
+                val nextId = ((shopExpenses.maxOfOrNull { it.id } ?: 0) + 1)
+                    .coerceAtLeast((cashTransactions.maxOfOrNull { it.id } ?: 0) + 1)
+                val now = Date()
+                val rec = ShopExpenseModel(
+                    id = nextId,
+                    date = now,
+                    amountUsd = amountUsd,
+                    originalAmount = amount,
+                    currency = if (isSyp) "SYP" else "USD",
+                    exchangeRateAtTransaction = if (isSyp) exchangeRate else null,
+                    category = category.trim(),
+                    description = description.trim(),
+                    paidTo = paidTo?.trim()?.takeIf { it.isNotEmpty() },
+                    referenceNumber = referenceNumber?.trim()?.takeIf { it.isNotEmpty() },
+                    recordedByName = currentUser?.fullName ?: "Admin",
+                )
+                shopExpenses.add(0, rec)
+                cashTransactions.add(
+                    0,
+                    CashTransactionModel(
+                        id = nextId,
+                        date = now,
+                        type = "مصروف",
+                        amountUsd = amountUsd,
+                        currency = rec.currency,
+                        originalAmount = amount,
+                        description = rec.description,
+                        expenseCategory = rec.category,
+                        paidTo = rec.paidTo,
+                        referenceNumber = rec.referenceNumber,
+                        recordedByName = rec.recordedByName,
+                        exchangeRateAtTransaction = rec.exchangeRateAtTransaction,
+                    ),
+                )
+                dashboard = dashboard?.copy(monthExpenses = (dashboard?.monthExpenses ?: 0.0) + amountUsd)
+                recomputeDemoShopExpensesSummary()
+            } else {
+                val todayIso = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                val created = api.createShopExpense(
+                    amount = amount,
+                    currency = if (isSyp) "SYP" else "USD",
+                    category = category,
+                    description = description,
+                    paidTo = paidTo,
+                    referenceNumber = referenceNumber,
+                    expenseDateIso = todayIso,
+                )
+                shopExpenses.add(0, created)
+                refreshAll()
+            }
+            haptics.success()
+            showToast("تم تسجيل المصروف وخصمه من رصيد الصندوق.")
+            true
+        } catch (e: Exception) {
+            haptics.warning()
+            showToast(e.message ?: "تعذر تسجيل المصروف")
+            false
+        }
+    }
+
+    suspend fun deleteShopExpense(expense: ShopExpenseModel): Boolean =
+        withSubmissionGuard("delete_expense_${expense.id}", false) {
+            if (!isAdmin) {
+                haptics.warning()
+                showToast("حذف مصروفات المحل متاح لمدير النظام فقط.")
+                return@withSubmissionGuard false
+            }
+            try {
+                if (!isDemoMode) {
+                    api.deleteShopExpense(expense.id)
+                    refreshAll()
+                } else {
+                    shopExpenses.removeAll { it.id == expense.id }
+                    cashTransactions.removeAll { it.id == expense.id }
+                    recomputeDemoShopExpensesSummary()
+                }
+                haptics.success()
+                showToast("تم حذف المصروف وإعادة قيمته إلى رصيد الصندوق.")
+                true
+            } catch (e: Exception) {
+                haptics.warning()
+                showToast(e.message ?: "تعذر حذف المصروف")
+                false
+            }
+        }
 
     // ─── Users & Backups ──────────────────────────────────────────────────────
 
@@ -1119,14 +1417,14 @@ class PosAppState(
         val filteredCash = cashTransactions.filter { it.date in fromDate..toDate }
         val totalSales = filteredSales.sumOf { it.totalAmount }
         val totalProfit = filteredSales.sumOf { it.profit }
-        val totalExpenses = filteredCash.filter { it.type.equals("Expense", true) }.sumOf { it.amountUsd }
-        val totalIncome = filteredCash.filter { it.type.equals("Income", true) }.sumOf { it.amountUsd }
+        val totalExpenses = filteredCash.filter { it.isExpense }.sumOf { it.amountUsd }
+        val totalIncome = filteredCash.filter { it.isIncome }.sumOf { it.amountUsd }
         val prodMap = mutableMapOf<String, Double>()
         val catMap = mutableMapOf<String, Double>()
         filteredSales.flatMap { it.items }.forEach { item ->
             prodMap[item.productName] = (prodMap[item.productName] ?: 0.0) + item.quantity
             val catName = products.firstOrNull { it.id == item.productId }?.categoryName ?: "أخرى"
-            catMap[catName] = (catMap[catName] ?: 0.0) + item.totalPrice
+            catMap[catName] = (catMap[catName] ?: 0.0) + item.netTotalUsd
         }
         return ReportSummaryModel(
             fromDate = fromDate,

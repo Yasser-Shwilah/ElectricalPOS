@@ -1,6 +1,7 @@
 package com.hassani.electricalpos.electrical_pos_mobile.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -25,14 +26,23 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import com.hassani.electricalpos.electrical_pos_mobile.core.LocalReducedMotion
+import com.hassani.electricalpos.electrical_pos_mobile.core.PosMotion
+import com.hassani.electricalpos.electrical_pos_mobile.core.posPressScale
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -224,10 +234,19 @@ fun PosPinnedGlassListPage(
         background = { LiquidGlassAmbientBackdrop() },
         showScrollBar = true,
     ) { contentPadding ->
-        val listContentPadding = remember(contentPadding, horizontalContentPadding) {
+        val horizontalSafe = androidx.compose.foundation.layout.WindowInsets.navigationBars
+            .let { nav ->
+                androidx.compose.foundation.layout.WindowInsets.displayCutout
+                    .union(nav)
+                    .only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)
+                    .asPaddingValues()
+            }
+        val listContentPadding = remember(contentPadding, horizontalContentPadding, horizontalSafe) {
             object : PaddingValues by contentPadding {
-                override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = horizontalContentPadding
-                override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = horizontalContentPadding
+                override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp =
+                    horizontalContentPadding + horizontalSafe.calculateLeftPadding(layoutDirection)
+                override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp =
+                    horizontalContentPadding + horizontalSafe.calculateRightPadding(layoutDirection)
             }
         }
         key(listState) {
@@ -324,24 +343,34 @@ fun GlassCategoryChip(
 ) {
     val colors = GlasmioTheme.colors
     val semantic = LocalPosSemanticColors.current
-    val bg = when {
+    val reduced = LocalReducedMotion.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val targetBg = when {
         selected -> semantic.accent
         semantic.isDark -> Color(0x1CFFFFFF)
         else -> Color(0xD8FFFFFF)
     }
-    val fg = if (selected) Color.White else colors.content
-    val borderColor = when {
+    val targetFg = if (selected) Color.White else colors.content
+    val targetBorder = when {
         selected -> Color.Transparent
         semantic.isDark -> Color(0x1FFFFFFF)
         else -> Color(0x160B1F3A)
     }
+    val bg by animateColorAsState(targetBg, PosMotion.snappy(reduced), label = "chip_bg")
+    val fg by animateColorAsState(targetFg, PosMotion.snappy(reduced), label = "chip_fg")
+    val borderColor by animateColorAsState(targetBorder, PosMotion.snappy(reduced), label = "chip_border")
 
     Box(
         modifier = modifier
+            .posPressScale(pressedScale = 0.94f, interactionSource = interactionSource)
             .clip(CircleShape)
             .background(bg)
             .border(0.75.dp, borderColor, CircleShape)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            )
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -394,11 +423,12 @@ fun WateryCircleIconButton(
     content: @Composable () -> Unit,
 ) {
     val isDark = LocalPosSemanticColors.current.isDark
+    val reduced = LocalReducedMotion.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.90f else 1f,
-        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMedium),
+        targetValue = if (pressed && !reduced) 0.90f else 1f,
+        animationSpec = PosMotion.subtlePop(reduced),
         label = "circle_btn_scale",
     )
     val fillBrush = remember(isDark) {
@@ -459,6 +489,7 @@ fun GlassFloatingToast(
     val isDark = LocalPosSemanticColors.current.isDark
     val colors = GlasmioTheme.colors
     val semantic = LocalPosSemanticColors.current
+    val reduced = LocalReducedMotion.current
     val fillBrush = remember(isDark) {
         if (isDark) {
             Brush.verticalGradient(listOf(Color(0xF21B212C), Color(0xEC131821)))
@@ -474,26 +505,23 @@ fun GlassFloatingToast(
         }
     }
 
-    val enterEasing = remember { CubicBezierEasing(0.18f, 1f, 0.3f, 1f) }
-    val exitEasing = remember { CubicBezierEasing(0.4f, 0f, 1f, 1f) }
-
     AnimatedVisibility(
         visible = message != null,
         enter = slideInVertically(
-            animationSpec = tween(durationMillis = 280, easing = enterEasing),
+            animationSpec = PosMotion.standard(reduced),
             initialOffsetY = { -it - 28 },
-        ) + fadeIn(animationSpec = tween(durationMillis = 200, easing = enterEasing)) +
+        ) + fadeIn(animationSpec = PosMotion.fadeSpec(170, reduced)) +
             scaleIn(
                 initialScale = 0.92f,
-                animationSpec = tween(durationMillis = 280, easing = enterEasing),
+                animationSpec = PosMotion.snappy(reduced),
             ),
         exit = slideOutVertically(
-            animationSpec = tween(durationMillis = 210, easing = exitEasing),
+            animationSpec = PosMotion.snappy(reduced),
             targetOffsetY = { -it - 24 },
-        ) + fadeOut(animationSpec = tween(durationMillis = 170, easing = exitEasing)) +
+        ) + fadeOut(animationSpec = PosMotion.fadeSpec(140, reduced)) +
             scaleOut(
                 targetScale = 0.94f,
-                animationSpec = tween(durationMillis = 210, easing = exitEasing),
+                animationSpec = PosMotion.snappy(reduced),
             ),
         modifier = modifier
             .statusBarsPadding()

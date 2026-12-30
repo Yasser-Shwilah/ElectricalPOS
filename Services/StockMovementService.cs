@@ -19,6 +19,7 @@ namespace ElectricalPOS.Services
         {
             using var context = new ElectricalPOSContext();
             return await context.StockMovements
+                .AsNoTracking()
                 .Where(sm => sm.ProductId == productId)
                 .Include(sm => sm.Product)
                 .OrderByDescending(sm => sm.Date)

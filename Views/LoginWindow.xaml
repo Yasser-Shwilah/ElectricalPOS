@@ -40,23 +40,29 @@
                         </LinearGradientBrush>
                     </Grid.Background>
 
-                    <!-- Subtle Animated Ambient Glowing Orbs (strict WPF #AARRGGBB) -->
-                    <Ellipse x:Name="OrbOne" Width="280" Height="280"
-                             Fill="#264F46E5"
+                    <!-- Lightweight Static Ambient Glowing Orbs (zero BlurEffect shaders for Intel UHD 620) -->
+                    <Ellipse x:Name="OrbOne" Width="340" Height="340"
                              HorizontalAlignment="Left" VerticalAlignment="Top"
-                             Margin="-90,-90,0,0">
-                        <Ellipse.Effect>
-                            <BlurEffect Radius="45"/>
-                        </Ellipse.Effect>
+                             Margin="-110,-110,0,0" IsHitTestVisible="False">
+                        <Ellipse.Fill>
+                            <RadialGradientBrush>
+                                <GradientStop Color="#384F46E5" Offset="0"/>
+                                <GradientStop Color="#144F46E5" Offset="0.5"/>
+                                <GradientStop Color="#004F46E5" Offset="1"/>
+                            </RadialGradientBrush>
+                        </Ellipse.Fill>
                     </Ellipse>
 
-                    <Ellipse x:Name="OrbTwo" Width="220" Height="220"
-                             Fill="#1F0EA5E9"
+                    <Ellipse x:Name="OrbTwo" Width="280" Height="280"
                              HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                             Margin="0,0,-70,-70">
-                        <Ellipse.Effect>
-                            <BlurEffect Radius="40"/>
-                        </Ellipse.Effect>
+                             Margin="0,0,-90,-90" IsHitTestVisible="False">
+                        <Ellipse.Fill>
+                            <RadialGradientBrush>
+                                <GradientStop Color="#2E0EA5E9" Offset="0"/>
+                                <GradientStop Color="#100EA5E9" Offset="0.5"/>
+                                <GradientStop Color="#000EA5E9" Offset="1"/>
+                            </RadialGradientBrush>
+                        </Ellipse.Fill>
                     </Ellipse>
 
                     <DockPanel Margin="36,36,36,28">
@@ -78,13 +84,16 @@
 
                         <!-- Center Brand Identity & Feature Highlights -->
                         <StackPanel VerticalAlignment="Center" Margin="0,12">
-                            <!-- Glowing Logo Tile -->
+                            <!-- Crisp Logo Tile with lightweight RadialGradient glow (zero BlurEffect) -->
                             <Grid HorizontalAlignment="Left" Margin="0,0,0,22">
-                                <Border Width="70" Height="70" CornerRadius="20" Background="#4F46E5" Opacity="0.55">
-                                    <Border.Effect>
-                                        <BlurEffect Radius="20"/>
-                                    </Border.Effect>
-                                </Border>
+                                <Ellipse Width="108" Height="108" Margin="-20" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <Ellipse.Fill>
+                                        <RadialGradientBrush>
+                                            <GradientStop Color="#594F46E5" Offset="0"/>
+                                            <GradientStop Color="#004F46E5" Offset="1"/>
+                                        </RadialGradientBrush>
+                                    </Ellipse.Fill>
+                                </Ellipse>
                                 <Border Width="68" Height="68" CornerRadius="20"
                                         Background="{StaticResource BrandGradientBrush}"
                                         BorderBrush="#45FFFFFF" BorderThickness="0,1,0,0">
