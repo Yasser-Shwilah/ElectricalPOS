@@ -255,6 +255,11 @@ data class DashboardData(
     val last7Days: List<ChartPoint>,
     val monthlySales: List<ChartPoint>,
     val categorySales: List<NameValuePoint>,
+    val availableYears: List<Int> = emptyList(),
+    val profitByCategory: List<NameValuePoint> = emptyList(),
+    val topSellingProducts: List<NameValuePoint> = emptyList(),
+    val topProfitableProducts: List<NameValuePoint> = emptyList(),
+    val inventoryByCategory: List<NameValuePoint> = emptyList(),
 ) {
     val monthMarginPercent: Double
         get() = com.hassani.electricalpos.electrical_pos_mobile.core.MoneyMath.marginPercent(monthProfit, monthSales)

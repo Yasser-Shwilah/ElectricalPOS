@@ -182,6 +182,21 @@ class PosApiClient(initialBaseUrl: String) {
         val path = if (year != null) "/api/dashboard?year=$year" else "/api/dashboard"
         val obj = JSONObject(executeJson(requestBuilder(path).get().build()))
         val sum = obj.getJSONObject("summary")
+        val yearsArr = obj.optJSONArray("availableYears")
+        val years = if (yearsArr != null) {
+            List(yearsArr.length()) { i -> yearsArr.optInt(i) }.filter { it > 2000 }
+        } else {
+            emptyList()
+        }
+        val topSellArr = obj.optJSONArray("topSellingProducts")
+        val topSell = if (topSellArr != null) {
+            List(topSellArr.length()) { i ->
+                val item = topSellArr.getJSONObject(i)
+                NameValuePoint(item.optString("name"), item.optFiniteDouble("quantity"))
+            }
+        } else {
+            emptyList()
+        }
         DashboardData(
             selectedYear = obj.optInt("selectedYear"),
             todaySales = sum.optFiniteDouble("todaySales"),
@@ -200,6 +215,11 @@ class PosApiClient(initialBaseUrl: String) {
             last7Days = obj.optJSONArray("last7DaysSales").toChartPoints("dayName"),
             monthlySales = obj.optJSONArray("monthlySales").toChartPoints("monthName"),
             categorySales = obj.optJSONArray("categorySales").toNameValuePoints(),
+            availableYears = years,
+            profitByCategory = obj.optJSONArray("profitByCategory").toNameValuePoints(),
+            topSellingProducts = topSell,
+            topProfitableProducts = obj.optJSONArray("topProfitableProducts").toNameValuePoints(),
+            inventoryByCategory = obj.optJSONArray("inventoryByCategory").toNameValuePoints(),
         )
     }
 

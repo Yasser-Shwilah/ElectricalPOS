@@ -320,5 +320,32 @@ object DemoData {
             NameValuePoint("شاشات", 6400.0),
             NameValuePoint("أجهزة مطبخ", 4100.0),
         ),
+        availableYears = listOf(
+            Calendar.getInstance().get(Calendar.YEAR),
+            Calendar.getInstance().get(Calendar.YEAR) - 1,
+        ),
+        profitByCategory = listOf(
+            NameValuePoint("برادات", 3680.0),
+            NameValuePoint("غسالات", 2710.0),
+            NameValuePoint("مكيفات", 2220.0),
+            NameValuePoint("شاشات", 1360.0),
+            NameValuePoint("أجهزة مطبخ", 1310.0),
+        ),
+        topSellingProducts = listOf(
+            NameValuePoint("براد سامسونج إنفرتر 18 قدم", 14.0),
+            NameValuePoint("غسالة LG أوتوماتيك 9 كيلو", 11.0),
+            NameValuePoint("مكيف جري إنفرتر 1.5 طن", 9.0),
+            NameValuePoint("قلاية هوائية فيليبس XXL", 18.0),
+            NameValuePoint("خلاط براون مالتي كويك 9", 22.0),
+            NameValuePoint("شاشة سامسونج سمارت 55 بوصة 4K", 7.0),
+        ),
+        topProfitableProducts = createProducts()
+            .sortedByDescending { it.profitMarginUsd }
+            .take(6)
+            .map { NameValuePoint(it.name, it.profitMarginUsd) },
+        inventoryByCategory = createProducts()
+            .groupBy { it.categoryName }
+            .map { (cat, list) -> NameValuePoint(cat, list.sumOf { it.quantity }.toDouble()) }
+            .sortedByDescending { it.value },
     )
 }

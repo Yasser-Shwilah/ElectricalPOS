@@ -1713,4 +1713,31 @@ class PosAppState(
             categorySales = catMap.entries.sortedByDescending { it.value }.map { NameValuePoint(it.key, it.value) },
         )
     }
+
+    suspend fun fetchDashboardForYear(year: Int): Boolean {
+        if (isDemoMode) {
+            val base = dashboard ?: DemoData.createDashboard(exchangeRate)
+            val nowYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+            val ratio = if (year == nowYear) 1.0 else 0.84
+            dashboard = base.copy(
+                selectedYear = year,
+                monthlySales = DemoData.createDashboard(exchangeRate).monthlySales.map { p ->
+                    p.copy(
+                        sales = MoneyMath.roundUsd(p.sales * ratio),
+                        profit = MoneyMath.roundUsd(p.profit * ratio),
+                    )
+                },
+            )
+            return true
+        }
+        return try {
+            val fetched = api.fetchDashboard(year)
+            dashboard = fetched
+            true
+        } catch (e: Exception) {
+            PosLogger.warn("Dashboard", "Failed loading dashboard for year=$year: ${e.message}")
+            showToast(e.message ?: "تعذر تحميل بيانات عام $year")
+            false
+        }
+    }
 }
