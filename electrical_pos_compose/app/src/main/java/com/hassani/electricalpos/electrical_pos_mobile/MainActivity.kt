@@ -51,9 +51,10 @@ class MainActivity : ComponentActivity() {
             var showStartup by rememberSaveable { mutableStateOf(true) }
 
             SideEffect {
+                val useDarkSurface = showStartup || s.isDark
                 WindowCompat.getInsetsController(window, window.decorView).apply {
-                    isAppearanceLightStatusBars = !s.isDark
-                    isAppearanceLightNavigationBars = !s.isDark
+                    isAppearanceLightStatusBars = !useDarkSurface
+                    isAppearanceLightNavigationBars = !useDarkSurface
                 }
             }
 
