@@ -43,15 +43,79 @@ class MainActivity : ComponentActivity() {
         setContent {
             val scope = rememberCoroutineScope()
             val appState = remember { PosAppState(applicationContext, scope) }
+            val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
             androidx.compose.runtime.DisposableEffect(appState) {
                 onDispose { appState.connectivityObserver.stop() }
             }
             val s = appState.settings
+            val systemIsDark = androidx.compose.foundation.isSystemInDarkTheme()
             val reducedMotion = com.hassani.electricalpos.electrical_pos_mobile.core.rememberSystemReducedMotion()
             var showStartup by rememberSaveable { mutableStateOf(true) }
 
+            val revealController = remember {
+                com.hassani.electricalpos.electrical_pos_mobile.ui.components.ThemeCircularRevealController()
+            }
+            androidx.compose.runtime.DisposableEffect(revealController) {
+                onDispose { revealController.cancelActive() }
+            }
+
+            // Keep live system theme synced inside state without mutating persisted themeMode.
+            appState.systemIsDark = systemIsDark
+            val targetIsDark = appState.effectiveIsDark
+            var renderedIsDark by remember { mutableStateOf(targetIsDark) }
+            var hasInitializedTheme by remember { mutableStateOf(false) }
+
+            // Track manual reveal requests so button taps radiate from their exact screen coordinates.
+            androidx.compose.runtime.DisposableEffect(appState, window, reducedMotion, showStartup, lifecycleOwner, scope) {
+                appState.onThemeChangeRequest = { nextMode, origin ->
+                    val nextIsDark = nextMode.resolveIsDark(appState.systemIsDark)
+                    val isResumed = lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+                    if (nextIsDark != renderedIsDark && isResumed && !showStartup && !reducedMotion) {
+                        revealController.reveal(
+                            window = window,
+                            origin = origin,
+                            reducedMotion = reducedMotion,
+                            scope = scope,
+                            onCommitTheme = {
+                                appState.persistThemeMode(nextMode)
+                                renderedIsDark = nextIsDark
+                            },
+                        )
+                    } else {
+                        appState.persistThemeMode(nextMode)
+                        renderedIsDark = nextIsDark
+                    }
+                }
+                onDispose { appState.onThemeChangeRequest = null }
+            }
+
+            // Automatic real-time sync when System Default is active and OS appearance flips.
+            androidx.compose.runtime.LaunchedEffect(targetIsDark) {
+                if (!hasInitializedTheme) {
+                    hasInitializedTheme = true
+                    renderedIsDark = targetIsDark
+                    return@LaunchedEffect
+                }
+                if (targetIsDark == renderedIsDark) return@LaunchedEffect
+
+                val isResumed = lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+                if (showStartup || !isResumed || reducedMotion || revealController.isRevealing) {
+                    renderedIsDark = targetIsDark
+                } else {
+                    revealController.reveal(
+                        window = window,
+                        origin = null,
+                        reducedMotion = reducedMotion,
+                        scope = scope,
+                        onCommitTheme = {
+                            renderedIsDark = targetIsDark
+                        },
+                    )
+                }
+            }
+
             SideEffect {
-                val useDarkSurface = showStartup || s.isDark
+                val useDarkSurface = showStartup || renderedIsDark
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = !useDarkSurface
                     isAppearanceLightNavigationBars = !useDarkSurface
@@ -62,7 +126,7 @@ class MainActivity : ComponentActivity() {
                 com.hassani.electricalpos.electrical_pos_mobile.core.LocalReducedMotion provides reducedMotion,
             ) {
             ElectricalPosGlasmioTheme(
-                isDark = s.isDark,
+                isDark = renderedIsDark,
                 liquidGlassEnabled = s.liquidGlassEnabled,
                 reduceTransparency = s.reduceTransparency,
                 glassDiffusion = s.glassDiffusion,
@@ -96,6 +160,10 @@ class MainActivity : ComponentActivity() {
                     if (showStartup) {
                         CinematicStartupOverlay(onFinished = { showStartup = false })
                     }
+
+                    com.hassani.electricalpos.electrical_pos_mobile.ui.components.ThemeCircularRevealOverlay(
+                        controller = revealController,
+                    )
                 }
             }
             }

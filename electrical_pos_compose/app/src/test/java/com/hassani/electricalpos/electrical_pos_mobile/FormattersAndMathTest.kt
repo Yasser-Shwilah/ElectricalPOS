@@ -14,7 +14,12 @@ class FormattersAndMathTest {
         assertEquals(PosFormatters.ltr("$125.50"), PosFormatters.currency(usd, "USD", rate))
         assertEquals("${PosFormatters.ltr("1,443,250")} ل.س", PosFormatters.currency(usd, "SYP", rate))
         assertEquals("${PosFormatters.ltr("1$ = 11,500")} ل.س", PosFormatters.exchangeRateLabel(rate))
-        assertEquals("${PosFormatters.ltr("2 ×")} ${PosFormatters.usd(640.0)}", PosFormatters.qtyTimesPrice(2, PosFormatters.usd(640.0)))
+        assertEquals(PosFormatters.ltr("2 × $640.00"), PosFormatters.qtyTimesPrice(2, PosFormatters.usd(640.0)))
+        assertEquals("${PosFormatters.ltr("1 × 7,360,000")} ل.س", PosFormatters.qtyTimesPrice(1, PosFormatters.syp(7_360_000.0)))
+        assertEquals("${PosFormatters.ltr("-100")} ل.س", PosFormatters.negativeSyp(100.0))
+        assertEquals(PosFormatters.ltr("-$12.50"), PosFormatters.negativeUsd(12.5))
+        assertEquals("${PosFormatters.ltr("-100")} ل.س", PosFormatters.negativeCurrency(100.0, isSyp = true))
+        assertEquals(PosFormatters.ltr("-$100.00"), PosFormatters.negativeCurrency(100.0, isSyp = false))
     }
 
     @Test

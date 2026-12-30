@@ -2,8 +2,33 @@ package com.hassani.electricalpos.electrical_pos_mobile.data
 
 import android.content.Context
 
+enum class AppThemeMode(val label: String) {
+    SYSTEM("النظام"),
+    LIGHT("فاتح"),
+    DARK("داكن");
+
+    fun resolveIsDark(systemIsDark: Boolean): Boolean = when (this) {
+        SYSTEM -> systemIsDark
+        LIGHT -> false
+        DARK -> true
+    }
+
+    companion object {
+        fun fromStored(hasModeKey: Boolean, rawMode: String?, legacyIsDark: Boolean, hasLegacyKey: Boolean): AppThemeMode {
+            if (hasModeKey && !rawMode.isNullOrBlank()) {
+                return runCatching { valueOf(rawMode) }.getOrDefault(SYSTEM)
+            }
+            if (hasLegacyKey) {
+                return if (legacyIsDark) DARK else LIGHT
+            }
+            return SYSTEM
+        }
+    }
+}
+
 data class AppSettings(
     val isDark: Boolean = true,
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val liquidGlassEnabled: Boolean = true,
     val reduceTransparency: Boolean = false,
     val glassDiffusion: Float = 0.50f,
@@ -32,8 +57,19 @@ class PreferencesStore(context: Context) {
             ?: "http://100.64.0.1:5000"
         val resolved = if (mode == ConnectionMode.TAILSCALE) tailscale else lan
 
+        val hasThemeModeKey = prefs.contains("theme_mode")
+        val hasLegacyDarkKey = prefs.contains("is_dark")
+        val legacyIsDark = prefs.getBoolean("is_dark", true)
+        val themeMode = AppThemeMode.fromStored(
+            hasModeKey = hasThemeModeKey,
+            rawMode = prefs.getString("theme_mode", null),
+            legacyIsDark = legacyIsDark,
+            hasLegacyKey = hasLegacyDarkKey,
+        )
+
         return AppSettings(
-            isDark = prefs.getBoolean("is_dark", true),
+            isDark = legacyIsDark,
+            themeMode = themeMode,
             liquidGlassEnabled = prefs.getBoolean("liquid_glass_enabled", true),
             reduceTransparency = prefs.getBoolean("reduce_transparency", false),
             glassDiffusion = prefs.getFloat("glass_diffusion", 0.50f).coerceIn(0f, 1f),
@@ -51,6 +87,7 @@ class PreferencesStore(context: Context) {
         val active = if (settings.connectionMode == ConnectionMode.TAILSCALE) cleanTail else cleanLan
         prefs.edit()
             .putBoolean("is_dark", settings.isDark)
+            .putString("theme_mode", settings.themeMode.name)
             .putBoolean("liquid_glass_enabled", settings.liquidGlassEnabled)
             .putBoolean("reduce_transparency", settings.reduceTransparency)
             .putFloat("glass_diffusion", settings.glassDiffusion.coerceIn(0f, 1f))

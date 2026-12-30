@@ -22,6 +22,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -136,11 +138,13 @@ fun MoreScreen(
                 GlasmioMenuItem("تسجيل الخروج", { state.haptics.warning(); showLogoutDialog = true; close() }, systemName = "rectangle.portrait.and.arrow.right", destructive = true, backdrop = backdrop)
             }
             Spacer(Modifier.width(8.dp))
-            GlasmioIconButton(onClick = {
-                val nextDark = !state.settings.isDark
-                state.haptics.toggle(nextDark)
-                state.updateSettings { it.copy(isDark = nextDark) }
-            }) {
+            var themeBtnCenter by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
+            GlasmioIconButton(
+                onClick = { state.toggleTheme(themeBtnCenter) },
+                modifier = Modifier.onGloballyPositioned { coords ->
+                    themeBtnCenter = coords.boundsInWindow().center
+                },
+            ) {
                 SfIcon(
                     systemName = if (semantic.isDark) "sun.max.fill" else "moon.fill",
                     contentDescription = "تبديل المظهر",
@@ -361,18 +365,12 @@ fun MoreScreen(
             Column {
                 GlasmioPreferenceGroupTitle("مظهر Glasmio والزجاج السائل")
                 GlasmioGroupedList {
-                    GlasmioSwitchPreference(
-                        title = { Text("المظهر الداكن (Obsidian Glass)") },
-                        description = "خلفية معمارية داكنة هادئة مع أسطح زجاجية فاخرة",
-                        icon = { GlassIconBadge("moon.stars.fill", semantic.accent, semantic.accentSoft, sizeDp = 32) },
-                        checked = state.settings.isDark,
-                        onCheckedChange = { enabled ->
-                            state.haptics.toggle(enabled)
-                            state.updateSettings { it.copy(isDark = enabled) }
+                    com.hassani.electricalpos.electrical_pos_mobile.ui.components.ThemeModeSelectorRow(
+                        selectedMode = state.settings.themeMode,
+                        effectiveIsDark = state.effectiveIsDark,
+                        onSelectMode = { mode, origin ->
+                            state.requestThemeMode(mode, origin)
                         },
-                        rowClickable = true,
-                        switchContentDescription = "المظهر الداكن",
-                        showTopSeparator = false,
                     )
                     GlasmioSwitchPreference(
                         title = { Text("الاهتزاز التفاعلي الذكي (Haptics)") },
@@ -722,13 +720,13 @@ fun InvoicesSheet(
                                         else -> PosFormatters.usd(it.unitPrice)
                                     }
                                     val discVal = when {
-                                        isSypInv && it.originalSypDiscountAmount != null -> it.originalSypDiscountAmount
-                                        isSypInv && invRate > 0 -> it.discountAmount * invRate
+                                        isSypInv && it.originalSypDiscountAmount != null -> com.hassani.electricalpos.electrical_pos_mobile.core.MoneyMath.roundSypWhole(it.originalSypDiscountAmount)
+                                        isSypInv && invRate > 0 -> com.hassani.electricalpos.electrical_pos_mobile.core.MoneyMath.roundSypWhole(com.hassani.electricalpos.electrical_pos_mobile.core.MoneyMath.usdToSyp(it.discountAmount, invRate))
                                         else -> it.discountAmount
                                     }
                                     val grossVal = when {
-                                        isSypInv && it.originalSypTotalPrice != null -> it.originalSypTotalPrice
-                                        isSypInv && invRate > 0 -> it.totalPrice * invRate
+                                        isSypInv && it.originalSypTotalPrice != null -> com.hassani.electricalpos.electrical_pos_mobile.core.MoneyMath.roundSypWhole(it.originalSypTotalPrice)
+                                        isSypInv && invRate > 0 -> com.hassani.electricalpos.electrical_pos_mobile.core.MoneyMath.roundSypWhole(com.hassani.electricalpos.electrical_pos_mobile.core.MoneyMath.usdToSyp(it.totalPrice, invRate))
                                         else -> it.totalPrice
                                     }
                                     val netVal = (grossVal - discVal).coerceAtLeast(0.0)

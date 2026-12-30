@@ -64,4 +64,47 @@ class MoneyMathTest {
     fun sumUsdIgnoresNaNAndInfinity() {
         assertEquals(15.50, MoneyMath.sumUsd(listOf(10.0, Double.NaN, 5.50, Double.POSITIVE_INFINITY)), 0.0)
     }
+
+    @Test
+    fun sypPerItemDiscountDoesNotRoundTripThroughTwoDecimalUsd() {
+        // Reproduces exact reported scenario:
+        // $640.00 × 11,500 = 7,360,000 SYP; discount 100 SYP => must equal 7,359,900 SYP (NOT 7,359,885!)
+        val lineTotalUsd = 640.0
+        val rate = 11_500.0
+        assertEquals(7_360_000.0, MoneyMath.lineGrossDisplay(lineTotalUsd, "SYP", rate), 0.0)
+        assertEquals(100.0, MoneyMath.lineDiscountDisplay(100.0, "SYP", rate, lineTotalUsd), 0.0)
+        assertEquals(7_359_900.0, MoneyMath.lineNetDisplay(lineTotalUsd, 100.0, "SYP", rate), 0.0)
+
+        // Clamping checks
+        assertEquals(7_360_000.0, MoneyMath.lineDiscountDisplay(9_999_999.0, "SYP", rate, lineTotalUsd), 0.0)
+        assertEquals(0.0, MoneyMath.lineNetDisplay(lineTotalUsd, 9_999_999.0, "SYP", rate), 0.0)
+        assertEquals(7_360_000.0, MoneyMath.lineNetDisplay(lineTotalUsd, -50.0, "SYP", rate), 0.0)
+
+        // USD display stays exact to 2 decimals
+        assertEquals(614.50, MoneyMath.lineNetDisplay(640.0, 25.50, "USD", rate), 0.0)
+    }
+
+    @Test
+    fun parseLocalizedDoubleHandlesArabicDigitsAndSeparators() {
+        assertEquals(100.0, MoneyMath.parseLocalizedDouble("100")!!, 0.0)
+        assertEquals(100.0, MoneyMath.parseLocalizedDouble("١٠٠")!!, 0.0)
+        assertEquals(12.5, MoneyMath.parseLocalizedDouble("12,5")!!, 0.0)
+        assertEquals(12.5, MoneyMath.parseLocalizedDouble("١٢٫٥")!!, 0.0)
+        assertEquals(1000.0, MoneyMath.parseLocalizedDouble("1,000")!!, 0.0)
+        assertEquals(7359900.0, MoneyMath.parseLocalizedDouble("7,359,900")!!, 0.0)
+        assertEquals(1250.5, MoneyMath.parseLocalizedDouble("1,250.50")!!, 0.0)
+        assertEquals(null, MoneyMath.parseLocalizedDouble(""))
+        assertEquals(null, MoneyMath.parseLocalizedDouble("   "))
+        assertEquals(null, MoneyMath.parseLocalizedDouble("abc"))
+    }
+
+    @Test
+    fun formatEditableAmountOmitsTrailingZeroNoise() {
+        assertEquals("", MoneyMath.formatEditableAmount(0.0, true))
+        assertEquals("100", MoneyMath.formatEditableAmount(100.0, true))
+        assertEquals("100", MoneyMath.formatEditableAmount(100.0, false))
+        assertEquals("12.5", MoneyMath.formatEditableAmount(12.50, false))
+        assertEquals("12.75", MoneyMath.formatEditableAmount(12.75, false))
+    }
 }
+

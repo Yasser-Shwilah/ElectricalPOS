@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hassani.electricalpos.electrical_pos_mobile.core.MoneyMath
 import com.hassani.electricalpos.electrical_pos_mobile.core.PosFormatters
 import com.hassani.electricalpos.electrical_pos_mobile.data.PosAppState
 import com.hassani.electricalpos.electrical_pos_mobile.data.SaleRecord
@@ -444,15 +445,33 @@ private fun CheckoutSheet(
     var customerPhone by remember(visible) { mutableStateOf("") }
 
     val isSyp = state.invoiceCurrency.equals("SYP", true)
-    val subtotalInCurrency = if (isSyp) state.cartSubtotalUsd * state.exchangeRate else state.cartSubtotalUsd
+    val subtotalInCurrency = if (isSyp) {
+        MoneyMath.roundSypWhole(MoneyMath.usdToSyp(state.cartSubtotalUsd, state.exchangeRate))
+    } else {
+        MoneyMath.roundUsd(state.cartSubtotalUsd)
+    }
     val hasPerItemDiscounts = state.cartHasPerItemDiscounts
     val effectiveDiscountDisplay = if (hasPerItemDiscounts) {
-        state.cart.sumOf { it.discountInCurrency.coerceAtLeast(0.0) }
+        val rawSum = state.cart.sumOf {
+            MoneyMath.lineDiscountDisplay(
+                discountInCurrency = it.discountInCurrency,
+                currency = state.invoiceCurrency,
+                exchangeRate = state.exchangeRate,
+                lineTotalUsd = it.lineTotalUsd,
+            )
+        }
+        if (isSyp) MoneyMath.roundSypWhole(rawSum) else MoneyMath.roundUsd(rawSum)
     } else {
-        discountText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+        val parsed = MoneyMath.parseLocalizedDouble(discountText)?.coerceAtLeast(0.0) ?: 0.0
+        val clamped = parsed.coerceAtMost(subtotalInCurrency)
+        if (isSyp) MoneyMath.roundSypWhole(clamped) else MoneyMath.roundUsd(clamped)
     }
-    val finalInCurrency = max(0.0, subtotalInCurrency - effectiveDiscountDisplay)
-    val finalUsd = if (isSyp && state.exchangeRate > 0) finalInCurrency / state.exchangeRate else finalInCurrency
+    val finalInCurrency = if (isSyp) {
+        max(0.0, MoneyMath.roundSypWhole(subtotalInCurrency - effectiveDiscountDisplay))
+    } else {
+        MoneyMath.lineNetUsd(subtotalInCurrency, effectiveDiscountDisplay)
+    }
+    val finalUsd = if (isSyp) MoneyMath.sypToUsd(finalInCurrency, state.exchangeRate) else finalInCurrency
 
     GlasmioBottomSheet(
         visible = visible,
@@ -473,7 +492,7 @@ private fun CheckoutSheet(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = safePadding.calculateTopPadding() + 10.dp,
+                top = safePadding.calculateTopPadding() + 18.dp,
                 bottom = safePadding.calculateBottomPadding() + 24.dp,
             ),
         ) {
@@ -482,7 +501,7 @@ private fun CheckoutSheet(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                            .padding(horizontal = 14.dp, vertical = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Text(
@@ -493,16 +512,20 @@ private fun CheckoutSheet(
                             ),
                         )
                         state.cart.forEachIndexed { idx, line ->
-                            val unitText = if (isSyp) PosFormatters.syp(line.unitPriceUsd * state.exchangeRate) else PosFormatters.usd(line.unitPriceUsd)
-                            val netUsd = line.lineNetUsd(state.invoiceCurrency, state.exchangeRate)
-                            val netText = if (isSyp) PosFormatters.syp(netUsd * state.exchangeRate) else PosFormatters.usd(netUsd)
+                            val unitText = if (isSyp) {
+                                PosFormatters.syp(MoneyMath.usdToSyp(line.unitPriceUsd, state.exchangeRate))
+                            } else {
+                                PosFormatters.usd(line.unitPriceUsd)
+                            }
+                            val lineNetDisplay = MoneyMath.lineNetDisplay(
+                                lineTotalUsd = line.lineTotalUsd,
+                                discountInCurrency = line.discountInCurrency,
+                                currency = state.invoiceCurrency,
+                                exchangeRate = state.exchangeRate,
+                            )
+                            val netText = if (isSyp) PosFormatters.syp(lineNetDisplay) else PosFormatters.usd(lineNetDisplay)
                             var itemDiscText by remember(visible, line.product.id, state.invoiceCurrency) {
-                                mutableStateOf(
-                                    if (line.discountInCurrency > 0.0) {
-                                        if (isSyp) line.discountInCurrency.toLong().toString()
-                                        else line.discountInCurrency.toString()
-                                    } else "",
-                                )
+                                mutableStateOf(MoneyMath.formatEditableAmount(line.discountInCurrency, isSyp))
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 if (idx > 0) {
@@ -550,7 +573,7 @@ private fun CheckoutSheet(
                                     value = itemDiscText,
                                     onValueChange = { raw ->
                                         itemDiscText = raw
-                                        val parsed = raw.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+                                        val parsed = MoneyMath.parseLocalizedDouble(raw)?.coerceAtLeast(0.0) ?: 0.0
                                         state.updateCartItemDiscount(line.product.id, parsed)
                                     },
                                     placeholder = if (isSyp) "خصم الصنف (ل.س) — اختياري" else "خصم الصنف (USD) — اختياري",
@@ -563,6 +586,7 @@ private fun CheckoutSheet(
                                     onFocusTick = { state.haptics.focus() },
                                     onClearClick = {
                                         state.haptics.tap()
+                                        itemDiscText = ""
                                         state.updateCartItemDiscount(line.product.id, 0.0)
                                     },
                                 )
@@ -643,7 +667,7 @@ private fun CheckoutSheet(
                         if (effectiveDiscountDisplay > 0) {
                             SummaryMetricRow(
                                 label = if (hasPerItemDiscounts) "إجمالي خصومات الأصناف" else "الخصم",
-                                value = PosFormatters.ltr("- ") + if (isSyp) PosFormatters.syp(effectiveDiscountDisplay) else PosFormatters.usd(effectiveDiscountDisplay),
+                                value = PosFormatters.negativeCurrency(effectiveDiscountDisplay, isSyp),
                                 valueColor = semantic.warning,
                             )
                         }
@@ -655,7 +679,7 @@ private fun CheckoutSheet(
                         )
                         SummaryMetricRow(
                             label = "المعادل",
-                            value = if (isSyp) PosFormatters.usd(finalUsd) else PosFormatters.syp(finalUsd * state.exchangeRate),
+                            value = if (isSyp) PosFormatters.usd(finalUsd) else PosFormatters.syp(MoneyMath.usdToSyp(finalUsd, state.exchangeRate)),
                             valueColor = colors.secondaryContent,
                         )
                     }

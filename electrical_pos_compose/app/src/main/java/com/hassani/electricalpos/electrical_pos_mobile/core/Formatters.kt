@@ -22,14 +22,29 @@ object PosFormatters {
 
     fun usd(amount: Double): String = ltr("$${usdFmt.get()!!.format(MoneyMath.roundUsd(amount))}")
 
+    fun negativeUsd(amount: Double): String = ltr("-$${usdFmt.get()!!.format(MoneyMath.roundUsd(kotlin.math.abs(amount)))}")
+
     fun usdCompact(amount: Double): String = ltr("$${usdCompactFmt.get()!!.format(MoneyMath.finiteOr(amount))}")
 
     fun syp(amount: Double): String = "${ltr(sypFmt.get()!!.format(MoneyMath.roundSypWhole(amount)))} ل.س"
 
+    fun negativeSyp(amount: Double): String = "${ltr("-${sypFmt.get()!!.format(MoneyMath.roundSypWhole(kotlin.math.abs(amount)))}")} ل.س"
+
+    fun negativeCurrency(amount: Double, isSyp: Boolean): String =
+        if (isSyp) negativeSyp(amount) else negativeUsd(amount)
+
     fun exchangeRateLabel(rate: Double): String =
         "${ltr("1$ = ${sypFmt.get()!!.format(MoneyMath.finiteOr(rate).toLong())}")} ل.س"
 
-    fun qtyTimesPrice(qty: Int, priceText: String): String = "${ltr("$qty ×")} $priceText"
+    fun qtyTimesPrice(qty: Int, priceText: String): String {
+        val unwrapped = priceText.replace("\u2066", "").replace("\u2069", "").trim()
+        return if (unwrapped.endsWith(" ل.س")) {
+            val num = unwrapped.removeSuffix(" ل.س").trim()
+            "${ltr("$qty × $num")} ل.س"
+        } else {
+            ltr("$qty × $unwrapped")
+        }
+    }
 
     fun currency(amountUsd: Double, currency: String, exchangeRate: Double): String =
         if (currency.equals("SYP", ignoreCase = true) && MoneyMath.isPositiveFinite(exchangeRate)) {

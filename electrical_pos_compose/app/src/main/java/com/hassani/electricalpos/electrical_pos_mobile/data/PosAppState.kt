@@ -177,6 +177,33 @@ class PosAppState(
         api.updateBaseUrl(activeUrl)
     }
 
+    var systemIsDark by mutableStateOf(false)
+
+    val effectiveIsDark: Boolean
+        get() = settings.themeMode.resolveIsDark(systemIsDark)
+
+    var onThemeChangeRequest: ((nextMode: AppThemeMode, origin: androidx.compose.ui.geometry.Offset?) -> Unit)? = null
+
+    fun persistThemeMode(mode: AppThemeMode) {
+        val resolvedDark = mode.resolveIsDark(systemIsDark)
+        updateSettings { it.copy(themeMode = mode, isDark = resolvedDark) }
+    }
+
+    fun requestThemeMode(mode: AppThemeMode, origin: androidx.compose.ui.geometry.Offset? = null) {
+        haptics.toggle(mode.resolveIsDark(systemIsDark))
+        val handler = onThemeChangeRequest
+        if (handler != null) {
+            handler(mode, origin)
+        } else {
+            persistThemeMode(mode)
+        }
+    }
+
+    fun toggleTheme(origin: androidx.compose.ui.geometry.Offset? = null) {
+        val nextMode = if (effectiveIsDark) AppThemeMode.LIGHT else AppThemeMode.DARK
+        requestThemeMode(nextMode, origin)
+    }
+
     fun switchConnectionMode(mode: ConnectionMode) {
         updateSettings { it.copy(connectionMode = mode) }
         haptics.selection()
@@ -446,9 +473,12 @@ class PosAppState(
         val idx = cart.indexOfFirst { it.product.id == productId }
         if (idx < 0) return
         val line = cart[idx]
-        val isSyp = invoiceCurrency.equals("SYP", ignoreCase = true)
-        val lineTotalInCurrency = if (isSyp && exchangeRate > 0) line.lineTotalUsd * exchangeRate else line.lineTotalUsd
-        val clamped = discountInCurrency.coerceIn(0.0, lineTotalInCurrency)
+        val clamped = MoneyMath.lineDiscountDisplay(
+            discountInCurrency = discountInCurrency,
+            currency = invoiceCurrency,
+            exchangeRate = exchangeRate,
+            lineTotalUsd = line.lineTotalUsd,
+        )
         cart[idx] = line.copy(discountInCurrency = clamped)
     }
 
@@ -548,6 +578,8 @@ class PosAppState(
                 }
                 productsRevision++
 
+                val sypSubtotal = MoneyMath.roundSypWhole(MoneyMath.usdToSyp(subtotalUsd, exchangeRate))
+                val exactOriginalSypTotal = if (isSyp) max(0.0, sypSubtotal - MoneyMath.roundSypWhole(effectiveDiscountDisplay)) else null
                 val record = SaleRecord(
                     id = (invoices.maxOfOrNull { it.id } ?: 0) + 1,
                     invoiceNumber = invNumber,
@@ -557,7 +589,7 @@ class PosAppState(
                     profit = profitUsd,
                     currency = invoiceCurrency,
                     exchangeRateAtSale = exchangeRate,
-                    originalSypTotal = if (isSyp) max(0.0, MoneyMath.usdToSyp(subtotalUsd, exchangeRate) - effectiveDiscountDisplay) else null,
+                    originalSypTotal = exactOriginalSypTotal,
                     customerName = customerName?.trim()?.takeIf { it.isNotEmpty() } ?: "زبون نقدي",
                     customerPhone = customerPhone?.trim()?.takeIf { it.isNotEmpty() },
                     itemsCount = cart.size,
@@ -572,7 +604,7 @@ class PosAppState(
                         type = "Income",
                         amountUsd = finalUsd,
                         currency = invoiceCurrency,
-                        originalAmount = if (isSyp) MoneyMath.usdToSyp(finalUsd, exchangeRate) else finalUsd,
+                        originalAmount = exactOriginalSypTotal ?: finalUsd,
                         description = "مبيعات فاتورة $invNumber",
                         referenceNumber = invNumber,
                     ),

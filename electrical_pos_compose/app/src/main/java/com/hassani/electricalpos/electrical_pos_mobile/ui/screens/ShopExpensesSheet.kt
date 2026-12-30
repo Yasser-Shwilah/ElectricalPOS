@@ -233,13 +233,13 @@ fun ShopExpensesSheet(
                         GlasmioCardTitle("سجل المصاريف (${filtered.size})")
                         GlasmioGroupedList {
                             filtered.forEachIndexed { idx, exp ->
-                                val expAmtDisplay = if (isSypDisplay) {
+                                val expAmtDetail = if (isSypDisplay) {
                                     val sypVal = if (exp.currency.equals("SYP", true) && exp.originalAmount > 0) {
                                         exp.originalAmount
                                     } else exp.amountUsd * rate
-                                    PosFormatters.syp(sypVal)
+                                    PosFormatters.negativeSyp(sypVal)
                                 } else {
-                                    PosFormatters.usd(exp.amountUsd)
+                                    PosFormatters.negativeUsd(exp.amountUsd)
                                 }
                                 val meta = listOfNotNull(
                                     exp.category,
@@ -251,7 +251,7 @@ fun ShopExpensesSheet(
                                 GlasmioListRow(
                                     title = exp.description,
                                     subtitle = meta,
-                                    detail = PosFormatters.ltr("- ") + expAmtDisplay,
+                                    detail = expAmtDetail,
                                     leading = {
                                         GlassIconBadge(
                                             systemName = expenseCategorySymbol(exp.category),

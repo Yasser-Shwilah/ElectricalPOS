@@ -83,10 +83,39 @@ fun MainShell(state: PosAppState) {
 
     val navScrollState = rememberGlasmioNavigationScrollState(activeScroll)
     val context = LocalContext.current
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     var triggerCatalogSearch by remember { mutableStateOf(false) }
     var showExchangeSheet by remember { mutableStateOf(false) }
     var showInvoicesSheet by remember { mutableStateOf(false) }
     var completedSale by remember { mutableStateOf<SaleRecord?>(null) }
+
+    // Always clear stale focus & hide IME when leaving a tab or backgrounding/resuming the app
+    // so retained hidden tab TextFields (e.g. Catalog search) never leak a keyboard onto Dashboard.
+    LaunchedEffect(state.activeTab) {
+        if (!(state.activeTab == AppTab.Catalog && triggerCatalogSearch)) {
+            focusManager.clearFocus(force = true)
+            keyboard?.hide()
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner, focusManager, keyboard) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_PAUSE,
+                androidx.lifecycle.Lifecycle.Event.ON_STOP,
+                androidx.lifecycle.Lifecycle.Event.ON_RESUME,
+                -> {
+                    triggerCatalogSearch = false
+                    focusManager.clearFocus(force = true)
+                    keyboard?.hide()
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     // Streamlined 120fps Glasmio backdrop architecture:
     // - wallpaperBackdrop records ONLY the static sculpted satin ribbons -> ZERO per-frame
@@ -219,6 +248,7 @@ fun MainShell(state: PosAppState) {
                         bottomPadding = pageBottomPadding,
                         initialSearchActive = triggerCatalogSearch,
                         onSearchConsumed = { triggerCatalogSearch = false },
+                        isActive = state.activeTab == AppTab.Catalog,
                     )
                 }
                 RetainedTabSlot(
@@ -283,6 +313,11 @@ fun MainShell(state: PosAppState) {
                                     triggerCatalogSearch = true
                                     AppTab.Catalog
                                 }
+                            }
+                            if (slot != NavSlot.Search) {
+                                triggerCatalogSearch = false
+                                focusManager.clearFocus(force = true)
+                                keyboard?.hide()
                             }
                             if (nextTab != state.activeTab) {
                                 state.haptics.tabSwitch()

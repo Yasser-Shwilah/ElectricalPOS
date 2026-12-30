@@ -111,4 +111,102 @@ object MoneyMath {
             .setScale(2, RoundingMode.HALF_UP)
             .toDouble()
     }
+
+    /**
+     * Exact gross line total in the active invoice currency (USD or whole SYP).
+     * Avoids floating-point drift and round-tripping through rounded 2-decimal USD.
+     */
+    fun lineGrossDisplay(lineTotalUsd: Double, currency: String, exchangeRate: Double): Double =
+        if (currency.equals("SYP", ignoreCase = true)) {
+            roundSypWhole(usdToSyp(lineTotalUsd, exchangeRate))
+        } else {
+            roundUsd(lineTotalUsd)
+        }
+
+    /**
+     * Clamps a line discount directly in the invoice currency (whole SYP for SYP, 2-decimal USD for USD)
+     * so entering e.g. 100 SYP on a 7,360,000 SYP line subtracts exactly 100 SYP rather than 115 SYP.
+     */
+    fun lineDiscountDisplay(
+        discountInCurrency: Double,
+        currency: String,
+        exchangeRate: Double,
+        lineTotalUsd: Double,
+    ): Double {
+        val gross = lineGrossDisplay(lineTotalUsd, currency, exchangeRate)
+        val raw = decimalOf(discountInCurrency).max(BigDecimal.ZERO)
+        val clamped = raw.min(decimalOf(gross))
+        return if (currency.equals("SYP", ignoreCase = true)) {
+            clamped.setScale(0, RoundingMode.HALF_UP).toDouble()
+        } else {
+            clamped.setScale(USD_SCALE, RoundingMode.HALF_UP).toDouble()
+        }
+    }
+
+    /** Exact line net total calculated directly in the active invoice currency (`max(0, gross - discount)`). */
+    fun lineNetDisplay(
+        lineTotalUsd: Double,
+        discountInCurrency: Double,
+        currency: String,
+        exchangeRate: Double,
+    ): Double {
+        val gross = decimalOf(lineGrossDisplay(lineTotalUsd, currency, exchangeRate))
+        val disc = decimalOf(lineDiscountDisplay(discountInCurrency, currency, exchangeRate, lineTotalUsd))
+        val net = gross.subtract(disc, MATH_CTX).max(BigDecimal.ZERO)
+        return if (currency.equals("SYP", ignoreCase = true)) {
+            net.setScale(0, RoundingMode.HALF_UP).toDouble()
+        } else {
+            net.setScale(USD_SCALE, RoundingMode.HALF_UP).toDouble()
+        }
+    }
+
+    /**
+     * Parses numeric user input cleanly across Arabic-Indic digits (`٠-٩`), Persian digits (`۰-۹`),
+     * Arabic decimal separators (`٫`), and grouping commas/spaces.
+     */
+    fun parseLocalizedDouble(raw: String?): Double? {
+        if (raw.isNullOrBlank()) return null
+        val normalized = buildString(raw.length) {
+            for (ch in raw.trim()) {
+                when (ch) {
+                    in '٠'..'٩' -> append('0' + (ch - '٠'))
+                    in '۰'..'۹' -> append('0' + (ch - '۰'))
+                    '٫' -> append('.')
+                    '٬', ' ', '\u00A0', '\u2066', '\u2069' -> Unit
+                    else -> append(ch)
+                }
+            }
+        }
+        if (normalized.isEmpty()) return null
+        // Handle ',' unambiguously: if there's a '.' already, commas are thousands separators;
+        // if multiple commas exist, they are thousands separators;
+        // if a single comma is followed by 1..2 digits, treat as decimal separator, otherwise thousands separator.
+        val cleaned = if (normalized.contains('.')) {
+            normalized.replace(",", "")
+        } else {
+            val commaCount = normalized.count { it == ',' }
+            when {
+                commaCount == 0 -> normalized
+                commaCount > 1 -> normalized.replace(",", "")
+                else -> {
+                    val afterComma = normalized.substringAfter(',')
+                    if (afterComma.length in 1..2) normalized.replace(',', '.')
+                    else normalized.replace(",", "")
+                }
+            }
+        }
+        return cleaned.toDoubleOrNull()?.takeIf { it.isFinite() }
+    }
+
+    /** Formats a positive editable monetary input cleanly without trailing `.0` noise. */
+    fun formatEditableAmount(value: Double, isSyp: Boolean): String {
+        val safe = finiteOr(value).coerceAtLeast(0.0)
+        if (safe <= 0.0) return ""
+        return if (isSyp) {
+            decimalOf(safe).setScale(0, RoundingMode.HALF_UP).toPlainString()
+        } else {
+            decimalOf(safe).setScale(USD_SCALE, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+        }
+    }
 }
+

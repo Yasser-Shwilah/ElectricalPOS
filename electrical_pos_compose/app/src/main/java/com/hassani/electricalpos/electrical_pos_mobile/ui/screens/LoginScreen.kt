@@ -38,6 +38,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
@@ -161,11 +163,11 @@ fun LoginScreen(state: PosAppState) {
                 )
             }
 
+            var themeBtnCenter by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
             GlasmioIconButton(
-                onClick = {
-                    val nextDark = !state.settings.isDark
-                    state.haptics.toggle(nextDark)
-                    state.updateSettings { it.copy(isDark = nextDark) }
+                onClick = { state.toggleTheme(themeBtnCenter) },
+                modifier = Modifier.onGloballyPositioned { coords ->
+                    themeBtnCenter = coords.boundsInWindow().center
                 },
             ) {
                 SfIcon(

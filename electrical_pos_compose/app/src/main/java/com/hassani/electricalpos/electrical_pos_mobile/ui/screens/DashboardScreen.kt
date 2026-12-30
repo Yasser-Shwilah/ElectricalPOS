@@ -21,6 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -86,6 +88,8 @@ fun DashboardScreen(
             actionsStyle = GlasmioToolbarActionStyle.Separated,
             verticalArrangement = Arrangement.spacedBy(16.dp),
             actions = {
+                var menuBtnCenter by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
+                var themeBtnCenter by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
                 GlasmioMenu(
                     expanded = menuExpanded,
                     onExpandedChange = {
@@ -96,7 +100,12 @@ fun DashboardScreen(
                     separatorCount = 1,
                     reserveCheckmarkSpace = true,
                     anchor = { open ->
-                        GlasmioIconButton(onClick = open) {
+                        GlasmioIconButton(
+                            onClick = open,
+                            modifier = Modifier.onGloballyPositioned { coords ->
+                                menuBtnCenter = coords.boundsInWindow().center
+                            },
+                        ) {
                             SfIcon(
                                 systemName = "ellipsis",
                                 contentDescription = "خيارات لوحة التحكم",
@@ -109,12 +118,10 @@ fun DashboardScreen(
                     GlasmioMenuItem(
                         title = "الوضع الداكن",
                         onClick = {
-                            val nextDark = !state.settings.isDark
-                            state.haptics.toggle(nextDark)
-                            state.updateSettings { it.copy(isDark = nextDark) }
                             close()
+                            state.toggleTheme(menuBtnCenter)
                         },
-                        checked = state.settings.isDark,
+                        checked = state.effectiveIsDark,
                         systemName = "moon.stars",
                         backdrop = backdrop,
                     )
@@ -146,10 +153,9 @@ fun DashboardScreen(
                 }
                 Spacer(Modifier.width(8.dp))
                 GlasmioIconButton(
-                    onClick = {
-                        val nextDark = !state.settings.isDark
-                        state.haptics.toggle(nextDark)
-                        state.updateSettings { it.copy(isDark = nextDark) }
+                    onClick = { state.toggleTheme(themeBtnCenter) },
+                    modifier = Modifier.onGloballyPositioned { coords ->
+                        themeBtnCenter = coords.boundsInWindow().center
                     },
                 ) {
                     SfIcon(

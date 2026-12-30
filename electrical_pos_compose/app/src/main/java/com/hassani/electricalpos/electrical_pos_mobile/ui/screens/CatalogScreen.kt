@@ -72,11 +72,14 @@ fun CatalogScreen(
     bottomPadding: Dp,
     initialSearchActive: Boolean = false,
     onSearchConsumed: () -> Unit = {},
+    isActive: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val colors = GlasmioTheme.colors
     val semantic = LocalPosSemanticColors.current
     val searchFocusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
 
     var query by remember { mutableStateOf(TextFieldValue()) }
     var selectedCategoryId by remember { mutableIntStateOf(0) }
@@ -91,10 +94,18 @@ fun CatalogScreen(
     var movementsFilterProduct by remember { mutableStateOf<ProductModel?>(null) }
     var showFilterSheet by remember { mutableStateOf(false) }
 
-    androidx.compose.runtime.LaunchedEffect(initialSearchActive) {
-        if (initialSearchActive) {
-            runCatching { searchFocusRequester.requestFocus() }
+    androidx.compose.runtime.LaunchedEffect(initialSearchActive, isActive) {
+        if (initialSearchActive && isActive) {
+            kotlinx.coroutines.delay(90L)
+            runCatching {
+                searchFocusRequester.requestFocus()
+                keyboard?.show()
+            }
             onSearchConsumed()
+        } else if (!isActive) {
+            if (initialSearchActive) onSearchConsumed()
+            focusManager.clearFocus(force = true)
+            keyboard?.hide()
         }
     }
 
@@ -200,6 +211,10 @@ fun CatalogScreen(
                 focusRequester = searchFocusRequester,
                 onFocusTick = { state.haptics.focus() },
                 onClearClick = { state.haptics.tap() },
+                onSearchAction = {
+                    focusManager.clearFocus(force = true)
+                    keyboard?.hide()
+                },
                 modifier = Modifier.padding(bottom = 12.dp),
             )
         }

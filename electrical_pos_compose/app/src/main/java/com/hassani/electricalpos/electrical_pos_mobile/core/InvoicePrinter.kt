@@ -192,6 +192,7 @@ object InvoicePrinter {
 
     fun shareSaleText(context: Context, sale: SaleRecord, activeRate: Double) {
         val rate = sale.exchangeRateAtSale ?: activeRate
+        val isSyp = sale.currency.equals("SYP", ignoreCase = true)
         val text = buildString {
             appendLine("الحاج حساني للتجارة")
             appendLine("فاتورة: ${sale.invoiceNumber}")
@@ -200,8 +201,16 @@ object InvoicePrinter {
             if (sale.items.isNotEmpty()) {
                 appendLine("────────────")
                 sale.items.forEach {
-                    val discSuffix = if (it.discountAmount > 0.0) " (خصم ${PosFormatters.usd(it.discountAmount)})" else ""
-                    appendLine("• ${it.productName} (×${it.quantity}) — ${PosFormatters.usd(it.netTotalUsd)}$discSuffix")
+                    if (isSyp && it.originalSypTotalPrice != null) {
+                        val sypGross = MoneyMath.roundSypWhole(it.originalSypTotalPrice)
+                        val sypDisc = MoneyMath.roundSypWhole(it.originalSypDiscountAmount ?: 0.0)
+                        val sypNet = (sypGross - sypDisc).coerceAtLeast(0.0)
+                        val discSuffix = if (sypDisc > 0.0) " (خصم ${PosFormatters.syp(sypDisc)})" else ""
+                        appendLine("• ${it.productName} (×${it.quantity}) — ${PosFormatters.syp(sypNet)}$discSuffix")
+                    } else {
+                        val discSuffix = if (it.discountAmount > 0.0) " (خصم ${PosFormatters.usd(it.discountAmount)})" else ""
+                        appendLine("• ${it.productName} (×${it.quantity}) — ${PosFormatters.usd(it.netTotalUsd)}$discSuffix")
+                    }
                 }
             }
             appendLine("────────────")
