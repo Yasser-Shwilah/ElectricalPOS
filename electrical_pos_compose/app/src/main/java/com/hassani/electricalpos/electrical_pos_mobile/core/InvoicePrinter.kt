@@ -165,12 +165,26 @@ object InvoicePrinter {
     }
 
     private fun printHtml(context: Context, jobName: String, html: String) {
-        val webView = WebView(context)
+        val webView = WebView(context).apply {
+            settings.javaScriptEnabled = false
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.blockNetworkLoads = true
+        }
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String) {
-                val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
-                val adapter = view.createPrintDocumentAdapter(jobName)
-                printManager.print(jobName, adapter, PrintAttributes.Builder().build())
+                try {
+                    val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
+                    if (printManager != null) {
+                        val adapter = view.createPrintDocumentAdapter(jobName)
+                        printManager.print(jobName, adapter, PrintAttributes.Builder().build())
+                    }
+                } catch (e: Exception) {
+                    PosLogger.error("InvoicePrinter", "Failed to start print job: ${e.message}", e)
+                } finally {
+                    // Defer destroy so PrintManager finishes capturing the document before teardown.
+                    view.postDelayed({ runCatching { view.destroy() } }, 15_000L)
+                }
             }
         }
         webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
@@ -186,7 +200,8 @@ object InvoicePrinter {
             if (sale.items.isNotEmpty()) {
                 appendLine("────────────")
                 sale.items.forEach {
-                    appendLine("• ${it.productName} (×${it.quantity}) — ${PosFormatters.usd(it.totalPrice)}")
+                    val discSuffix = if (it.discountAmount > 0.0) " (خصم ${PosFormatters.usd(it.discountAmount)})" else ""
+                    appendLine("• ${it.productName} (×${it.quantity}) — ${PosFormatters.usd(it.netTotalUsd)}$discSuffix")
                 }
             }
             appendLine("────────────")
@@ -195,7 +210,7 @@ object InvoicePrinter {
             if (sale.originalSypTotal != null) {
                 appendLine("بالليرة السورية: ${PosFormatters.syp(sale.originalSypTotal)}")
             } else if (rate > 0) {
-                appendLine("المعادل بالليرة: ${PosFormatters.syp(sale.totalAmount * rate)}")
+                appendLine("المعادل بالليرة: ${PosFormatters.syp(MoneyMath.usdToSyp(sale.totalAmount, rate))}")
             }
         }
         val intent = Intent(Intent.ACTION_SEND).apply {

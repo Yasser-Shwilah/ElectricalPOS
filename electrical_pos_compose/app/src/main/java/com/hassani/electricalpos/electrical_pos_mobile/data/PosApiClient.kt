@@ -1,8 +1,13 @@
 package com.hassani.electricalpos.electrical_pos_mobile.data
 
+import com.hassani.electricalpos.electrical_pos_mobile.core.IdempotencyKeys
+import com.hassani.electricalpos.electrical_pos_mobile.core.MoneyMath
 import com.hassani.electricalpos.electrical_pos_mobile.core.PosFormatters
+import com.hassani.electricalpos.electrical_pos_mobile.core.PosLogger
+import com.hassani.electricalpos.electrical_pos_mobile.core.UrlValidator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.ConnectionPool
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -10,9 +15,17 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
-class PosApiException(message: String) : IOException(message)
+class PosApiException(
+    message: String,
+    val statusCode: Int? = null,
+    val requestId: String? = null,
+) : IOException(message) {
+    val isUnauthorized: Boolean get() = statusCode == 401
+    val isForbidden: Boolean get() = statusCode == 403
+}
 
 class PosApiClient(initialBaseUrl: String) {
     private val jsonMedia = "application/json; charset=utf-8".toMediaType()
@@ -20,6 +33,8 @@ class PosApiClient(initialBaseUrl: String) {
         .connectTimeout(7, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
         .writeTimeout(15, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
+        .connectionPool(ConnectionPool(8, 2, TimeUnit.MINUTES))
         .build()
 
     @Volatile
@@ -29,33 +44,82 @@ class PosApiClient(initialBaseUrl: String) {
     @Volatile
     var token: String? = null
 
+    /** Optional hook invoked when an authenticated request returns HTTP 401 (expired/revoked JWT). */
+    @Volatile
+    var onUnauthorized: (() -> Unit)? = null
+
     fun updateBaseUrl(url: String) {
         baseUrl = normalize(url)
     }
 
     private fun normalize(url: String): String = url.trim().trimEnd('/')
 
-    private fun requestBuilder(path: String): Request.Builder {
-        val builder = Request.Builder().url("$baseUrl$path")
+    private fun encodeParam(value: String): String = URLEncoder.encode(value, "UTF-8")
+
+    private fun JSONObject.optFiniteDouble(key: String, fallback: Double = 0.0): Double =
+        if (!has(key) || isNull(key)) fallback else MoneyMath.finiteOr(optDouble(key, fallback), fallback)
+
+    private fun JSONObject.optNullableFiniteDouble(key: String): Double? =
+        if (!has(key) || isNull(key)) null else optDouble(key).takeIf { it.isFinite() }
+
+    private fun requestBuilder(path: String, idempotencyKey: String? = null): Request.Builder {
+        val validated = UrlValidator.normalizeAndValidate(baseUrl)
+            .getOrElse { throw PosApiException(it.message ?: "عنوان السيرفر غير صالح") }
+        val requestId = IdempotencyKeys.newRequestId()
+        val builder = Request.Builder()
+            .url("$validated$path")
+            .addHeader("X-Request-ID", requestId)
+        if (!idempotencyKey.isNullOrBlank()) {
+            builder.addHeader("X-Idempotency-Key", idempotencyKey)
+        }
         token?.takeIf { it.isNotBlank() }?.let {
             builder.addHeader("Authorization", "Bearer $it")
         }
         return builder
     }
 
-    private fun executeJson(request: Request): String {
-        client.newCall(request).execute().use { response ->
-            val body = response.body?.string().orEmpty()
-            if (!response.isSuccessful) {
-                val msg = try {
-                    JSONObject(body).optString("message").ifBlank { "خطأ من السيرفر (${response.code})" }
-                } catch (_: Exception) {
-                    "خطأ من السيرفر (${response.code})"
+    private fun executeJson(request: Request, isAuthLogin: Boolean = false): String {
+        val canRetry = request.method.equals("GET", ignoreCase = true)
+        val maxAttempts = if (canRetry) 2 else 1
+        val reqId = request.header("X-Request-ID")
+        var lastError: IOException? = null
+
+        for (attempt in 1..maxAttempts) {
+            try {
+                client.newCall(request).execute().use { response ->
+                    val body = response.body?.string().orEmpty()
+                    if (!response.isSuccessful) {
+                        val msg = try {
+                            JSONObject(body).optString("message").ifBlank { "خطأ من السيرفر (${response.code})" }
+                        } catch (_: Exception) {
+                            "خطأ من السيرفر (${response.code})"
+                        }
+                        PosLogger.warn("API", "${request.method} ${request.url.encodedPath} -> ${response.code} reqId=$reqId")
+                        if (response.code == 401 && !isAuthLogin && !token.isNullOrBlank()) {
+                            onUnauthorized?.invoke()
+                        }
+                        // Retry only on transient 502/503/504 for idempotent GET requests.
+                        if (canRetry && attempt < maxAttempts && response.code in 502..504) {
+                            Thread.sleep(220L)
+                            return@use
+                        }
+                        throw PosApiException(msg, statusCode = response.code, requestId = reqId)
+                    }
+                    return body
                 }
-                throw PosApiException(msg)
+            } catch (e: PosApiException) {
+                throw e
+            } catch (e: IOException) {
+                lastError = e
+                PosLogger.warn("API", "${request.method} ${request.url.encodedPath} IO error attempt=$attempt reqId=$reqId: ${e.message}")
+                if (canRetry && attempt < maxAttempts) {
+                    runCatching { Thread.sleep(220L) }
+                } else {
+                    throw e
+                }
             }
-            return body
         }
+        throw lastError ?: PosApiException("تعذر الاتصال بالسيرفر", requestId = reqId)
     }
 
     suspend fun checkHealth(): Boolean = checkHealthDetailed().ok
@@ -91,7 +155,7 @@ class PosApiClient(initialBaseUrl: String) {
                 )
             }
         } catch (e: Exception) {
-            val hint = if (baseUrl.contains("100.") || baseUrl.contains(".ts.net")) {
+            val hint = if (UrlValidator.isTailscaleHost(baseUrl)) {
                 "تعذر الوصول — تأكد من تشغيل Tailscale على الجهازين وعمل الخادم"
             } else {
                 "تعذر الوصول إلى السيرفر — تحقق من العنوان والشبكة والمنفذ 5000"
@@ -107,8 +171,9 @@ class PosApiClient(initialBaseUrl: String) {
         val req = requestBuilder("/api/auth/login")
             .post(payload.toString().toRequestBody(jsonMedia))
             .build()
-        val obj = JSONObject(executeJson(req))
+        val obj = JSONObject(executeJson(req, isAuthLogin = true))
         val jwt = obj.optString("token")
+        if (jwt.isBlank()) throw PosApiException("استجابة تسجيل الدخول غير صالحة (رمز الجلسة مفقود)")
         token = jwt
         jwt to obj.getJSONObject("user").toUser()
     }
@@ -119,19 +184,19 @@ class PosApiClient(initialBaseUrl: String) {
         val sum = obj.getJSONObject("summary")
         DashboardData(
             selectedYear = obj.optInt("selectedYear"),
-            todaySales = sum.optDouble("todaySales"),
-            todayProfit = sum.optDouble("todayProfit"),
+            todaySales = sum.optFiniteDouble("todaySales"),
+            todayProfit = sum.optFiniteDouble("todayProfit"),
             todaySalesCount = sum.optInt("todaySalesCount"),
-            weekSales = sum.optDouble("weekSales"),
-            weekProfit = sum.optDouble("weekProfit"),
-            monthSales = sum.optDouble("monthSales"),
-            monthProfit = sum.optDouble("monthProfit"),
-            monthExpenses = sum.optDouble("monthExpenses"),
+            weekSales = sum.optFiniteDouble("weekSales"),
+            weekProfit = sum.optFiniteDouble("weekProfit"),
+            monthSales = sum.optFiniteDouble("monthSales"),
+            monthProfit = sum.optFiniteDouble("monthProfit"),
+            monthExpenses = sum.optFiniteDouble("monthExpenses"),
             totalProducts = sum.optInt("totalProducts"),
             totalCustomers = sum.optInt("totalCustomers"),
             lowStockCount = sum.optInt("lowStockCount"),
             outOfStockCount = sum.optInt("outOfStockCount"),
-            activeExchangeRate = sum.optDouble("activeExchangeRate"),
+            activeExchangeRate = sum.optFiniteDouble("activeExchangeRate"),
             last7Days = obj.optJSONArray("last7DaysSales").toChartPoints("dayName"),
             monthlySales = obj.optJSONArray("monthlySales").toChartPoints("monthName"),
             categorySales = obj.optJSONArray("categorySales").toNameValuePoints(),
@@ -239,7 +304,7 @@ class PosApiClient(initialBaseUrl: String) {
         val body = executeJson(requestBuilder("/api/exchange-rates/active").get().build())
         if (body.isBlank() || body == "null") return@withContext 0.0
         val obj = JSONObject(body)
-        if (obj.has("usdToSYP")) obj.optDouble("usdToSYP") else obj.optDouble("USDToSYP")
+        if (obj.has("usdToSYP")) obj.optFiniteDouble("usdToSYP") else obj.optFiniteDouble("USDToSYP")
     }
 
     suspend fun updateExchangeRate(rate: Double): Unit = withContext(Dispatchers.IO) {
@@ -256,27 +321,39 @@ class PosApiClient(initialBaseUrl: String) {
         rate: Double,
         customerName: String?,
         customerPhone: String?,
+        idempotencyKey: String = IdempotencyKeys.newIdempotencyKey("sale"),
     ): SaleRecord = withContext(Dispatchers.IO) {
         val isSyp = currency.equals("SYP", ignoreCase = true)
         val itemsArr = JSONArray()
         items.forEach { line ->
-            val unitPriceForApi = if (isSyp && rate > 0) line.unitPriceUsd * rate else line.unitPriceUsd
+            val unitPriceForApi = if (isSyp && MoneyMath.isPositiveFinite(rate)) {
+                MoneyMath.usdToSyp(line.unitPriceUsd, rate)
+            } else {
+                MoneyMath.roundUsd(line.unitPriceUsd)
+            }
+            val discForApi = if (isSyp) {
+                MoneyMath.roundSyp(line.discountInCurrency.coerceAtLeast(0.0))
+            } else {
+                MoneyMath.roundUsd(line.discountInCurrency.coerceAtLeast(0.0))
+            }
             itemsArr.put(
                 JSONObject()
                     .put("productId", line.product.id)
                     .put("quantity", line.quantity)
                     .put("unitPrice", unitPriceForApi)
-                    .put("discountAmount", line.discountInCurrency.coerceAtLeast(0.0)),
+                    .put("discountAmount", discForApi),
             )
         }
         val payload = JSONObject()
             .put("items", itemsArr)
-            .put("discount", discount)
+            .put("discount", if (isSyp) MoneyMath.roundSyp(discount) else MoneyMath.roundUsd(discount))
             .put("invoiceCurrency", currency)
             .put("customerName", customerName?.trim()?.takeIf { it.isNotEmpty() })
             .put("customerPhone", customerPhone?.trim()?.takeIf { it.isNotEmpty() })
-        val body = executeJson(requestBuilder("/api/sales").post(payload.toString().toRequestBody(jsonMedia)).build())
-        JSONObject(body).toSaleRecord()
+        val req = requestBuilder("/api/sales", idempotencyKey = idempotencyKey)
+            .post(payload.toString().toRequestBody(jsonMedia))
+            .build()
+        JSONObject(executeJson(req)).toSaleRecord()
     }
 
     suspend fun fetchSales(take: Int = 60): List<SaleRecord> = withContext(Dispatchers.IO) {
@@ -288,19 +365,28 @@ class PosApiClient(initialBaseUrl: String) {
         executeJson(requestBuilder("/api/sales/$id").delete().build())
     }
 
-    suspend fun recordSalePayment(saleId: Int, amount: Double, currency: String, method: String): CustomerPaymentModel = withContext(Dispatchers.IO) {
+    suspend fun recordSalePayment(
+        saleId: Int,
+        amount: Double,
+        currency: String,
+        method: String,
+        idempotencyKey: String = IdempotencyKeys.newIdempotencyKey("salepay"),
+    ): CustomerPaymentModel = withContext(Dispatchers.IO) {
         val payload = JSONObject()
-            .put("amount", amount)
+            .put("amount", MoneyMath.roundUsd(amount))
             .put("currency", currency)
             .put("paymentMethod", method)
-        val o = JSONObject(executeJson(requestBuilder("/api/sales/$saleId/payments").post(payload.toString().toRequestBody(jsonMedia)).build()))
+        val req = requestBuilder("/api/sales/$saleId/payments", idempotencyKey = idempotencyKey)
+            .post(payload.toString().toRequestBody(jsonMedia))
+            .build()
+        val o = JSONObject(executeJson(req))
         CustomerPaymentModel(
             id = o.optInt("id"),
             saleId = o.optInt("saleId"),
-            originalAmount = o.optDouble("originalAmount"),
+            originalAmount = o.optFiniteDouble("originalAmount"),
             currency = o.optString("paymentCurrency", currency),
-            exchangeRateAtPayment = o.optDouble("exchangeRateAtPayment"),
-            amountInUsd = o.optDouble("amountInUSD"),
+            exchangeRateAtPayment = o.optFiniteDouble("exchangeRateAtPayment"),
+            amountInUsd = o.optFiniteDouble("amountInUSD"),
             paymentDate = PosFormatters.parseIsoDate(o.optString("paymentDate")),
             paymentMethod = o.optString("paymentMethod", method),
             accountantName = o.optString("accountantName"),
@@ -318,24 +404,42 @@ class PosApiClient(initialBaseUrl: String) {
         supplierId: Int,
         items: List<PurchaseItemModel>,
         paidAmount: Double,
+        idempotencyKey: String = IdempotencyKeys.newIdempotencyKey("purchase"),
     ): PurchaseRecord = withContext(Dispatchers.IO) {
         val arr = JSONArray()
         items.forEach {
-            arr.put(JSONObject().put("productId", it.productId).put("quantity", it.quantity).put("unitPrice", it.unitPrice))
+            arr.put(
+                JSONObject()
+                    .put("productId", it.productId)
+                    .put("quantity", it.quantity)
+                    .put("unitPrice", MoneyMath.roundUsd(it.unitPrice)),
+            )
         }
         val payload = JSONObject()
             .put("supplierId", supplierId)
             .put("items", arr)
-            .put("paidAmount", paidAmount)
-        JSONObject(executeJson(requestBuilder("/api/purchases").post(payload.toString().toRequestBody(jsonMedia)).build())).toPurchase()
+            .put("paidAmount", MoneyMath.roundUsd(paidAmount))
+        val req = requestBuilder("/api/purchases", idempotencyKey = idempotencyKey)
+            .post(payload.toString().toRequestBody(jsonMedia))
+            .build()
+        JSONObject(executeJson(req)).toPurchase()
     }
 
-    suspend fun payPurchaseDebt(purchaseId: Int, amount: Double, currency: String, notes: String?): PurchaseRecord = withContext(Dispatchers.IO) {
+    suspend fun payPurchaseDebt(
+        purchaseId: Int,
+        amount: Double,
+        currency: String,
+        notes: String?,
+        idempotencyKey: String = IdempotencyKeys.newIdempotencyKey("purpay"),
+    ): PurchaseRecord = withContext(Dispatchers.IO) {
         val payload = JSONObject()
-            .put("amount", amount)
+            .put("amount", MoneyMath.roundUsd(amount))
             .put("currency", currency)
             .put("notes", notes?.trim()?.takeIf { it.isNotEmpty() })
-        JSONObject(executeJson(requestBuilder("/api/purchases/$purchaseId/pay").post(payload.toString().toRequestBody(jsonMedia)).build())).toPurchase()
+        val req = requestBuilder("/api/purchases/$purchaseId/pay", idempotencyKey = idempotencyKey)
+            .post(payload.toString().toRequestBody(jsonMedia))
+            .build()
+        JSONObject(executeJson(req)).toPurchase()
     }
 
     suspend fun deletePurchase(id: Int): Unit = withContext(Dispatchers.IO) {
@@ -350,12 +454,12 @@ class PosApiClient(initialBaseUrl: String) {
     }
 
     suspend fun createCustomer(name: String, contactInfo: String, totalDebt: Double): PartnerModel = withContext(Dispatchers.IO) {
-        val payload = JSONObject().put("name", name.trim()).put("contactInfo", contactInfo.trim()).put("totalDebt", totalDebt)
+        val payload = JSONObject().put("name", name.trim()).put("contactInfo", contactInfo.trim()).put("totalDebt", MoneyMath.roundUsd(totalDebt))
         JSONObject(executeJson(requestBuilder("/api/customers").post(payload.toString().toRequestBody(jsonMedia)).build())).toPartner()
     }
 
     suspend fun updateCustomer(id: Int, name: String, contactInfo: String, totalDebt: Double): PartnerModel = withContext(Dispatchers.IO) {
-        val payload = JSONObject().put("name", name.trim()).put("contactInfo", contactInfo.trim()).put("totalDebt", totalDebt)
+        val payload = JSONObject().put("name", name.trim()).put("contactInfo", contactInfo.trim()).put("totalDebt", MoneyMath.roundUsd(totalDebt))
         JSONObject(executeJson(requestBuilder("/api/customers/$id").put(payload.toString().toRequestBody(jsonMedia)).build())).toPartner()
     }
 
@@ -363,9 +467,18 @@ class PosApiClient(initialBaseUrl: String) {
         executeJson(requestBuilder("/api/customers/$id").delete().build())
     }
 
-    suspend fun payCustomerDebt(id: Int, amount: Double, currency: String, notes: String?): PartnerModel = withContext(Dispatchers.IO) {
-        val payload = JSONObject().put("amount", amount).put("currency", currency).put("notes", notes)
-        JSONObject(executeJson(requestBuilder("/api/customers/$id/pay-debt").post(payload.toString().toRequestBody(jsonMedia)).build())).toPartner()
+    suspend fun payCustomerDebt(
+        id: Int,
+        amount: Double,
+        currency: String,
+        notes: String?,
+        idempotencyKey: String = IdempotencyKeys.newIdempotencyKey("custpay"),
+    ): PartnerModel = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("amount", MoneyMath.roundUsd(amount)).put("currency", currency).put("notes", notes)
+        val req = requestBuilder("/api/customers/$id/pay-debt", idempotencyKey = idempotencyKey)
+            .post(payload.toString().toRequestBody(jsonMedia))
+            .build()
+        JSONObject(executeJson(req)).toPartner()
     }
 
     suspend fun fetchSuppliers(): List<PartnerModel> = withContext(Dispatchers.IO) {
@@ -374,12 +487,12 @@ class PosApiClient(initialBaseUrl: String) {
     }
 
     suspend fun createSupplier(name: String, contactInfo: String, totalDebt: Double): PartnerModel = withContext(Dispatchers.IO) {
-        val payload = JSONObject().put("name", name.trim()).put("contactInfo", contactInfo.trim()).put("totalDebt", totalDebt)
+        val payload = JSONObject().put("name", name.trim()).put("contactInfo", contactInfo.trim()).put("totalDebt", MoneyMath.roundUsd(totalDebt))
         JSONObject(executeJson(requestBuilder("/api/suppliers").post(payload.toString().toRequestBody(jsonMedia)).build())).toPartner()
     }
 
     suspend fun updateSupplier(id: Int, name: String, contactInfo: String, totalDebt: Double): PartnerModel = withContext(Dispatchers.IO) {
-        val payload = JSONObject().put("name", name.trim()).put("contactInfo", contactInfo.trim()).put("totalDebt", totalDebt)
+        val payload = JSONObject().put("name", name.trim()).put("contactInfo", contactInfo.trim()).put("totalDebt", MoneyMath.roundUsd(totalDebt))
         JSONObject(executeJson(requestBuilder("/api/suppliers/$id").put(payload.toString().toRequestBody(jsonMedia)).build())).toPartner()
     }
 
@@ -387,9 +500,18 @@ class PosApiClient(initialBaseUrl: String) {
         executeJson(requestBuilder("/api/suppliers/$id").delete().build())
     }
 
-    suspend fun paySupplierDebt(id: Int, amount: Double, currency: String, notes: String?): PartnerModel = withContext(Dispatchers.IO) {
-        val payload = JSONObject().put("amount", amount).put("currency", currency).put("notes", notes)
-        JSONObject(executeJson(requestBuilder("/api/suppliers/$id/pay-debt").post(payload.toString().toRequestBody(jsonMedia)).build())).toPartner()
+    suspend fun paySupplierDebt(
+        id: Int,
+        amount: Double,
+        currency: String,
+        notes: String?,
+        idempotencyKey: String = IdempotencyKeys.newIdempotencyKey("suppay"),
+    ): PartnerModel = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("amount", MoneyMath.roundUsd(amount)).put("currency", currency).put("notes", notes)
+        val req = requestBuilder("/api/suppliers/$id/pay-debt", idempotencyKey = idempotencyKey)
+            .post(payload.toString().toRequestBody(jsonMedia))
+            .build()
+        JSONObject(executeJson(req)).toPartner()
     }
 
     // ─── Cashbook CRUD ────────────────────────────────────────────────────────
@@ -399,19 +521,28 @@ class PosApiClient(initialBaseUrl: String) {
         List(arr.length()) { i -> arr.getJSONObject(i).toCashTx() }
     }
 
-    suspend fun addCashTransaction(type: String, amount: Double, currency: String, description: String): CashTransactionModel = withContext(Dispatchers.IO) {
+    suspend fun addCashTransaction(
+        type: String,
+        amount: Double,
+        currency: String,
+        description: String,
+        idempotencyKey: String = IdempotencyKeys.newIdempotencyKey("cash"),
+    ): CashTransactionModel = withContext(Dispatchers.IO) {
         val payload = JSONObject()
             .put("type", type)
-            .put("amount", amount)
+            .put("amount", MoneyMath.roundUsd(amount))
             .put("currency", currency)
             .put("description", description.trim())
-        JSONObject(executeJson(requestBuilder("/api/cash").post(payload.toString().toRequestBody(jsonMedia)).build())).toCashTx()
+        val req = requestBuilder("/api/cash", idempotencyKey = idempotencyKey)
+            .post(payload.toString().toRequestBody(jsonMedia))
+            .build()
+        JSONObject(executeJson(req)).toCashTx()
     }
 
     suspend fun updateCashTransaction(id: Int, type: String, amount: Double, currency: String, description: String): CashTransactionModel = withContext(Dispatchers.IO) {
         val payload = JSONObject()
             .put("type", type)
-            .put("amount", amount)
+            .put("amount", MoneyMath.roundUsd(amount))
             .put("currency", currency)
             .put("description", description.trim())
         JSONObject(executeJson(requestBuilder("/api/cash/$id").put(payload.toString().toRequestBody(jsonMedia)).build())).toCashTx()
@@ -430,11 +561,9 @@ class PosApiClient(initialBaseUrl: String) {
         take: Int = 150,
     ): List<ShopExpenseModel> = withContext(Dispatchers.IO) {
         val params = mutableListOf("take=$take")
-        startDateIso?.takeIf { it.isNotBlank() }?.let { params.add("startDate=$it") }
-        endDateIso?.takeIf { it.isNotBlank() }?.let { params.add("endDate=$it") }
-        category?.takeIf { it.isNotBlank() }?.let {
-            params.add("category=${java.net.URLEncoder.encode(it, "UTF-8")}")
-        }
+        startDateIso?.takeIf { it.isNotBlank() }?.let { params.add("startDate=${encodeParam(it)}") }
+        endDateIso?.takeIf { it.isNotBlank() }?.let { params.add("endDate=${encodeParam(it)}") }
+        category?.takeIf { it.isNotBlank() }?.let { params.add("category=${encodeParam(it)}") }
         val arr = JSONArray(executeJson(requestBuilder("/api/expenses?${params.joinToString("&")}").get().build()))
         List(arr.length()) { i -> arr.getJSONObject(i).toShopExpense() }
     }
@@ -444,19 +573,19 @@ class PosApiClient(initialBaseUrl: String) {
         endDateIso: String? = null,
     ): ShopExpensesSummaryModel = withContext(Dispatchers.IO) {
         val params = mutableListOf<String>()
-        startDateIso?.takeIf { it.isNotBlank() }?.let { params.add("startDate=$it") }
-        endDateIso?.takeIf { it.isNotBlank() }?.let { params.add("endDate=$it") }
+        startDateIso?.takeIf { it.isNotBlank() }?.let { params.add("startDate=${encodeParam(it)}") }
+        endDateIso?.takeIf { it.isNotBlank() }?.let { params.add("endDate=${encodeParam(it)}") }
         val suffix = if (params.isEmpty()) "" else "?${params.joinToString("&")}"
         val o = JSONObject(executeJson(requestBuilder("/api/expenses/summary$suffix").get().build()))
         ShopExpensesSummaryModel(
-            currentBalanceUsd = o.optDouble("currentBalanceUsd"),
-            todayExpensesUsd = o.optDouble("todayExpensesUsd"),
-            todayExpensesSyp = o.optDouble("todayExpensesSyp"),
-            monthExpensesUsd = o.optDouble("monthExpensesUsd"),
-            monthExpensesSyp = o.optDouble("monthExpensesSyp"),
-            filteredExpensesUsd = o.optDouble("filteredExpensesUsd"),
-            filteredExpensesSyp = o.optDouble("filteredExpensesSyp"),
-            activeExchangeRate = o.optDouble("activeExchangeRate"),
+            currentBalanceUsd = o.optFiniteDouble("currentBalanceUsd"),
+            todayExpensesUsd = o.optFiniteDouble("todayExpensesUsd"),
+            todayExpensesSyp = o.optFiniteDouble("todayExpensesSyp"),
+            monthExpensesUsd = o.optFiniteDouble("monthExpensesUsd"),
+            monthExpensesSyp = o.optFiniteDouble("monthExpensesSyp"),
+            filteredExpensesUsd = o.optFiniteDouble("filteredExpensesUsd"),
+            filteredExpensesSyp = o.optFiniteDouble("filteredExpensesSyp"),
+            activeExchangeRate = o.optFiniteDouble("activeExchangeRate"),
             filteredCount = o.optInt("filteredCount"),
         )
     }
@@ -469,16 +598,20 @@ class PosApiClient(initialBaseUrl: String) {
         paidTo: String?,
         referenceNumber: String?,
         expenseDateIso: String?,
+        idempotencyKey: String = IdempotencyKeys.newIdempotencyKey("expense"),
     ): ShopExpenseModel = withContext(Dispatchers.IO) {
         val payload = JSONObject()
-            .put("amount", amount)
+            .put("amount", MoneyMath.roundUsd(amount))
             .put("currency", currency)
             .put("category", category.trim())
             .put("description", description.trim())
             .put("paidTo", paidTo?.trim()?.takeIf { it.isNotEmpty() })
             .put("referenceNumber", referenceNumber?.trim()?.takeIf { it.isNotEmpty() })
             .put("expenseDate", expenseDateIso?.takeIf { it.isNotBlank() })
-        JSONObject(executeJson(requestBuilder("/api/expenses").post(payload.toString().toRequestBody(jsonMedia)).build())).toShopExpense()
+        val req = requestBuilder("/api/expenses", idempotencyKey = idempotencyKey)
+            .post(payload.toString().toRequestBody(jsonMedia))
+            .build()
+        JSONObject(executeJson(req)).toShopExpense()
     }
 
     suspend fun deleteShopExpense(id: Int): Unit = withContext(Dispatchers.IO) {
@@ -518,22 +651,28 @@ class PosApiClient(initialBaseUrl: String) {
     // ─── Reports & Backups ────────────────────────────────────────────────────
 
     suspend fun fetchReportSummary(fromIso: String, toIso: String): ReportSummaryModel = withContext(Dispatchers.IO) {
-        val o = JSONObject(executeJson(requestBuilder("/api/reports/summary?from=$fromIso&to=$toIso").get().build()))
+        val o = JSONObject(
+            executeJson(
+                requestBuilder("/api/reports/summary?from=${encodeParam(fromIso)}&to=${encodeParam(toIso)}")
+                    .get()
+                    .build(),
+            ),
+        )
         ReportSummaryModel(
             fromDate = PosFormatters.parseIsoDate(o.optString("fromDate")),
             toDate = PosFormatters.parseIsoDate(o.optString("toDate")),
             invoicesCount = o.optInt("invoicesCount"),
             purchasesCount = o.optInt("purchasesCount"),
-            totalSales = o.optDouble("totalSales"),
-            totalDiscount = o.optDouble("totalDiscount"),
-            totalProfit = o.optDouble("totalProfit"),
-            totalPurchases = o.optDouble("totalPurchases"),
-            totalExpenses = o.optDouble("totalExpenses"),
-            totalIncome = o.optDouble("totalOtherIncome"),
-            netCashFlow = o.optDouble("netCashFlow"),
-            marginPercent = o.optDouble("marginPercent"),
-            totalCustomerDebt = o.optDouble("totalCustomerDebt"),
-            totalSupplierDebt = o.optDouble("totalSupplierDebt"),
+            totalSales = o.optFiniteDouble("totalSales"),
+            totalDiscount = o.optFiniteDouble("totalDiscount"),
+            totalProfit = o.optFiniteDouble("totalProfit"),
+            totalPurchases = o.optFiniteDouble("totalPurchases"),
+            totalExpenses = o.optFiniteDouble("totalExpenses"),
+            totalIncome = o.optFiniteDouble("totalOtherIncome"),
+            netCashFlow = o.optFiniteDouble("netCashFlow"),
+            marginPercent = o.optFiniteDouble("marginPercent"),
+            totalCustomerDebt = o.optFiniteDouble("totalCustomerDebt"),
+            totalSupplierDebt = o.optFiniteDouble("totalSupplierDebt"),
             topProducts = o.optJSONArray("topSellingProducts").toProductQtyPoints(),
             categorySales = o.optJSONArray("categorySales").toNameValuePoints(),
         )
@@ -573,8 +712,8 @@ class PosApiClient(initialBaseUrl: String) {
         name = optString("name"),
         categoryId = optInt("categoryId"),
         categoryName = optString("categoryName"),
-        purchasePrice = optDouble("purchasePrice"),
-        salePrice = optDouble("salePrice"),
+        purchasePrice = optFiniteDouble("purchasePrice"),
+        salePrice = optFiniteDouble("salePrice"),
         modelNumber = if (isNull("modelNumber")) null else optString("modelNumber"),
         quantity = optInt("quantity"),
     )
@@ -587,24 +726,24 @@ class PosApiClient(initialBaseUrl: String) {
                 productId = itObj.optInt("productId"),
                 productName = itObj.optString("productName"),
                 quantity = itObj.optInt("quantity"),
-                unitPrice = itObj.optDouble("unitPrice"),
-                totalPrice = itObj.optDouble("totalPrice"),
-                discountAmount = itObj.optDouble("discountAmount", 0.0),
-                originalSypUnitPrice = if (itObj.isNull("originalSYPUnitPrice")) null else itObj.optDouble("originalSYPUnitPrice"),
-                originalSypTotalPrice = if (itObj.isNull("originalSYPTotalPrice")) null else itObj.optDouble("originalSYPTotalPrice"),
-                originalSypDiscountAmount = if (itObj.isNull("originalSYPDiscountAmount")) null else itObj.optDouble("originalSYPDiscountAmount"),
+                unitPrice = itObj.optFiniteDouble("unitPrice"),
+                totalPrice = itObj.optFiniteDouble("totalPrice"),
+                discountAmount = itObj.optFiniteDouble("discountAmount", 0.0),
+                originalSypUnitPrice = itObj.optNullableFiniteDouble("originalSYPUnitPrice"),
+                originalSypTotalPrice = itObj.optNullableFiniteDouble("originalSYPTotalPrice"),
+                originalSypDiscountAmount = itObj.optNullableFiniteDouble("originalSYPDiscountAmount"),
             )
         }
         return SaleRecord(
             id = optInt("id"),
             invoiceNumber = optString("invoiceNumber"),
             date = PosFormatters.parseIsoDate(optString("date")),
-            totalAmount = optDouble("totalAmount"),
-            discount = optDouble("discount"),
-            profit = optDouble("profit"),
+            totalAmount = optFiniteDouble("totalAmount"),
+            discount = optFiniteDouble("discount"),
+            profit = optFiniteDouble("profit"),
             currency = optString("invoiceCurrency", "USD"),
-            exchangeRateAtSale = if (isNull("exchangeRateAtSale")) null else optDouble("exchangeRateAtSale"),
-            originalSypTotal = if (isNull("originalSYPTotal")) null else optDouble("originalSYPTotal"),
+            exchangeRateAtSale = optNullableFiniteDouble("exchangeRateAtSale"),
+            originalSypTotal = optNullableFiniteDouble("originalSYPTotal"),
             customerName = if (isNull("customerName")) null else optString("customerName"),
             customerPhone = if (isNull("customerPhone")) null else optString("customerPhone"),
             itemsCount = optInt("itemsCount", items.size),
@@ -620,8 +759,8 @@ class PosApiClient(initialBaseUrl: String) {
                 productId = o.optInt("productId"),
                 productName = o.optString("productName"),
                 quantity = o.optInt("quantity"),
-                unitPrice = o.optDouble("unitPrice"),
-                totalPrice = o.optDouble("totalPrice"),
+                unitPrice = o.optFiniteDouble("unitPrice"),
+                totalPrice = o.optFiniteDouble("totalPrice"),
             )
         }
         return PurchaseRecord(
@@ -629,9 +768,9 @@ class PosApiClient(initialBaseUrl: String) {
             date = PosFormatters.parseIsoDate(optString("date")),
             supplierId = optInt("supplierId"),
             supplierName = optString("supplierName"),
-            totalAmount = optDouble("totalAmount"),
-            paidAmount = optDouble("paidAmount"),
-            debt = optDouble("debt"),
+            totalAmount = optFiniteDouble("totalAmount"),
+            paidAmount = optFiniteDouble("paidAmount"),
+            debt = optFiniteDouble("debt"),
             isPaid = optBoolean("isPaid", false),
             itemsCount = optInt("itemsCount", items.size),
             items = items,
@@ -642,31 +781,31 @@ class PosApiClient(initialBaseUrl: String) {
         id = optInt("id"),
         name = optString("name"),
         contactInfo = optString("contactInfo"),
-        totalDebt = optDouble("totalDebt"),
+        totalDebt = optFiniteDouble("totalDebt"),
     )
 
     private fun JSONObject.toCashTx(): CashTransactionModel = CashTransactionModel(
         id = optInt("id"),
         date = PosFormatters.parseIsoDate(optString("date")),
         type = optString("type", "Income"),
-        amountUsd = optDouble("amount"),
+        amountUsd = optFiniteDouble("amount"),
         currency = optString("currency", "USD"),
-        originalAmount = optDouble("originalAmount"),
+        originalAmount = optFiniteDouble("originalAmount"),
         description = optString("description"),
         expenseCategory = if (isNull("expenseCategory")) null else optString("expenseCategory").takeIf { it.isNotBlank() },
         paidTo = if (isNull("paidTo")) null else optString("paidTo").takeIf { it.isNotBlank() },
         referenceNumber = if (isNull("referenceNumber")) null else optString("referenceNumber").takeIf { it.isNotBlank() },
         recordedByName = if (isNull("recordedByName")) null else optString("recordedByName").takeIf { it.isNotBlank() },
-        exchangeRateAtTransaction = if (isNull("exchangeRateAtTransaction")) null else optDouble("exchangeRateAtTransaction"),
+        exchangeRateAtTransaction = optNullableFiniteDouble("exchangeRateAtTransaction"),
     )
 
     private fun JSONObject.toShopExpense(): ShopExpenseModel = ShopExpenseModel(
         id = optInt("id"),
         date = PosFormatters.parseIsoDate(optString("date")),
-        amountUsd = optDouble("amountUsd"),
-        originalAmount = optDouble("originalAmount"),
+        amountUsd = optFiniteDouble("amountUsd"),
+        originalAmount = optFiniteDouble("originalAmount"),
         currency = optString("currency", "USD"),
-        exchangeRateAtTransaction = if (isNull("exchangeRateAtTransaction")) null else optDouble("exchangeRateAtTransaction"),
+        exchangeRateAtTransaction = optNullableFiniteDouble("exchangeRateAtTransaction"),
         category = optString("expenseCategory", "أخرى"),
         description = optString("description"),
         paidTo = if (isNull("paidTo")) null else optString("paidTo").takeIf { it.isNotBlank() },
@@ -691,7 +830,7 @@ class PosApiClient(initialBaseUrl: String) {
         if (this == null) return emptyList()
         return List(length()) { i ->
             val o = getJSONObject(i)
-            ChartPoint(o.optString(labelKey), o.optDouble("sales"), o.optDouble("profit"))
+            ChartPoint(o.optString(labelKey), o.optFiniteDouble("sales"), o.optFiniteDouble("profit"))
         }
     }
 
@@ -699,7 +838,7 @@ class PosApiClient(initialBaseUrl: String) {
         if (this == null) return emptyList()
         return List(length()) { i ->
             val o = getJSONObject(i)
-            NameValuePoint(o.optString("name"), o.optDouble("value"))
+            NameValuePoint(o.optString("name"), o.optFiniteDouble("value"))
         }
     }
 
@@ -707,7 +846,7 @@ class PosApiClient(initialBaseUrl: String) {
         if (this == null) return emptyList()
         return List(length()) { i ->
             val o = getJSONObject(i)
-            NameValuePoint(o.optString("name"), o.optDouble("quantity"))
+            NameValuePoint(o.optString("name"), o.optFiniteDouble("quantity"))
         }
     }
 }

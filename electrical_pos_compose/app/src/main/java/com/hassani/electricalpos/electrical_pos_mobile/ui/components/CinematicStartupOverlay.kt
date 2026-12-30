@@ -5,6 +5,8 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +41,7 @@ fun CinematicStartupOverlay(
     onFinished: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val reducedMotion = com.hassani.electricalpos.electrical_pos_mobile.core.LocalReducedMotion.current
     val isDark = LocalPosSemanticColors.current.isDark
     val bgColor = if (isDark) Color(0xFF070D17) else Color(0xFFF6F8FC)
     val titleColor = if (isDark) Color(0xFFF5F8FD) else Color(0xFF0B1F3A)
@@ -54,7 +57,11 @@ fun CinematicStartupOverlay(
     val exitAlpha = remember { Animatable(1f) }
     val exitScale = remember { Animatable(1f) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(reducedMotion) {
+        if (reducedMotion) {
+            onFinished()
+            return@LaunchedEffect
+        }
         val archEase = CubicBezierEasing(0.20f, 1f, 0.34f, 1f)
 
         // Sequential architectural assembly (no bouncing, no clutter)
@@ -107,7 +114,12 @@ fun CinematicStartupOverlay(
                 scaleX = exitScale.value
                 scaleY = exitScale.value
             }
-            .background(bgColor),
+            .background(bgColor)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onFinished,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Column(

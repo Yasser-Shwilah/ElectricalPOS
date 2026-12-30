@@ -34,6 +34,7 @@ import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        installCrashLogger()
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
@@ -42,6 +43,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             val scope = rememberCoroutineScope()
             val appState = remember { PosAppState(applicationContext, scope) }
+            androidx.compose.runtime.DisposableEffect(appState) {
+                onDispose { appState.connectivityObserver.stop() }
+            }
             val s = appState.settings
             val reducedMotion = com.hassani.electricalpos.electrical_pos_mobile.core.rememberSystemReducedMotion()
             var showStartup by rememberSaveable { mutableStateOf(true) }
@@ -107,12 +111,27 @@ class MainActivity : ComponentActivity() {
         requestHighestRefreshRate()
     }
 
+    private fun installCrashLogger() {
+        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            com.hassani.electricalpos.electrical_pos_mobile.core.PosLogger.error(
+                "Crash",
+                "Uncaught exception on thread ${thread.name}: ${throwable.message}",
+                throwable,
+            )
+            previousHandler?.uncaughtException(thread, throwable)
+        }
+    }
+
     /**
      * Requests the highest native display refresh rate (120Hz / 144Hz) matching the
-     * current resolution so ColorOS/OxygenOS/HyperOS/One UI do not throttle the app to 60Hz.
+     * current resolution unless battery saver mode is active.
      */
     private fun requestHighestRefreshRate() {
         try {
+            val powerManager = getSystemService(android.content.Context.POWER_SERVICE) as? android.os.PowerManager
+            if (powerManager?.isPowerSaveMode == true) return
+
             val activeDisplay: Display = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 display
             } else {

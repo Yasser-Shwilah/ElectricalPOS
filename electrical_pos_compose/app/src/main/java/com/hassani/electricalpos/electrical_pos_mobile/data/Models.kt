@@ -49,19 +49,22 @@ data class CartLine(
     val unitPriceUsd: Double,
     val discountInCurrency: Double = 0.0,
 ) {
-    val lineTotalUsd: Double get() = quantity * unitPriceUsd
+    val lineTotalUsd: Double
+        get() = com.hassani.electricalpos.electrical_pos_mobile.core.MoneyMath.multiplyUsd(unitPriceUsd, quantity)
 
-    fun lineDiscountUsd(currency: String, exchangeRate: Double): Double {
-        val safe = discountInCurrency.coerceAtLeast(0.0)
-        return if (currency.equals("SYP", ignoreCase = true) && exchangeRate > 0.0) {
-            (safe / exchangeRate).coerceAtMost(lineTotalUsd)
-        } else {
-            safe.coerceAtMost(lineTotalUsd)
-        }
-    }
+    fun lineDiscountUsd(currency: String, exchangeRate: Double): Double =
+        com.hassani.electricalpos.electrical_pos_mobile.core.MoneyMath.lineDiscountUsd(
+            discountInCurrency = discountInCurrency,
+            currency = currency,
+            exchangeRate = exchangeRate,
+            lineTotalUsd = lineTotalUsd,
+        )
 
     fun lineNetUsd(currency: String, exchangeRate: Double): Double =
-        (lineTotalUsd - lineDiscountUsd(currency, exchangeRate)).coerceAtLeast(0.0)
+        com.hassani.electricalpos.electrical_pos_mobile.core.MoneyMath.lineNetUsd(
+            grossUsd = lineTotalUsd,
+            discountUsd = lineDiscountUsd(currency, exchangeRate),
+        )
 }
 
 data class SaleItemDetail(
@@ -75,7 +78,8 @@ data class SaleItemDetail(
     val originalSypTotalPrice: Double? = null,
     val originalSypDiscountAmount: Double? = null,
 ) {
-    val netTotalUsd: Double get() = (totalPrice - discountAmount).coerceAtLeast(0.0)
+    val netTotalUsd: Double
+        get() = com.hassani.electricalpos.electrical_pos_mobile.core.MoneyMath.lineNetUsd(totalPrice, discountAmount)
 }
 
 data class SaleRecord(
@@ -253,5 +257,5 @@ data class DashboardData(
     val categorySales: List<NameValuePoint>,
 ) {
     val monthMarginPercent: Double
-        get() = if (monthSales > 0) (monthProfit / monthSales) * 100.0 else 0.0
+        get() = com.hassani.electricalpos.electrical_pos_mobile.core.MoneyMath.marginPercent(monthProfit, monthSales)
 }

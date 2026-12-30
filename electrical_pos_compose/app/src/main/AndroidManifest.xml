@@ -2,10 +2,19 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!--
+      Note on usesCleartextTraffic: Kept enabled temporarily because LAN (192.168.x.x)
+      and Tailscale CGNAT (100.64.0.0/10) dynamic IPv4 addresses cannot be expressed as
+      Android network_security_config.xml <domain> CIDRs. Disable once HTTPS/Tailscale Serve TLS
+      is enabled on ElectricalPOS.Api (tracked in docs/engineering-audit/04-SECURITY-AUDIT.md).
+    -->
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="الحاج حساني POS"
         android:roundIcon="@mipmap/ic_launcher_round"

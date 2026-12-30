@@ -457,6 +457,8 @@ fun ReportsSheet(
 
     var preset by remember(visible) { mutableIntStateOf(2) } // 0=Today,1=7d,2=Month,3=Year
     var report by remember { mutableStateOf<ReportSummaryModel?>(null) }
+    var reportError by remember { mutableStateOf<String?>(null) }
+    var retryToken by remember { mutableIntStateOf(0) }
 
     val presetTitle = when (preset) {
         0 -> "تقرير اليوم"
@@ -465,8 +467,9 @@ fun ReportsSheet(
         else -> "التقرير السنوي"
     }
 
-    LaunchedEffect(visible, preset, state.invoices.size, state.purchases.size, state.cashTransactions.size) {
+    LaunchedEffect(visible, preset, retryToken, state.invoices.size, state.purchases.size, state.cashTransactions.size) {
         if (!visible) return@LaunchedEffect
+        reportError = null
         val now = Calendar.getInstance()
         val end = now.time
         val startCal = Calendar.getInstance().apply {
@@ -481,7 +484,12 @@ fun ReportsSheet(
                 else -> set(Calendar.DAY_OF_YEAR, 1)
             }
         }
-        report = state.buildReportSummary(startCal.time, end)
+        try {
+            report = state.buildReportSummary(startCal.time, end)
+        } catch (e: Exception) {
+            report = null
+            reportError = e.message ?: "تعذر تحميل التقرير المالي من الخادم"
+        }
     }
 
     GlasmioBottomSheet(
@@ -513,7 +521,18 @@ fun ReportsSheet(
                 )
             }
 
-            if (report == null) {
+            if (reportError != null) {
+                item(key = "rep_error") {
+                    com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosErrorRetryCard(
+                        title = "تعذر تحميل التقرير الموثوق",
+                        message = reportError!!,
+                        onRetry = {
+                            state.haptics.tap()
+                            retryToken++
+                        },
+                    )
+                }
+            } else if (report == null) {
                 item(key = "rep_skeleton") {
                     val showRepSkeleton = com.hassani.electricalpos.electrical_pos_mobile.ui.components.rememberDelayedSkeletonVisibility(
                         isLoading = true,

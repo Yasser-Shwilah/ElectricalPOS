@@ -8,51 +8,64 @@ import java.util.Locale
 
 object PosFormatters {
     private val usSymbols = DecimalFormatSymbols(Locale.US)
-    private val usdFmt = DecimalFormat("#,##0.00", usSymbols)
-    private val usdCompactFmt = DecimalFormat("#,##0", usSymbols)
-    private val sypFmt = DecimalFormat("#,##0", usSymbols)
-    private val percentFmt = DecimalFormat("0.0", usSymbols)
-    private val dateTimeFmt = SimpleDateFormat("yyyy/MM/dd  HH:mm", Locale.US)
-    private val dateOnlyFmt = SimpleDateFormat("yyyy/MM/dd", Locale.US)
+    private val usdFmt = ThreadLocal.withInitial { DecimalFormat("#,##0.00", usSymbols) }
+    private val usdCompactFmt = ThreadLocal.withInitial { DecimalFormat("#,##0", usSymbols) }
+    private val sypFmt = ThreadLocal.withInitial { DecimalFormat("#,##0", usSymbols) }
+    private val percentFmt = ThreadLocal.withInitial { DecimalFormat("0.0", usSymbols) }
+    private val dateTimeFmt = ThreadLocal.withInitial { SimpleDateFormat("yyyy/MM/dd  HH:mm", Locale.US) }
+    private val dateOnlyFmt = ThreadLocal.withInitial { SimpleDateFormat("yyyy/MM/dd", Locale.US) }
     private val isoParseFmt = ThreadLocal.withInitial { SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US) }
+    private val isoDateOnlyParseFmt = ThreadLocal.withInitial { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
 
     /** Wrap LTR numeric/code spans in Unicode Left-to-Right Isolate so BiDi never flips signs or symbols. */
     fun ltr(text: String): String = "\u2066$text\u2069"
 
-    fun usd(amount: Double): String = ltr("$${usdFmt.format(amount)}")
+    fun usd(amount: Double): String = ltr("$${usdFmt.get()!!.format(MoneyMath.roundUsd(amount))}")
 
-    fun usdCompact(amount: Double): String = ltr("$${usdCompactFmt.format(amount)}")
+    fun usdCompact(amount: Double): String = ltr("$${usdCompactFmt.get()!!.format(MoneyMath.finiteOr(amount))}")
 
-    fun syp(amount: Double): String = "${ltr(sypFmt.format(amount))} ل.س"
+    fun syp(amount: Double): String = "${ltr(sypFmt.get()!!.format(MoneyMath.roundSypWhole(amount)))} ل.س"
 
-    fun exchangeRateLabel(rate: Double): String = "${ltr("1$ = ${sypFmt.format(rate.toLong())}")} ل.س"
+    fun exchangeRateLabel(rate: Double): String =
+        "${ltr("1$ = ${sypFmt.get()!!.format(MoneyMath.finiteOr(rate).toLong())}")} ل.س"
 
     fun qtyTimesPrice(qty: Int, priceText: String): String = "${ltr("$qty ×")} $priceText"
 
     fun currency(amountUsd: Double, currency: String, exchangeRate: Double): String =
-        if (currency.equals("SYP", ignoreCase = true) && exchangeRate > 0) {
-            syp(amountUsd * exchangeRate)
+        if (currency.equals("SYP", ignoreCase = true) && MoneyMath.isPositiveFinite(exchangeRate)) {
+            syp(MoneyMath.usdToSyp(amountUsd, exchangeRate))
         } else {
             usd(amountUsd)
         }
 
-    fun intCount(value: Int): String = ltr(sypFmt.format(value))
+    fun intCount(value: Int): String = ltr(sypFmt.get()!!.format(value))
 
-    fun percent(value: Double): String = ltr("${percentFmt.format(value)}%")
+    fun percent(value: Double): String = ltr("${percentFmt.get()!!.format(MoneyMath.finiteOr(value))}%")
 
-    fun dateTime(date: Date): String = ltr(dateTimeFmt.format(date))
+    fun dateTime(date: Date): String = ltr(dateTimeFmt.get()!!.format(date))
 
-    fun dateOnly(date: Date): String = ltr(dateOnlyFmt.format(date))
+    fun dateOnly(date: Date): String = ltr(dateOnlyFmt.get()!!.format(date))
 
-    fun parseIsoDate(raw: String?): Date {
-        if (raw.isNullOrBlank()) return Date()
-        val cleaned = raw.substringBefore('.').substringBefore('Z').substringBefore('+')
+    /**
+     * Parses an ISO-8601 timestamp strictly, returning `null` if blank or malformed
+     * instead of fabricating the current date.
+     */
+    fun parseIsoDateOrNull(raw: String?): Date? {
+        if (raw.isNullOrBlank()) return null
+        val cleaned = raw.trim().substringBefore('.').substringBefore('Z').substringBefore('+')
         return try {
-            isoParseFmt.get()?.parse(cleaned) ?: Date()
+            if (cleaned.contains('T')) {
+                isoParseFmt.get()?.parse(cleaned)
+            } else {
+                isoDateOnlyParseFmt.get()?.parse(cleaned)
+            }
         } catch (_: Exception) {
-            Date()
+            PosLogger.warn("Formatters", "Malformed ISO date received: $raw")
+            null
         }
     }
+
+    fun parseIsoDate(raw: String?): Date = parseIsoDateOrNull(raw) ?: Date(0L)
 
     fun categorySymbol(categoryName: String): String = when {
         categoryName.contains("براد") -> "snowflake"
