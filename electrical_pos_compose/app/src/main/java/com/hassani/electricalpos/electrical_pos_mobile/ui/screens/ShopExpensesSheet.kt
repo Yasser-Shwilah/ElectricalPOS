@@ -8,13 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -328,6 +326,7 @@ private fun AddShopExpenseSheet(
     var reference by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
 
+    val listState = rememberLazyListState()
     val rawAmt = amountText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
     val estimatedUsd = if (currency == "USD") rawAmt
     else if (state.exchangeRate > 0) rawAmt / state.exchangeRate else 0.0
@@ -336,143 +335,150 @@ private fun AddShopExpenseSheet(
     GlasmioBottomSheet(
         visible = true,
         onDismissRequest = onDismiss,
-        fitContent = true,
+        skipPartiallyExpanded = true,
         topBar = { GlasmioSheetTopToolbar(title = "تسجيل مصروف محل") },
+        topBarBlurProgress = rememberGlasmioHeaderScrollEdge(listState),
     ) {
         val safe = LocalGlasmioSheetContentPadding.current
-        Column(
+        GlasmioSheetCardList(
             modifier = Modifier
                 .fillMaxWidth()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    start = 20.dp,
-                    end = 20.dp,
-                    top = safe.calculateTopPadding() + 10.dp,
-                    bottom = safe.calculateBottomPadding() + 20.dp,
-                ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .weight(1f),
+            state = listState,
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = safe.calculateTopPadding() + 12.dp,
+                bottom = safe.calculateBottomPadding() + 24.dp,
+            ),
         ) {
-            GlasmioSegmentedControl(
-                items = listOf("SYP" to "ليرة سورية (SYP)", "USD" to "دولار (USD)"),
-                selected = currency,
-                onSelected = { state.haptics.selection(); currency = it },
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            PosGlassInputField(
-                value = amountText,
-                onValueChange = { amountText = it },
-                placeholder = if (currency == "SYP") "مثال: 500000" else "مثال: 50",
-                label = if (currency == "SYP") "المبلغ (ل.س)" else "المبلغ (USD)",
-                leadingSystemName = "banknote.fill",
-                isLtr = true,
-                isError = exceedsBalance && rawAmt > 0,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Decimal,
-                    imeAction = ImeAction.Next,
-                ),
-                onFocusTick = { state.haptics.focus() },
-                onClearClick = { state.haptics.tap() },
-            )
-
-            if (rawAmt > 0) {
-                GlassStatusPill(
-                    text = if (exceedsBalance) {
-                        "رصيد الصندوق غير كافٍ (المتاح ${PosFormatters.usd(availableBalanceUsd)})"
-                    } else {
-                        "المعادل المخصوم من الصندوق: ${PosFormatters.usd(estimatedUsd)}"
-                    },
-                    tint = if (exceedsBalance) semantic.danger else semantic.accent,
-                    background = if (exceedsBalance) semantic.dangerSoft else semantic.accentSoft,
-                    systemName = if (exceedsBalance) "exclamationmark.triangle.fill" else "arrow.left.arrow.right",
+            item(key = "expense_form") {
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "تصنيف المصروف",
-                    style = GlasmioTheme.typography.labelMedium.copy(
-                        color = GlasmioTheme.colors.secondaryContent,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    DemoData.SHOP_EXPENSE_CATEGORIES.forEach { cat ->
-                        GlassCategoryChip(
-                            label = cat,
-                            selected = category == cat,
-                            onClick = { state.haptics.selection(); category = cat },
+                    GlasmioSegmentedControl(
+                        items = listOf("SYP" to "ليرة سورية (SYP)", "USD" to "دولار (USD)"),
+                        selected = currency,
+                        onSelected = { state.haptics.selection(); currency = it },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+
+                    PosGlassInputField(
+                        value = amountText,
+                        onValueChange = { amountText = it },
+                        placeholder = if (currency == "SYP") "مثال: 500000" else "مثال: 50",
+                        label = if (currency == "SYP") "المبلغ (ل.س)" else "المبلغ (USD)",
+                        leadingSystemName = "banknote.fill",
+                        isLtr = true,
+                        isError = exceedsBalance && rawAmt > 0,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Decimal,
+                            imeAction = ImeAction.Next,
+                        ),
+                        onFocusTick = { state.haptics.focus() },
+                        onClearClick = { state.haptics.tap() },
+                    )
+
+                    if (rawAmt > 0) {
+                        GlassStatusPill(
+                            text = if (exceedsBalance) {
+                                "رصيد الصندوق غير كافٍ (المتاح ${PosFormatters.usd(availableBalanceUsd)})"
+                            } else {
+                                "المعادل المخصوم من الصندوق: ${PosFormatters.usd(estimatedUsd)}"
+                            },
+                            tint = if (exceedsBalance) semantic.danger else semantic.accent,
+                            background = if (exceedsBalance) semantic.dangerSoft else semantic.accentSoft,
+                            systemName = if (exceedsBalance) "exclamationmark.triangle.fill" else "arrow.left.arrow.right",
+                            modifier = Modifier.fillMaxWidth(),
                         )
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "تصنيف المصروف",
+                            style = GlasmioTheme.typography.labelMedium.copy(
+                                color = GlasmioTheme.colors.secondaryContent,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            DemoData.SHOP_EXPENSE_CATEGORIES.forEach { cat ->
+                                GlassCategoryChip(
+                                    label = cat,
+                                    selected = category == cat,
+                                    onClick = { state.haptics.selection(); category = cat },
+                                )
+                            }
+                        }
+                    }
+
+                    PosGlassInputField(
+                        value = description,
+                        onValueChange = { description = it },
+                        placeholder = "وصف واضح للمصروف...",
+                        label = "البيان / الوصف",
+                        leadingSystemName = "note.text",
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        onFocusTick = { state.haptics.focus() },
+                        onClearClick = { state.haptics.tap() },
+                    )
+
+                    PosGlassInputField(
+                        value = paidTo,
+                        onValueChange = { paidTo = it },
+                        placeholder = "اسم المستفيد أو الجهة (اختياري)",
+                        label = "المدفوع له",
+                        leadingSystemName = "person.fill",
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        onFocusTick = { state.haptics.focus() },
+                        onClearClick = { state.haptics.tap() },
+                    )
+
+                    PosGlassInputField(
+                        value = reference,
+                        onValueChange = { reference = it },
+                        placeholder = "رقم الفاتورة أو الإيصال (اختياري)",
+                        label = "الرقم المرجعي",
+                        leadingSystemName = "number",
+                        isLtr = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        onFocusTick = { state.haptics.focus() },
+                        onClearClick = { state.haptics.tap() },
+                    )
+
+                    GlasmioButton(
+                        onClick = {
+                            focusManager.clearFocus()
+                            keyboard?.hide()
+                            state.haptics.tap()
+                            scope.launch {
+                                saving = true
+                                val ok = state.createShopExpense(
+                                    amount = rawAmt,
+                                    currency = currency,
+                                    category = category,
+                                    description = description,
+                                    paidTo = paidTo,
+                                    referenceNumber = reference,
+                                )
+                                saving = false
+                                if (ok) onDismiss()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        size = GlasmioButtonSize.Large,
+                        emphasis = GlassEmphasis.Prominent,
+                        enabled = !saving && !exceedsBalance,
+                    ) {
+                        Text(if (saving) "جارٍ الحفظ والتحقق..." else "حفظ المصروف وخصمه من الصندوق", color = Color.White)
                     }
                 }
-            }
-
-            PosGlassInputField(
-                value = description,
-                onValueChange = { description = it },
-                placeholder = "وصف واضح للمصروف...",
-                label = "البيان / الوصف",
-                leadingSystemName = "note.text",
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                onFocusTick = { state.haptics.focus() },
-                onClearClick = { state.haptics.tap() },
-            )
-
-            PosGlassInputField(
-                value = paidTo,
-                onValueChange = { paidTo = it },
-                placeholder = "اسم المستفيد أو الجهة (اختياري)",
-                label = "المدفوع له",
-                leadingSystemName = "person.fill",
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                onFocusTick = { state.haptics.focus() },
-                onClearClick = { state.haptics.tap() },
-            )
-
-            PosGlassInputField(
-                value = reference,
-                onValueChange = { reference = it },
-                placeholder = "رقم الفاتورة أو الإيصال (اختياري)",
-                label = "الرقم المرجعي",
-                leadingSystemName = "number",
-                isLtr = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                onFocusTick = { state.haptics.focus() },
-                onClearClick = { state.haptics.tap() },
-            )
-
-            GlasmioButton(
-                onClick = {
-                    focusManager.clearFocus()
-                    keyboard?.hide()
-                    state.haptics.tap()
-                    scope.launch {
-                        saving = true
-                        val ok = state.createShopExpense(
-                            amount = rawAmt,
-                            currency = currency,
-                            category = category,
-                            description = description,
-                            paidTo = paidTo,
-                            referenceNumber = reference,
-                        )
-                        saving = false
-                        if (ok) onDismiss()
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                size = GlasmioButtonSize.Large,
-                emphasis = GlassEmphasis.Prominent,
-                enabled = !saving && !exceedsBalance,
-            ) {
-                Text(if (saving) "جارٍ الحفظ والتحقق..." else "حفظ المصروف وخصمه من الصندوق", color = Color.White)
             }
         }
     }

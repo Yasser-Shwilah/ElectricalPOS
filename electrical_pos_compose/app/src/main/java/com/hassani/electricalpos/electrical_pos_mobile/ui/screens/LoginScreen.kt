@@ -498,29 +498,35 @@ fun ServerConfigSheet(
         }
     }
 
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     GlasmioBottomSheet(
         visible = visible,
         onDismissRequest = {
             state.haptics.sheetDismiss()
             onDismiss()
         },
-        fitContent = true,
+        skipPartiallyExpanded = true,
         topBar = { GlasmioSheetTopToolbar(title = "الاتصال بالكمبيوتر (LAN / Tailscale)") },
+        topBarBlurProgress = io.github.neoruaa.glasmio.scaffold.rememberGlasmioHeaderScrollEdge(listState),
     ) {
         val safePadding = LocalGlasmioSheetContentPadding.current
-        Column(
+        io.github.neoruaa.glasmio.ui.GlasmioSheetCardList(
             modifier = Modifier
                 .fillMaxWidth()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    start = 20.dp,
-                    end = 20.dp,
-                    top = safePadding.calculateTopPadding() + 10.dp,
-                    bottom = safePadding.calculateBottomPadding() + 20.dp,
-                ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .weight(1f),
+            state = listState,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = safePadding.calculateTopPadding() + 12.dp,
+                bottom = safePadding.calculateBottomPadding() + 24.dp,
+            ),
         ) {
+            item(key = "server_form") {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
             io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl(
                 items = listOf(
                     com.hassani.electricalpos.electrical_pos_mobile.data.ConnectionMode.LAN to "داخل المحل (LAN)",
@@ -652,6 +658,8 @@ fun ServerConfigSheet(
                     emphasis = GlassEmphasis.Prominent,
                 ) {
                     Text("حفظ وتفعيل", color = Color.White)
+                }
+            }
                 }
             }
         }
