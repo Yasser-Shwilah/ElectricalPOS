@@ -82,7 +82,8 @@ if ([string]::IsNullOrWhiteSpace($env:JWT_SECRET)) {
     } else {
         New-Item -ItemType Directory -Path $secretDir -Force | Out-Null
         $bytes = New-Object byte[] 48
-        [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+        $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+        try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
         $env:JWT_SECRET = [Convert]::ToBase64String($bytes)
         Set-Content -Path $secretFile -Value $env:JWT_SECRET -NoNewline
         Write-Host "[OK] Generated strong local JWT signing key at $secretFile" -ForegroundColor Green

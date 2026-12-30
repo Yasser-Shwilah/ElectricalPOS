@@ -15,8 +15,8 @@ public sealed class CatalogController(PosDbContext db) : ControllerBase
     public async Task<ActionResult<List<CategoryDto>>> GetCategories()
     {
         var items = await db.Categories.AsNoTracking()
-            .Select(c => new CategoryDto(c.Id, c.Name, c.Products.Count))
             .OrderBy(c => c.Name)
+            .Select(c => new CategoryDto(c.Id, c.Name, c.Products.Count))
             .ToListAsync();
         return Ok(items);
     }
