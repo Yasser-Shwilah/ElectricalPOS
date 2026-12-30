@@ -31,15 +31,32 @@ namespace ElectricalPOS.Utilities
         /// </summary>
         private static TranslateTransform EnsureTranslateTransform(FrameworkElement element)
         {
+            if (element.RenderTransform.IsFrozen)
+                element.RenderTransform = element.RenderTransform.CloneCurrentValue();
+
             if (element.RenderTransform is TranslateTransform existing)
+            {
+                if (existing.IsFrozen)
+                {
+                    existing = existing.CloneCurrentValue();
+                    element.RenderTransform = existing;
+                }
                 return existing;
+            }
 
             if (element.RenderTransform is TransformGroup group)
             {
-                foreach (var child in group.Children)
+                for (int i = 0; i < group.Children.Count; i++)
                 {
-                    if (child is TranslateTransform tt)
+                    if (group.Children[i] is TranslateTransform tt)
+                    {
+                        if (tt.IsFrozen)
+                        {
+                            tt = tt.CloneCurrentValue();
+                            group.Children[i] = tt;
+                        }
                         return tt;
+                    }
                 }
                 var added = new TranslateTransform();
                 group.Children.Add(added);
