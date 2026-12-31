@@ -328,11 +328,19 @@ fun PosScreen(
                 )
             }
         } else {
+            val activeCurrency = state.invoiceCurrency
+            val activeRate = state.exchangeRate
             itemsIndexed(
                 items = filteredProducts,
                 key = { _, p -> "pos_${p.id}" },
+                contentType = { _, _ -> "pos_product_row" },
             ) { idx, p ->
                 val inCartQty = cartQtyMap[p.id] ?: 0
+                val categoryIcon = remember(p.categoryName) { PosFormatters.categorySymbol(p.categoryName) }
+                val rowSubtitle = remember(p.quantity, p.salePrice, activeCurrency, activeRate) {
+                    "المتوفر: ${PosFormatters.intCount(p.quantity)} • ${PosFormatters.currency(p.salePrice, activeCurrency, activeRate)}"
+                }
+                val qtyBadge = remember(inCartQty) { PosFormatters.ltr("×$inCartQty") }
                 PosLazyGroupedCardItem(
                     isFirst = idx == 0,
                     isLast = idx == filteredProducts.lastIndex,
@@ -345,7 +353,7 @@ fun PosScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         GlassIconBadge(
-                            systemName = PosFormatters.categorySymbol(p.categoryName),
+                            systemName = categoryIcon,
                             tint = if (inCartQty > 0) semantic.accent else colors.secondaryContent,
                             background = if (inCartQty > 0) semantic.accentSoft else if (semantic.isDark) Color.White.copy(alpha = 0.08f) else Color(0x14747480),
                             sizeDp = 38,
@@ -364,7 +372,7 @@ fun PosScreen(
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
-                                text = "المتوفر: ${PosFormatters.intCount(p.quantity)} • ${PosFormatters.currency(p.salePrice, state.invoiceCurrency, state.exchangeRate)}",
+                                text = rowSubtitle,
                                 style = semantic.tabularStyle.copy(
                                     fontSize = 12.sp,
                                     color = colors.secondaryContent,
@@ -381,7 +389,7 @@ fun PosScreen(
                         ) {
                             if (inCartQty > 0) {
                                 GlassStatusPill(
-                                    text = PosFormatters.ltr("×$inCartQty"),
+                                    text = qtyBadge,
                                     tint = semantic.accent,
                                     background = semantic.accentSoft,
                                 )

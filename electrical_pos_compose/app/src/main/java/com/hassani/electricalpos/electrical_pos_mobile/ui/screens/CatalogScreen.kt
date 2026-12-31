@@ -203,7 +203,7 @@ fun CatalogScreen(
         },
         modifier = modifier.fillMaxSize(),
     ) {
-        item(key = "search_bar") {
+        item(key = "search_bar", contentType = "search") {
             PosGlassSearchBar(
                 query = query,
                 onQueryChange = { query = it },
@@ -219,7 +219,7 @@ fun CatalogScreen(
             )
         }
 
-        item(key = "cat_chips") {
+        item(key = "cat_chips", contentType = "chips") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -233,16 +233,18 @@ fun CatalogScreen(
                     onClick = { state.haptics.selection(); selectedCategoryId = 0 },
                 )
                 state.categories.forEach { cat ->
-                    GlassCategoryChip(
-                        label = cat.name,
-                        selected = selectedCategoryId == cat.id,
-                        onClick = { state.haptics.selection(); selectedCategoryId = cat.id },
-                    )
+                    androidx.compose.runtime.key(cat.id) {
+                        GlassCategoryChip(
+                            label = cat.name,
+                            selected = selectedCategoryId == cat.id,
+                            onClick = { state.haptics.selection(); selectedCategoryId = cat.id },
+                        )
+                    }
                 }
             }
         }
 
-        item(key = "stock_chips") {
+        item(key = "stock_chips", contentType = "chips") {
             Row(
                 modifier = Modifier.padding(bottom = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -266,7 +268,7 @@ fun CatalogScreen(
         }
 
         if (filtered.isEmpty()) {
-            item(key = "empty") {
+            item(key = "empty", contentType = "empty") {
                 val showCatalogSkeleton = com.hassani.electricalpos.electrical_pos_mobile.ui.components.rememberDelayedSkeletonVisibility(
                     isLoading = state.isRefreshing && state.products.isEmpty(),
                 )
@@ -283,9 +285,11 @@ fun CatalogScreen(
                 }
             }
         } else {
+            val activeRate = state.exchangeRate
             itemsIndexed(
                 items = filtered,
                 key = { _, p -> p.id },
+                contentType = { _, _ -> "catalog_product_row" },
             ) { idx, product ->
                 val statusTint = when {
                     product.isOutOfStock -> semantic.danger
@@ -296,6 +300,18 @@ fun CatalogScreen(
                     product.isOutOfStock -> semantic.dangerSoft
                     product.isLowStock -> semantic.warningSoft
                     else -> semantic.successSoft
+                }
+                val categoryIcon = remember(product.categoryName) {
+                    PosFormatters.categorySymbol(product.categoryName)
+                }
+                val rowMeta = remember(product.categoryName, product.modelNumber) {
+                    if (product.modelNumber.isNullOrBlank()) product.categoryName
+                    else "${product.categoryName} • ${PosFormatters.ltr(product.modelNumber)}"
+                }
+                val usdLabel = remember(product.salePrice) { PosFormatters.usd(product.salePrice) }
+                val sypLabel = remember(product.salePrice, activeRate) { PosFormatters.syp(product.salePrice * activeRate) }
+                val qtyLabel = remember(product.isOutOfStock, product.quantity) {
+                    if (product.isOutOfStock) "نافد" else PosFormatters.intCount(product.quantity)
                 }
                 PosLazyGroupedCardItem(
                     isFirst = idx == 0,
@@ -309,7 +325,7 @@ fun CatalogScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         GlassIconBadge(
-                            systemName = PosFormatters.categorySymbol(product.categoryName),
+                            systemName = categoryIcon,
                             tint = statusTint,
                             background = statusBg,
                             sizeDp = 40,
@@ -328,7 +344,7 @@ fun CatalogScreen(
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
-                                text = listOfNotNull(product.categoryName, product.modelNumber?.let(PosFormatters::ltr)).joinToString(" • "),
+                                text = rowMeta,
                                 style = GlasmioTheme.typography.bodySmall.copy(color = colors.secondaryContent, lineHeight = 17.sp),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -339,7 +355,7 @@ fun CatalogScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = PosFormatters.usd(product.salePrice),
+                                    text = usdLabel,
                                     style = semantic.tabularStyle.copy(
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
@@ -348,7 +364,7 @@ fun CatalogScreen(
                                     ),
                                 )
                                 Text(
-                                    text = PosFormatters.syp(product.salePrice * state.exchangeRate),
+                                    text = sypLabel,
                                     style = semantic.tabularStyle.copy(
                                         fontSize = 11.sp,
                                         color = colors.tertiaryContent,
@@ -365,7 +381,7 @@ fun CatalogScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             GlassStatusPill(
-                                text = if (product.isOutOfStock) "نافد" else PosFormatters.intCount(product.quantity),
+                                text = qtyLabel,
                                 tint = statusTint,
                                 background = statusBg,
                             )

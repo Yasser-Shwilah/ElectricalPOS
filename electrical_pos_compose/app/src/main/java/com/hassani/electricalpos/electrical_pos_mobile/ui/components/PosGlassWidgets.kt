@@ -228,13 +228,13 @@ fun PosPinnedGlassListPage(
         background = { LiquidGlassAmbientBackdrop() },
         showScrollBar = true,
     ) { contentPadding ->
-        val horizontalSafe = androidx.compose.foundation.layout.WindowInsets.navigationBars
-            .let { nav ->
-                androidx.compose.foundation.layout.WindowInsets.displayCutout
-                    .union(nav)
-                    .only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)
-                    .asPaddingValues()
-            }
+        val navInsets = androidx.compose.foundation.layout.WindowInsets.navigationBars
+        val cutoutInsets = androidx.compose.foundation.layout.WindowInsets.displayCutout
+        val horizontalSafe = remember(navInsets, cutoutInsets) {
+            cutoutInsets
+                .union(navInsets)
+                .only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)
+        }.asPaddingValues()
         val listContentPadding = remember(contentPadding, horizontalContentPadding, horizontalSafe) {
             object : PaddingValues by contentPadding {
                 override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp =
@@ -354,10 +354,11 @@ fun GlassIconBadge(
     modifier: Modifier = Modifier,
     sizeDp: Int = 38,
 ) {
+    val shape = remember(sizeDp) { ContinuousRoundedRectangle((sizeDp * 0.30f).dp) }
     Box(
         modifier = modifier
             .size(sizeDp.dp)
-            .clip(ContinuousRoundedRectangle((sizeDp * 0.30f).dp))
+            .clip(shape)
             .background(background),
         contentAlignment = Alignment.Center,
     ) {

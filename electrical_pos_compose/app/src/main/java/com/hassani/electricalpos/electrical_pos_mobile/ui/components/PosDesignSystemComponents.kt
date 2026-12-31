@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
@@ -56,8 +57,11 @@ import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
 
 /**
  * Unified, accessible, theme-aware Liquid Glass filter/action chip.
- * Powered directly by Glasmio's optical [GlassSurface] (`GlassEmphasis.Regular`) —
- * matching the exact crystal-clear refractive feel of the Demo button.
+ *
+ * Defaults to a zero-shader optical Liquid Glass capsule (translucent vertical fill +
+ * crisp top-lit specular hairline rim) so horizontal rows and scrolling `LazyColumn`s
+ * glide at locked 120fps without spawning 8–16 simultaneous AGSL refraction passes.
+ * Standalone CTAs can opt into live [GlassSurface] refraction via [useLiveGlass] = true.
  */
 @Composable
 fun PosGlassChip(
@@ -71,43 +75,26 @@ fun PosGlassChip(
     verticalPadding: Dp = 6.5.dp,
     fontSizeSp: Float = 11.5f,
     useSubtleSurface: Boolean = false,
+    useLiveGlass: Boolean = false,
 ) {
     val colors = GlasmioTheme.colors
     val semantic = LocalPosSemanticColors.current
+    val isDark = semantic.isDark
+    val reduce = GlasmioTheme.appearance.reduceTransparency
     val reduced = LocalReducedMotion.current
     val interaction = remember { MutableInteractionSource() }
     val activeAccent = accentColor ?: semantic.accent
-    val backdrop = LocalGlassBackdrop.current
 
     val fg by animateColorAsState(
         targetValue = if (selected) activeAccent else colors.content,
         animationSpec = PosMotion.colorSpec(reducedMotion = reduced),
         label = "pos_glass_chip_fg",
     )
-    val rimColor by animateColorAsState(
-        targetValue = if (selected) activeAccent.copy(alpha = if (semantic.isDark) 0.55f else 0.42f) else Color.Transparent,
-        animationSpec = PosMotion.colorSpec(reducedMotion = reduced),
-        label = "pos_glass_chip_rim",
-    )
 
-    GlassSurface(
-        modifier = modifier
-            .semantics {
-                this.role = Role.Button
-                this.selected = selected
-            }
-            .posPressScale(pressedScale = 0.92f, interactionSource = interaction)
-            .then(
-                if (selected) Modifier.border(1.0.dp, rimColor, CircleShape) else Modifier,
-            ),
-        backdrop = backdrop,
-        shape = CircleShape,
-        emphasis = GlassEmphasis.Regular,
-    ) {
+    val chipContent: @Composable () -> Unit = {
         Row(
             modifier = Modifier
                 .clip(CircleShape)
-                .background(if (selected) activeAccent.copy(alpha = if (semantic.isDark) 0.14f else 0.10f) else Color.Transparent)
                 .clickable(
                     interactionSource = interaction,
                     indication = null,
@@ -136,6 +123,81 @@ fun PosGlassChip(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+    }
+
+    if (useLiveGlass) {
+        val backdrop = LocalGlassBackdrop.current
+        val rimColor by animateColorAsState(
+            targetValue = if (selected) activeAccent.copy(alpha = if (isDark) 0.55f else 0.42f) else Color.Transparent,
+            animationSpec = PosMotion.colorSpec(reducedMotion = reduced),
+            label = "pos_glass_chip_rim",
+        )
+        GlassSurface(
+            modifier = modifier
+                .semantics {
+                    this.role = Role.Button
+                    this.selected = selected
+                }
+                .posPressScale(pressedScale = 0.93f, interactionSource = interaction)
+                .then(
+                    if (selected) Modifier.border(1.0.dp, rimColor, CircleShape) else Modifier,
+                ),
+            backdrop = backdrop,
+            shape = CircleShape,
+            emphasis = GlassEmphasis.Regular,
+        ) {
+            Box(
+                modifier = Modifier.background(
+                    if (selected) activeAccent.copy(alpha = if (isDark) 0.14f else 0.10f) else Color.Transparent,
+                ),
+            ) {
+                chipContent()
+            }
+        }
+    } else {
+        val fillBrush = remember(selected, isDark, useSubtleSurface, reduce, activeAccent) {
+            when {
+                selected && isDark -> Brush.verticalGradient(
+                    listOf(activeAccent.copy(alpha = 0.25f), activeAccent.copy(alpha = 0.13f)),
+                )
+                selected -> Brush.verticalGradient(
+                    listOf(activeAccent.copy(alpha = 0.16f), activeAccent.copy(alpha = 0.08f)),
+                )
+                reduce && isDark -> Brush.verticalGradient(listOf(Color(0xFF1D2430), Color(0xFF171D27)))
+                reduce -> Brush.verticalGradient(listOf(Color.White, Color(0xFFF3F6FA)))
+                isDark && useSubtleSurface -> Brush.verticalGradient(listOf(Color(0x1EFFFFFF), Color(0x0EFFFFFF)))
+                isDark -> Brush.verticalGradient(listOf(Color(0x28FFFFFF), Color(0x14FFFFFF)))
+                useSubtleSurface -> Brush.verticalGradient(listOf(Color(0xD8FFFFFF), Color(0xB8F1F5FA)))
+                else -> Brush.verticalGradient(listOf(Color(0xF0FFFFFF), Color(0xCCEEF3FA)))
+            }
+        }
+        val borderBrush = remember(selected, isDark, useSubtleSurface, activeAccent) {
+            when {
+                selected && isDark -> Brush.verticalGradient(
+                    listOf(activeAccent.copy(alpha = 0.68f), activeAccent.copy(alpha = 0.36f)),
+                )
+                selected -> Brush.verticalGradient(
+                    listOf(activeAccent.copy(alpha = 0.52f), activeAccent.copy(alpha = 0.28f)),
+                )
+                isDark && useSubtleSurface -> Brush.verticalGradient(listOf(Color(0x2AFFFFFF), Color(0x10FFFFFF)))
+                isDark -> Brush.verticalGradient(listOf(Color(0x3DFFFFFF), Color(0x12FFFFFF), Color(0x1CFFFFFF)))
+                useSubtleSurface -> Brush.verticalGradient(listOf(Color(0xE6FFFFFF), Color(0x140B1F3A)))
+                else -> Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0x180B1F3A), Color(0x240B1F3A)))
+            }
+        }
+        Box(
+            modifier = modifier
+                .semantics {
+                    this.role = Role.Button
+                    this.selected = selected
+                }
+                .posPressScale(pressedScale = 0.94f, interactionSource = interaction)
+                .clip(CircleShape)
+                .background(fillBrush)
+                .border(if (selected) 1.0.dp else 0.75.dp, borderBrush, CircleShape),
+        ) {
+            chipContent()
         }
     }
 }

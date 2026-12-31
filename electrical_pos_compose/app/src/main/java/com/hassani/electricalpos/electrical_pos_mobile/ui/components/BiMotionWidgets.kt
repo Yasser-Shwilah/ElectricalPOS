@@ -154,7 +154,7 @@ fun BiStaggeredEntrance(
 
     LaunchedEffect(Unit) {
         if (!reducedMotion && !shown) {
-            val delayMs = (index.coerceAtMost(5) * 40L)
+            val delayMs = (index.coerceAtMost(3) * 26L)
             if (delayMs > 0L) kotlinx.coroutines.delay(delayMs)
             shown = true
         }
@@ -162,12 +162,12 @@ fun BiStaggeredEntrance(
 
     val alpha by animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
-        animationSpec = PosMotion.fadeSpec(PosMotionDurations.STANDARD, reducedMotion),
+        animationSpec = PosMotion.fadeSpec(PosMotionDurations.SMALL, reducedMotion),
         label = "bi_enter_alpha",
     )
     val translationY by animateFloatAsState(
-        targetValue = if (shown) 0f else 18f,
-        animationSpec = PosMotion.standard(reducedMotion),
+        targetValue = if (shown) 0f else 12f,
+        animationSpec = PosMotion.snappy(reducedMotion),
         label = "bi_enter_y",
     )
 
