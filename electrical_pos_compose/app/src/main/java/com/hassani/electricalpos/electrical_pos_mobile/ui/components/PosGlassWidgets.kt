@@ -335,51 +335,15 @@ fun GlassCategoryChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = GlasmioTheme.colors
-    val semantic = LocalPosSemanticColors.current
-    val reduced = LocalReducedMotion.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val targetBg = when {
-        selected -> semantic.accent
-        else -> semantic.glass.chipSurfaceSubtle
-    }
-    val targetFg = if (selected) Color.White else colors.content
-    val targetBorder = when {
-        selected -> Color.Transparent
-        else -> semantic.glass.chipBorder
-    }
-    val bg by animateColorAsState(targetBg, PosMotion.colorSpec(reducedMotion = reduced), label = "chip_bg")
-    val fg by animateColorAsState(targetFg, PosMotion.colorSpec(reducedMotion = reduced), label = "chip_fg")
-    val borderColor by animateColorAsState(targetBorder, PosMotion.colorSpec(reducedMotion = reduced), label = "chip_border")
-
-    Box(
-        modifier = modifier
-            .semantics {
-                this.role = androidx.compose.ui.semantics.Role.Button
-                this.selected = selected
-            }
-            .posPressScale(pressedScale = 0.94f, interactionSource = interactionSource)
-            .clip(CircleShape)
-            .background(bg)
-            .border(0.75.dp, borderColor, CircleShape)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick,
-            )
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = GlasmioTheme.typography.labelMedium.copy(
-                color = fg,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                lineHeight = 18.sp,
-            ),
-            maxLines = 1,
-        )
-    }
+    PosGlassChip(
+        label = label,
+        selected = selected,
+        onClick = onClick,
+        modifier = modifier,
+        horizontalPadding = 14.dp,
+        verticalPadding = 8.dp,
+        fontSizeSp = 12f,
+    )
 }
 
 @Composable

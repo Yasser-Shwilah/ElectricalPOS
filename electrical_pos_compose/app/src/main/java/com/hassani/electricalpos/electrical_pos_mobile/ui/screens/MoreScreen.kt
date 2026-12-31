@@ -245,7 +245,7 @@ fun MoreScreen(
                     GlasmioButton(
                         onClick = { state.haptics.sheetOpen(); onOpenExchangeSheet() },
                         size = GlasmioButtonSize.Small,
-                        emphasis = GlassEmphasis.Prominent,
+                        emphasis = GlassEmphasis.Regular,
                     ) {
                         Text("تعديل")
                     }
@@ -561,7 +561,7 @@ fun ExchangeRateSheet(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 size = GlasmioButtonSize.Large,
-                emphasis = GlassEmphasis.Prominent,
+                emphasis = GlassEmphasis.Regular,
                 enabled = !saving,
             ) {
                 Text(if (saving) "جارٍ الحفظ..." else "حفظ سعر الصرف")
@@ -756,11 +756,11 @@ fun InvoicesSheet(
                             },
                             modifier = Modifier.weight(1f),
                             size = GlasmioButtonSize.Medium,
-                            emphasis = GlassEmphasis.Prominent,
+                            emphasis = GlassEmphasis.Regular,
                         ) {
-                            SfIcon("printer.fill", null, tint = androidx.compose.ui.graphics.Color.White, size = 15.dp)
+                            SfIcon("printer.fill", null, tint = semantic.accent, size = 15.dp)
                             Spacer(Modifier.width(6.dp))
-                            Text("طباعة PDF", maxLines = 1, softWrap = false, color = androidx.compose.ui.graphics.Color.White)
+                            Text("طباعة PDF", maxLines = 1, softWrap = false, color = semantic.accent)
                         }
                         GlasmioButton(
                             onClick = {
@@ -983,7 +983,7 @@ private fun CashbookSheet(
                                 },
                                 modifier = Modifier.weight(1f),
                                 size = GlasmioButtonSize.Medium,
-                                emphasis = GlassEmphasis.Prominent,
+                                emphasis = GlassEmphasis.Regular,
                                 enabled = !saving,
                             ) {
                                 Text(if (saving) "جارٍ الحفظ..." else if (editingTx == null) "حفظ الحركة" else "تحديث")

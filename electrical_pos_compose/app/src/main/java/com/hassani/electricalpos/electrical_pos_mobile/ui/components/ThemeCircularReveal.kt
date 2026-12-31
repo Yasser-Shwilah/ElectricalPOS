@@ -341,95 +341,45 @@ fun ThemeModeSelectorRow(
             }
         }
 
-        BoxWithConstraints(
+        val modePairs = remember(modes) { modes.map { it to it.label } }
+        val backdrop = io.github.neoruaa.glasmio.glass.LocalGlassBackdrop.current
+        val centers = remember { mutableMapOf<AppThemeMode, Offset?>() }
+
+        io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl(
+            items = modePairs,
+            selected = selectedMode,
+            onSelected = { mode ->
+                onSelectMode(mode, centers[mode])
+            },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(46.dp)
-                .clip(trackShape)
-                .background(if (isDark) Color(0x38080C12) else Color(0x120B1F3A))
-                .border(
-                    width = 0.75.dp,
-                    color = if (isDark) Color(0x22FFFFFF) else Color(0x160B1F3A),
-                    shape = trackShape,
-                )
-                .padding(4.dp),
-        ) {
-            val segmentWidth = maxWidth / modes.size
-            val indicatorOffset by animateDpAsState(
-                targetValue = segmentWidth * selectedIndex,
-                animationSpec = PosMotion.snappy(reducedMotion),
-                label = "theme_segment_offset",
-            )
-
-            Box(
+                .height(46.dp),
+            backdrop = backdrop,
+        ) { mode, isSelected ->
+            val contentColor = if (isSelected) semantic.accent else colors.secondaryContent
+            Row(
                 modifier = Modifier
-                    .offset(x = indicatorOffset)
-                    .width(segmentWidth)
-                    .fillMaxHeight()
-                    .clip(thumbShape)
-                    .background(
-                        Brush.verticalGradient(
-                            if (isDark) {
-                                listOf(Color(0x524EA1FF), Color(0x332A6AC8))
-                            } else {
-                                listOf(Color.White, Color(0xFFF0F5FF))
-                            },
-                        ),
-                    )
-                    .border(
-                        width = 0.8.dp,
-                        color = if (isDark) Color(0x5593C5FD) else Color(0x220B5CD6),
-                        shape = thumbShape,
+                    .fillMaxSize()
+                    .onGloballyPositioned { coords ->
+                        centers[mode] = coords.boundsInWindow().center
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            ) {
+                ThemeModeVectorIcon(
+                    mode = mode,
+                    tint = contentColor,
+                    modifier = Modifier.size(15.dp),
+                )
+                Text(
+                    text = mode.label,
+                    style = GlasmioTheme.typography.labelMedium.copy(
+                        color = contentColor,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        lineHeight = 18.sp,
                     ),
-            )
-
-            Row(modifier = Modifier.fillMaxSize()) {
-                modes.forEach { mode ->
-                    val isSelected = mode == selectedMode
-                    val contentColor by animateColorAsState(
-                        targetValue = when {
-                            isSelected && isDark -> Color.White
-                            isSelected -> semantic.accent
-                            else -> colors.secondaryContent
-                        },
-                        animationSpec = tween(160),
-                        label = "theme_segment_tint",
-                    )
-                    var itemCenter by remember { mutableStateOf<Offset?>(null) }
-
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clip(thumbShape)
-                            .onGloballyPositioned { coords ->
-                                itemCenter = coords.boundsInWindow().center
-                            }
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) {
-                                onSelectMode(mode, itemCenter)
-                            },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                    ) {
-                        ThemeModeVectorIcon(
-                            mode = mode,
-                            tint = contentColor,
-                            modifier = Modifier.size(15.dp),
-                        )
-                        Text(
-                            text = mode.label,
-                            style = GlasmioTheme.typography.labelMedium.copy(
-                                color = contentColor,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                lineHeight = 18.sp,
-                            ),
-                            maxLines = 1,
-                        )
-                    }
-                }
+                    maxLines = 1,
+                )
             }
         }
     }

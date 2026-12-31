@@ -363,9 +363,9 @@ fun KpiDetailSheet(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         size = GlasmioButtonSize.Medium,
-                        emphasis = GlassEmphasis.Prominent,
+                        emphasis = GlassEmphasis.Regular,
                     ) {
-                        Text("استعراض سجل الفواتير الكامل", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("استعراض سجل الفواتير الكامل", color = semantic.accent, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -455,9 +455,9 @@ fun MonthDetailSheet(
                     onClick = { onDismiss(); onOpenInvoicesSheet() },
                     modifier = Modifier.fillMaxWidth(),
                     size = GlasmioButtonSize.Medium,
-                    emphasis = GlassEmphasis.Prominent,
+                    emphasis = GlassEmphasis.Regular,
                 ) {
-                    Text("فتح سجل الفواتير", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("فتح سجل الفواتير", color = semantic.accent, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -788,11 +788,11 @@ fun CustomDateRangeSheet(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     size = GlasmioButtonSize.Large,
-                    emphasis = GlassEmphasis.Prominent,
+                    emphasis = GlassEmphasis.Regular,
                 ) {
-                    SfIcon("checkmark.circle.fill", null, tint = Color.White, size = 16.dp)
+                    SfIcon("checkmark.circle.fill", null, tint = semantic.accent, size = 16.dp)
                     Spacer(Modifier.width(8.dp))
-                    Text("تطبيق الفترة", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("تطبيق الفترة", color = semantic.accent, fontWeight = FontWeight.Bold)
                 }
             }
         }

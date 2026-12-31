@@ -504,15 +504,15 @@ fun SaleSuccessOverlay(
                         .fillMaxWidth()
                         .height(50.dp),
                     size = GlasmioButtonSize.Large,
-                    emphasis = GlassEmphasis.Prominent,
+                    emphasis = GlassEmphasis.Regular,
                 ) {
-                    SfIcon("plus.circle.fill", null, tint = Color.White, size = 17.dp)
+                    SfIcon("plus.circle.fill", null, tint = semantic.accent, size = 17.dp)
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = "فاتورة جديدة",
                         style = GlasmioTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = semantic.accent,
                         ),
                         maxLines = 1,
                         softWrap = false,

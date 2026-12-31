@@ -360,18 +360,18 @@ fun LoginScreen(state: PosAppState) {
 
                     Spacer(Modifier.height(4.dp))
 
-                    // Preserved Glasmio Liquid Glass primary CTA button
+                    // Unified Glasmio Liquid Glass primary CTA button (matches Demo refractive style)
                     GlasmioButton(
                         onClick = submitLogin,
                         modifier = Modifier.fillMaxWidth(),
                         size = GlasmioButtonSize.Large,
-                        emphasis = GlassEmphasis.Prominent,
+                        emphasis = GlassEmphasis.Regular,
                         enabled = !state.isLoading,
                     ) {
                         SfIcon(
                             systemName = "arrow.left.circle.fill",
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = semantic.accent,
                             size = 18.dp,
                         )
                         Spacer(Modifier.width(8.dp))
@@ -379,7 +379,7 @@ fun LoginScreen(state: PosAppState) {
                             text = if (state.isLoading) "جارٍ تسجيل الدخول..." else "دخول إلى النظام",
                             style = GlasmioTheme.typography.titleSmall.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White,
+                                color = semantic.accent,
                             ),
                         )
                     }
@@ -657,9 +657,9 @@ fun ServerConfigSheet(
                     onClick = saveUrl,
                     modifier = Modifier.weight(1f),
                     size = GlasmioButtonSize.Medium,
-                    emphasis = GlassEmphasis.Prominent,
+                    emphasis = GlassEmphasis.Regular,
                 ) {
-                    Text("حفظ وتفعيل", color = Color.White)
+                    Text("حفظ وتفعيل", color = semantic.accent, fontWeight = FontWeight.SemiBold)
                 }
             }
                 }

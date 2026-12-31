@@ -123,9 +123,9 @@ fun PurchasesSheet(
                                 onClick = { state.haptics.sheetOpen(); showCreate = true },
                                 modifier = Modifier.fillMaxWidth(),
                                 size = GlasmioButtonSize.Medium,
-                                emphasis = GlassEmphasis.Prominent,
+                                emphasis = GlassEmphasis.Regular,
                             ) {
-                                SfIcon("plus.circle.fill", null, tint = androidx.compose.ui.graphics.Color.White, size = 16.dp)
+                                SfIcon("plus.circle.fill", null, tint = semantic.accent, size = 16.dp)
                                 Spacer(Modifier.width(6.dp))
                                 Text("فاتورة شراء جديدة (توريد مخزون)")
                             }
@@ -323,7 +323,7 @@ fun PurchasesSheet(
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                                 size = GlasmioButtonSize.Large,
-                                emphasis = GlassEmphasis.Prominent,
+                                emphasis = GlassEmphasis.Regular,
                                 enabled = !saving && draftItems.isNotEmpty() && supplierId > 0,
                             ) { Text(if (saving) "جارٍ الحفظ..." else "اعتماد فاتورة الشراء") }
                         }
@@ -410,7 +410,7 @@ fun PurchasesSheet(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         size = GlasmioButtonSize.Medium,
-                        emphasis = GlassEmphasis.Prominent,
+                        emphasis = GlassEmphasis.Regular,
                         enabled = !saving,
                     ) { Text(if (saving) "جارٍ السداد..." else "تسجيل سداد للمورد") }
                 }
@@ -613,9 +613,9 @@ fun ReportsSheet(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         size = GlasmioButtonSize.Large,
-                        emphasis = GlassEmphasis.Prominent,
+                        emphasis = GlassEmphasis.Regular,
                     ) {
-                        SfIcon("printer.fill", null, tint = androidx.compose.ui.graphics.Color.White, size = 16.dp)
+                        SfIcon("printer.fill", null, tint = semantic.accent, size = 16.dp)
                         Spacer(Modifier.width(8.dp))
                         Text("طباعة التقرير / حفظ PDF")
                     }

@@ -182,11 +182,11 @@ fun ShopExpensesSheet(
                             },
                             modifier = Modifier.fillMaxWidth(),
                             size = GlasmioButtonSize.Medium,
-                            emphasis = GlassEmphasis.Prominent,
+                            emphasis = GlassEmphasis.Regular,
                         ) {
-                            SfIcon("plus.circle.fill", null, tint = Color.White, size = 16.dp)
+                            SfIcon("plus.circle.fill", null, tint = semantic.accent, size = 16.dp)
                             Spacer(Modifier.width(6.dp))
-                            Text("تسجيل مصروف محل جديد", color = Color.White)
+                            Text("تسجيل مصروف محل جديد", color = semantic.accent)
                         }
                     }
                 }
@@ -473,10 +473,10 @@ private fun AddShopExpenseSheet(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         size = GlasmioButtonSize.Large,
-                        emphasis = GlassEmphasis.Prominent,
+                        emphasis = GlassEmphasis.Regular,
                         enabled = !saving && !exceedsBalance,
                     ) {
-                        Text(if (saving) "جارٍ الحفظ والتحقق..." else "حفظ المصروف وخصمه من الصندوق", color = Color.White)
+                        Text(if (saving) "جارٍ الحفظ والتحقق..." else "حفظ المصروف وخصمه من الصندوق", color = semantic.accent)
                     }
                 }
             }

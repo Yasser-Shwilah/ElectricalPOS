@@ -501,8 +501,8 @@ fun CatalogScreen(
                     },
                     modifier = Modifier.weight(1f),
                     size = GlasmioButtonSize.Medium,
-                    emphasis = GlassEmphasis.Prominent,
-                ) { Text("تطبيق", color = Color.White) }
+                    emphasis = GlassEmphasis.Regular,
+                ) { Text("تطبيق", color = semantic.accent, fontWeight = FontWeight.SemiBold) }
             }
         }
     }
@@ -621,7 +621,7 @@ private fun StockAuditSheet(
                         },
                         modifier = Modifier.weight(1f),
                         size = GlasmioButtonSize.Medium,
-                        emphasis = GlassEmphasis.Prominent,
+                        emphasis = GlassEmphasis.Regular,
                         enabled = !saving,
                     ) {
                         Text(if (saving) "جارٍ الحفظ..." else "حفظ الجرد")

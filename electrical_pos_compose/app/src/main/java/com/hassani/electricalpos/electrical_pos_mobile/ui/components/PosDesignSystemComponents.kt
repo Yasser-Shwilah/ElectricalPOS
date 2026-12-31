@@ -29,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
@@ -48,13 +47,17 @@ import com.hassani.electricalpos.electrical_pos_mobile.core.posPressScale
 import com.hassani.electricalpos.electrical_pos_mobile.theme.LocalPosSemanticColors
 import com.hassani.electricalpos.electrical_pos_mobile.theme.PosRadii
 import com.hassani.electricalpos.electrical_pos_mobile.theme.PosSpacing
-import com.kyant.capsule.ContinuousRoundedRectangle
 import io.github.neoruaa.glasmio.core.GlasmioTheme
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.glass.GlassSurface
+import io.github.neoruaa.glasmio.glass.LocalGlassBackdrop
 import io.github.neoruaa.glasmio.icons.SfIcon
+import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
 
 /**
  * Unified, accessible, theme-aware Liquid Glass filter/action chip.
- * Features translucent frosted depth, a top-lit specular glass rim, and snappy jelly spring press.
+ * Powered directly by Glasmio's optical [GlassSurface] (`GlassEmphasis.Regular`) —
+ * matching the exact crystal-clear refractive feel of the Demo button.
  */
 @Composable
 fun PosGlassChip(
@@ -74,98 +77,72 @@ fun PosGlassChip(
     val reduced = LocalReducedMotion.current
     val interaction = remember { MutableInteractionSource() }
     val activeAccent = accentColor ?: semantic.accent
-    val isDark = semantic.isDark
+    val backdrop = LocalGlassBackdrop.current
 
-    val fillBrush = remember(selected, isDark, activeAccent, useSubtleSurface) {
-        when {
-            selected -> Brush.verticalGradient(
-                listOf(
-                    activeAccent.copy(alpha = if (isDark) 0.50f else 0.90f),
-                    activeAccent.copy(alpha = if (isDark) 0.30f else 0.74f),
-                ),
-            )
-            isDark && useSubtleSurface -> Brush.verticalGradient(
-                listOf(Color(0x22FFFFFF), Color(0x10FFFFFF)),
-            )
-            isDark -> Brush.verticalGradient(
-                listOf(Color(0x2EFFFFFF), Color(0x14FFFFFF)),
-            )
-            useSubtleSurface -> Brush.verticalGradient(
-                listOf(Color(0xB8FFFFFF), Color(0x88F4F7FC)),
-            )
-            else -> Brush.verticalGradient(
-                listOf(Color(0xE8FFFFFF), Color(0xB8EDF3FA)),
-            )
-        }
-    }
-    val borderBrush = remember(selected, isDark, activeAccent) {
-        when {
-            selected -> Brush.verticalGradient(
-                listOf(
-                    Color.White.copy(alpha = if (isDark) 0.58f else 0.62f),
-                    activeAccent.copy(alpha = if (isDark) 0.38f else 0.25f),
-                ),
-            )
-            isDark -> Brush.verticalGradient(
-                listOf(Color(0x42FFFFFF), Color(0x14FFFFFF)),
-            )
-            else -> Brush.verticalGradient(
-                listOf(Color(0xFFFFFFFF), Color(0x220B1F3A)),
-            )
-        }
-    }
     val fg by animateColorAsState(
-        targetValue = when {
-            selected -> Color.White
-            else -> colors.content
-        },
+        targetValue = if (selected) activeAccent else colors.content,
         animationSpec = PosMotion.colorSpec(reducedMotion = reduced),
         label = "pos_glass_chip_fg",
     )
+    val rimColor by animateColorAsState(
+        targetValue = if (selected) activeAccent.copy(alpha = if (semantic.isDark) 0.55f else 0.42f) else Color.Transparent,
+        animationSpec = PosMotion.colorSpec(reducedMotion = reduced),
+        label = "pos_glass_chip_rim",
+    )
 
-    Row(
+    GlassSurface(
         modifier = modifier
             .semantics {
                 this.role = Role.Button
                 this.selected = selected
             }
             .posPressScale(pressedScale = 0.92f, interactionSource = interaction)
-            .clip(CircleShape)
-            .background(fillBrush)
-            .border(0.85.dp, borderBrush, CircleShape)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                onClick = onClick,
-            )
-            .padding(horizontal = horizontalPadding, vertical = verticalPadding),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+            .then(
+                if (selected) Modifier.border(1.0.dp, rimColor, CircleShape) else Modifier,
+            ),
+        backdrop = backdrop,
+        shape = CircleShape,
+        emphasis = GlassEmphasis.Regular,
     ) {
-        if (leadingSystemName != null) {
-            SfIcon(
-                systemName = leadingSystemName,
-                contentDescription = null,
-                tint = fg,
-                size = 11.dp,
+        Row(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(if (selected) activeAccent.copy(alpha = if (semantic.isDark) 0.14f else 0.10f) else Color.Transparent)
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    onClick = onClick,
+                )
+                .padding(horizontal = horizontalPadding, vertical = verticalPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            if (leadingSystemName != null) {
+                SfIcon(
+                    systemName = leadingSystemName,
+                    contentDescription = null,
+                    tint = fg,
+                    size = 11.dp,
+                )
+            }
+            Text(
+                text = label,
+                style = GlasmioTheme.typography.labelSmall.copy(
+                    color = fg,
+                    fontSize = fontSizeSp.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    lineHeight = (fontSizeSp + 4f).sp,
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-        Text(
-            text = label,
-            style = GlasmioTheme.typography.labelSmall.copy(
-                color = fg,
-                fontSize = fontSizeSp.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                lineHeight = (fontSizeSp + 4f).sp,
-            ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
 /**
- * Compact Liquid Glass sliding capsule toggle (e.g. USD | SYP) with a spring-driven glossy thumb.
+ * Compact Liquid Glass sliding capsule toggle (e.g. USD | SYP) powered by
+ * Glasmio's official [GlasmioSegmentedControl] refractive droplet thumb.
  */
 @Composable
 fun <T> PosLiquidPillToggle(
@@ -175,111 +152,38 @@ fun <T> PosLiquidPillToggle(
     onSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
     itemWidth: Dp = 54.dp,
-    height: Dp = 34.dp,
+    height: Dp = 36.dp,
 ) {
     if (items.isEmpty()) return
-    val colors = GlasmioTheme.colors
     val semantic = LocalPosSemanticColors.current
-    val reduced = LocalReducedMotion.current
-    val isDark = semantic.isDark
-    val selectedIndex = items.indexOf(selectedItem).coerceAtLeast(0)
+    val colors = GlasmioTheme.colors
+    val backdrop = LocalGlassBackdrop.current
+    val pairs = remember(items) { items.map { it to labelProvider(it) } }
 
-    val trackBrush = remember(isDark) {
-        if (isDark) {
-            Brush.verticalGradient(listOf(Color(0x32141B26), Color(0x280C1118)))
-        } else {
-            Brush.verticalGradient(listOf(Color(0x180B1F3A), Color(0x0E0B1F3A)))
-        }
-    }
-    val trackBorder = remember(isDark) {
-        Brush.verticalGradient(
-            if (isDark) listOf(Color(0x36FFFFFF), Color(0x14FFFFFF))
-            else listOf(Color(0xCCFFFFFF), Color(0x1E0B1F3A)),
-        )
-    }
-    val thumbBrush = remember(isDark, semantic.accent) {
-        if (isDark) {
-            Brush.verticalGradient(listOf(semantic.accent.copy(alpha = 0.56f), semantic.accent.copy(alpha = 0.34f)))
-        } else {
-            Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xF0F3F7FC)))
-        }
-    }
-    val thumbBorder = remember(isDark, semantic.accent) {
-        Brush.verticalGradient(
-            if (isDark) listOf(Color(0x70FFFFFF), semantic.accent.copy(alpha = 0.35f))
-            else listOf(Color(0xFFFFFFFF), Color(0x1F0B1F3A)),
-        )
-    }
-    val thumbOffset by animateDpAsState(
-        targetValue = itemWidth * selectedIndex,
-        animationSpec = PosMotion.snappy(reduced),
-        label = "liquid_toggle_offset",
-    )
-
-    Box(
+    GlasmioSegmentedControl(
+        items = pairs,
+        selected = selectedItem,
+        onSelected = onSelected,
         modifier = modifier
-            .width(itemWidth * items.size + 6.dp)
-            .height(height)
-            .clip(CircleShape)
-            .background(trackBrush)
-            .border(0.8.dp, trackBorder, CircleShape)
-            .padding(3.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .offset(x = thumbOffset)
-                .width(itemWidth)
-                .fillMaxHeight()
-                .clip(CircleShape)
-                .background(thumbBrush)
-                .border(0.8.dp, thumbBorder, CircleShape),
+            .width(itemWidth * items.size + 8.dp)
+            .height(height),
+        backdrop = backdrop,
+    ) { item, isSel ->
+        Text(
+            text = labelProvider(item),
+            style = semantic.tabularStyle.copy(
+                fontSize = 11.5.sp,
+                fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                color = if (isSel) semantic.accent else colors.secondaryContent,
+            ),
+            maxLines = 1,
         )
-        Row(modifier = Modifier.fillMaxSize()) {
-            items.forEach { item ->
-                val isSel = item == selectedItem
-                val textColor by animateColorAsState(
-                    targetValue = when {
-                        isSel && isDark -> Color.White
-                        isSel -> semantic.accent
-                        else -> colors.secondaryContent
-                    },
-                    animationSpec = PosMotion.colorSpec(reducedMotion = reduced),
-                    label = "liquid_toggle_fg",
-                )
-                val interaction = remember { MutableInteractionSource() }
-                Box(
-                    modifier = Modifier
-                        .width(itemWidth)
-                        .fillMaxHeight()
-                        .semantics {
-                            role = Role.Tab
-                            selected = isSel
-                        }
-                        .clip(CircleShape)
-                        .clickable(
-                            interactionSource = interaction,
-                            indication = null,
-                        ) { onSelected(item) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = labelProvider(item),
-                        style = semantic.tabularStyle.copy(
-                            fontSize = 11.5.sp,
-                            fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
-                            color = textColor,
-                        ),
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
     }
 }
 
 /**
- * Unified Liquid Glass segmented tab strip with a spring-animated glossy sliding thumb.
- * Fully RTL-aware via Compose's directional `offset(x = ...)` and exposes `Role.Tab` semantics.
+ * Unified Liquid Glass segmented tab strip powered by Glasmio's official
+ * [GlasmioSegmentedControl] refractive water-droplet thumb with optional alert badges.
  */
 @Composable
 fun <T> PosGlassSegmentedTabs(
@@ -294,135 +198,49 @@ fun <T> PosGlassSegmentedTabs(
     if (items.isEmpty()) return
     val colors = GlasmioTheme.colors
     val semantic = LocalPosSemanticColors.current
-    val reduced = LocalReducedMotion.current
-    val isDark = semantic.isDark
-    val selectedIndex = items.indexOf(selectedItem).coerceAtLeast(0)
+    val backdrop = LocalGlassBackdrop.current
+    val pairs = remember(items) { items.map { it to labelProvider(it) } }
 
-    val trackShape = remember { ContinuousRoundedRectangle(PosRadii.lg) }
-    val thumbShape = remember { ContinuousRoundedRectangle(PosRadii.md - 1.dp) }
-
-    val trackBrush = remember(isDark) {
-        if (isDark) {
-            Brush.verticalGradient(listOf(Color(0x36141B26), Color(0x280B1018)))
-        } else {
-            Brush.verticalGradient(listOf(Color(0x160B1F3A), Color(0x0D0B1F3A)))
-        }
-    }
-    val trackBorder = remember(isDark) {
-        Brush.verticalGradient(
-            if (isDark) listOf(Color(0x30FFFFFF), Color(0x12FFFFFF))
-            else listOf(Color(0xCCFFFFFF), Color(0x1E0B1F3A)),
-        )
-    }
-    val thumbBrush = remember(isDark, semantic.accent) {
-        if (isDark) {
-            Brush.verticalGradient(
-                listOf(semantic.accent.copy(alpha = 0.44f), semantic.accent.copy(alpha = 0.24f)),
-            )
-        } else {
-            Brush.verticalGradient(
-                listOf(Color(0xFFFFFFFF), Color(0xF2F5F8FC)),
-            )
-        }
-    }
-    val thumbBorder = remember(isDark, semantic.accent) {
-        Brush.verticalGradient(
-            if (isDark) listOf(Color(0x66FFFFFF), semantic.accent.copy(alpha = 0.30f))
-            else listOf(Color(0xFFFFFFFF), Color(0x200B1F3A)),
-        )
-    }
-
-    BoxWithConstraints(
+    GlasmioSegmentedControl(
+        items = pairs,
+        selected = selectedItem,
+        onSelected = onSelected,
         modifier = modifier
             .fillMaxWidth()
-            .height(height)
-            .clip(trackShape)
-            .background(trackBrush)
-            .border(0.8.dp, trackBorder, trackShape)
-            .padding(3.5.dp),
-    ) {
-        val segmentWidth = maxWidth / items.size
-        val thumbOffset by animateDpAsState(
-            targetValue = segmentWidth * selectedIndex,
-            animationSpec = PosMotion.snappy(reduced),
-            label = "seg_thumb_offset",
-        )
-
-        Box(
-            modifier = Modifier
-                .offset(x = thumbOffset)
-                .width(segmentWidth)
-                .fillMaxHeight()
-                .clip(thumbShape)
-                .background(thumbBrush)
-                .border(0.85.dp, thumbBorder, thumbShape),
-        )
-
-        Row(modifier = Modifier.fillMaxSize()) {
-            items.forEach { item ->
-                val isSel = item == selectedItem
-                val textColor by animateColorAsState(
-                    targetValue = when {
-                        isSel && isDark -> Color.White
-                        isSel -> semantic.accent
-                        else -> colors.secondaryContent
-                    },
-                    animationSpec = PosMotion.colorSpec(reducedMotion = reduced),
-                    label = "seg_label_color",
-                )
-                val badgeCount = badgeCountProvider?.invoke(item) ?: 0
-                val interaction = remember { MutableInteractionSource() }
+            .height(height),
+        backdrop = backdrop,
+    ) { item, isSel ->
+        val badgeCount = badgeCountProvider?.invoke(item) ?: 0
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(PosSpacing.xxs),
+        ) {
+            Text(
+                text = labelProvider(item),
+                style = GlasmioTheme.typography.labelMedium.copy(
+                    fontSize = 12.sp,
+                    fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                    color = if (isSel) semantic.accent else colors.secondaryContent,
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (badgeCount > 0) {
                 Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .semantics {
-                            role = Role.Tab
-                            selected = isSel
-                        }
-                        .posPressScale(pressedScale = 0.96f, interactionSource = interaction)
-                        .clip(thumbShape)
-                        .clickable(
-                            interactionSource = interaction,
-                            indication = null,
-                        ) {
-                            onSelected(item)
-                        },
+                        .size(16.dp)
+                        .clip(CircleShape)
+                        .background(semantic.warning),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(PosSpacing.xxs),
-                    ) {
-                        Text(
-                            text = labelProvider(item),
-                            style = GlasmioTheme.typography.labelMedium.copy(
-                                fontSize = 12.sp,
-                                fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
-                                color = textColor,
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (badgeCount > 0) {
-                            Box(
-                                modifier = Modifier
-                                    .size(16.dp)
-                                    .clip(CircleShape)
-                                    .background(semantic.warning),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = badgeCount.toString(),
-                                    style = semantic.tabularStyle.copy(
-                                        fontSize = 9.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White,
-                                    ),
-                                )
-                            }
-                        }
-                    }
+                    Text(
+                        text = badgeCount.toString(),
+                        style = semantic.tabularStyle.copy(
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                        ),
+                    )
                 }
             }
         }

@@ -335,11 +335,11 @@ fun PosErrorRetryCard(
             GlasmioButton(
                 onClick = onRetry,
                 size = GlasmioButtonSize.Medium,
-                emphasis = GlassEmphasis.Prominent,
+                emphasis = GlassEmphasis.Regular,
             ) {
-                SfIcon("arrow.clockwise", null, tint = Color.White, size = 15.dp)
+                SfIcon("arrow.clockwise", null, tint = semantic.accent, size = 15.dp)
                 Spacer(Modifier.width(6.dp))
-                Text("إعادة المحاولة", color = Color.White)
+                Text("إعادة المحاولة", color = semantic.accent, fontWeight = FontWeight.SemiBold)
             }
         }
     }

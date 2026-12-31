@@ -250,11 +250,11 @@ fun PosScreen(
                                     showCheckoutSheet = true
                                 },
                                 size = GlasmioButtonSize.Medium,
-                                emphasis = GlassEmphasis.Prominent,
+                                emphasis = GlassEmphasis.Regular,
                             ) {
-                                Text("إتمام البيع", maxLines = 1, softWrap = false, color = Color.White)
+                                Text("إتمام البيع", maxLines = 1, softWrap = false, color = semantic.accent)
                                 Spacer(Modifier.width(5.dp))
-                                SfIcon("checkmark.circle.fill", null, tint = Color.White, size = 16.dp)
+                                SfIcon("checkmark.circle.fill", null, tint = semantic.accent, size = 16.dp)
                             }
                         }
                     }
@@ -697,16 +697,16 @@ private fun CheckoutSheet(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     size = GlasmioButtonSize.Large,
-                    emphasis = GlassEmphasis.Prominent,
+                    emphasis = GlassEmphasis.Regular,
                     enabled = state.cart.isNotEmpty() && !state.isSubmitting,
                 ) {
-                    SfIcon("checkmark.seal.fill", null, tint = Color.White, size = 18.dp)
+                    SfIcon("checkmark.seal.fill", null, tint = semantic.accent, size = 18.dp)
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = if (state.isSubmitting) "جارٍ حفظ الفاتورة..." else "تأكيد وإصدار الفاتورة",
                         style = GlasmioTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = semantic.accent,
                         ),
                     )
                 }

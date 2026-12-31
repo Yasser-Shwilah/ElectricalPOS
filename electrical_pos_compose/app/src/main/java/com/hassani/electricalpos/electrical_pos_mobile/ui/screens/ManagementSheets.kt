@@ -226,7 +226,7 @@ fun ProductFormSheet(
                             },
                             modifier = Modifier.fillMaxWidth(),
                             size = GlasmioButtonSize.Large,
-                            emphasis = GlassEmphasis.Prominent,
+                            emphasis = GlassEmphasis.Regular,
                             enabled = !saving,
                         ) {
                             Text(if (saving) "جارٍ الحفظ..." else if (editingProduct == null) "إضافة المنتج" else "حفظ التعديلات")
@@ -327,7 +327,7 @@ fun CategoriesSheet(
                                     },
                                     modifier = Modifier.weight(1f),
                                     size = GlasmioButtonSize.Medium,
-                                    emphasis = GlassEmphasis.Prominent,
+                                    emphasis = GlassEmphasis.Regular,
                                     enabled = !saving,
                                 ) {
                                     Text(if (saving) "جارٍ الحفظ..." else if (editing == null) "إضافة" else "تحديث")
@@ -545,9 +545,9 @@ fun PartnersManagementSheet(
                                 onClick = { state.haptics.sheetOpen(); editing = null; showForm = true },
                                 modifier = Modifier.fillMaxWidth(),
                                 size = GlasmioButtonSize.Medium,
-                                emphasis = GlassEmphasis.Prominent,
+                                emphasis = GlassEmphasis.Regular,
                             ) {
-                                SfIcon("plus.circle.fill", null, tint = androidx.compose.ui.graphics.Color.White, size = 16.dp)
+                                SfIcon("plus.circle.fill", null, tint = semantic.accent, size = 16.dp)
                                 Spacer(Modifier.width(6.dp))
                                 Text(if (isCustomer) "إضافة عميل جديد" else "إضافة مورد جديد")
                             }
@@ -673,7 +673,7 @@ fun PartnersManagementSheet(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     size = GlasmioButtonSize.Large,
-                    emphasis = GlassEmphasis.Prominent,
+                    emphasis = GlassEmphasis.Regular,
                     enabled = !saving,
                 ) {
                     Text(if (saving) "جارٍ الحفظ..." else "حفظ")
@@ -748,7 +748,7 @@ fun PartnersManagementSheet(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     size = GlasmioButtonSize.Large,
-                    emphasis = GlassEmphasis.Prominent,
+                    emphasis = GlassEmphasis.Regular,
                     enabled = !saving,
                 ) {
                     Text(if (saving) "جارٍ التسجيل..." else "تسجيل دفعة سداد")
@@ -841,9 +841,9 @@ fun UsersSheet(
                     onClick = { state.haptics.sheetOpen(); editing = null; showForm = true },
                     modifier = Modifier.fillMaxWidth(),
                     size = GlasmioButtonSize.Medium,
-                    emphasis = GlassEmphasis.Prominent,
+                    emphasis = GlassEmphasis.Regular,
                 ) {
-                    SfIcon("person.badge.plus", null, tint = androidx.compose.ui.graphics.Color.White, size = 16.dp)
+                    SfIcon("person.badge.plus", null, tint = semantic.accent, size = 16.dp)
                     Spacer(Modifier.width(6.dp))
                     Text("إضافة مستخدم جديد")
                 }
@@ -947,7 +947,7 @@ fun UsersSheet(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     size = GlasmioButtonSize.Large,
-                    emphasis = GlassEmphasis.Prominent,
+                    emphasis = GlassEmphasis.Regular,
                     enabled = !saving,
                 ) { Text(if (saving) "جارٍ الحفظ..." else "حفظ") }
 
@@ -1011,7 +1011,7 @@ fun UsersSheet(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     size = GlasmioButtonSize.Large,
-                    emphasis = GlassEmphasis.Prominent,
+                    emphasis = GlassEmphasis.Regular,
                 ) { Text("تحديث كلمة المرور") }
             }
         }
@@ -1101,10 +1101,10 @@ fun BackupsSheet(
                             },
                             modifier = Modifier.fillMaxWidth(),
                             size = GlasmioButtonSize.Medium,
-                            emphasis = GlassEmphasis.Prominent,
+                            emphasis = GlassEmphasis.Regular,
                             enabled = !creating,
                         ) {
-                            SfIcon("externaldrive.badge.plus", null, tint = androidx.compose.ui.graphics.Color.White, size = 16.dp)
+                            SfIcon("externaldrive.badge.plus", null, tint = semantic.accent, size = 16.dp)
                             Spacer(Modifier.width(6.dp))
                             Text(if (creating) "جارٍ إنشاء النسخة..." else "نسخ احتياطي الآن")
                         }
