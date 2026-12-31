@@ -47,29 +47,3 @@
   ```powershell
   netsh advfirewall firewall add rule name="ElectricalPOS API Tailscale" dir=in action=allow protocol=TCP localport=5000 remoteip=100.64.0.0/10,192.168.0.0/16
   ```
-
-## المستشار الذكي الهجين (`/api/advisor/*`) — قراءة فقط
-
-يعمل افتراضياً بوضع **`Local`** (تحليل حتمي دقيق 100% من SQL Server بدون إنترنت أو مفاتيح). لتفعيل صياغة ذكية اختيارية **مجانية** عبر متغيرات البيئة (تُحفظ على السيرفر فقط ولا تُرسل للتطبيق):
-
-- **Ollama محلي على اللابتوب (خصوصية 100% أوفلاين):**
-  ```powershell
-  [Environment]::SetEnvironmentVariable("ADVISOR_PROVIDER", "Ollama", "User")
-  [Environment]::SetEnvironmentVariable("ADVISOR_MODEL", "qwen2.5:3b", "User")
-  ```
-- **Google AI Studio (Gemini Free Tier):**
-  ```powershell
-  [Environment]::SetEnvironmentVariable("ADVISOR_PROVIDER", "Gemini", "User")
-  [Environment]::SetEnvironmentVariable("ADVISOR_API_KEY", "YOUR_KEY_HERE", "User")
-  [Environment]::SetEnvironmentVariable("ADVISOR_MODEL", "gemini-2.0-flash", "User")
-  ```
-- **Groq أو OpenRouter (متوافق مع OpenAI):**
-  ```powershell
-  [Environment]::SetEnvironmentVariable("ADVISOR_PROVIDER", "OpenAI", "User")
-  [Environment]::SetEnvironmentVariable("ADVISOR_BASE_URL", "https://api.groq.com/openai/v1", "User")
-  [Environment]::SetEnvironmentVariable("ADVISOR_API_KEY", "YOUR_KEY_HERE", "User")
-  [Environment]::SetEnvironmentVariable("ADVISOR_MODEL", "llama-3.1-8b-instant", "User")
-  ```
-
-> **ملاحظة خصوصية:** لا تُرسل أسماء العملاء أو أرقام هواتفهم إلى أي خدمة سحابية؛ تُرسل مجاميع وأرقام مجهولة الهوية فقط، وفي حال انقطاع الإنترنت أو انتهاء الحصة المجانية يعود المستشار تلقائياً للإجابة المحلية الموثّقة.
-
