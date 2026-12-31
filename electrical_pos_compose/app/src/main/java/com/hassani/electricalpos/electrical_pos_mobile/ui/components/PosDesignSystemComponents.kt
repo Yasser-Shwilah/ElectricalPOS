@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
@@ -53,7 +54,7 @@ import io.github.neoruaa.glasmio.icons.SfIcon
 
 /**
  * Unified, accessible, theme-aware Liquid Glass filter/action chip.
- * Replaces duplicated inline chip boxes across Dashboard, Drill-down sheets, and Charts.
+ * Features translucent frosted depth, a top-lit specular glass rim, and snappy jelly spring press.
  */
 @Composable
 fun PosGlassChip(
@@ -63,8 +64,8 @@ fun PosGlassChip(
     modifier: Modifier = Modifier,
     leadingSystemName: String? = null,
     accentColor: Color? = null,
-    horizontalPadding: Dp = 12.dp,
-    verticalPadding: Dp = 6.dp,
+    horizontalPadding: Dp = 13.dp,
+    verticalPadding: Dp = 6.5.dp,
     fontSizeSp: Float = 11.5f,
     useSubtleSurface: Boolean = false,
 ) {
@@ -73,25 +74,53 @@ fun PosGlassChip(
     val reduced = LocalReducedMotion.current
     val interaction = remember { MutableInteractionSource() }
     val activeAccent = accentColor ?: semantic.accent
+    val isDark = semantic.isDark
 
-    val bg by animateColorAsState(
+    val fillBrush = remember(selected, isDark, activeAccent, useSubtleSurface) {
+        when {
+            selected -> Brush.verticalGradient(
+                listOf(
+                    activeAccent.copy(alpha = if (isDark) 0.50f else 0.90f),
+                    activeAccent.copy(alpha = if (isDark) 0.30f else 0.74f),
+                ),
+            )
+            isDark && useSubtleSurface -> Brush.verticalGradient(
+                listOf(Color(0x22FFFFFF), Color(0x10FFFFFF)),
+            )
+            isDark -> Brush.verticalGradient(
+                listOf(Color(0x2EFFFFFF), Color(0x14FFFFFF)),
+            )
+            useSubtleSurface -> Brush.verticalGradient(
+                listOf(Color(0xB8FFFFFF), Color(0x88F4F7FC)),
+            )
+            else -> Brush.verticalGradient(
+                listOf(Color(0xE8FFFFFF), Color(0xB8EDF3FA)),
+            )
+        }
+    }
+    val borderBrush = remember(selected, isDark, activeAccent) {
+        when {
+            selected -> Brush.verticalGradient(
+                listOf(
+                    Color.White.copy(alpha = if (isDark) 0.58f else 0.62f),
+                    activeAccent.copy(alpha = if (isDark) 0.38f else 0.25f),
+                ),
+            )
+            isDark -> Brush.verticalGradient(
+                listOf(Color(0x42FFFFFF), Color(0x14FFFFFF)),
+            )
+            else -> Brush.verticalGradient(
+                listOf(Color(0xFFFFFFFF), Color(0x220B1F3A)),
+            )
+        }
+    }
+    val fg by animateColorAsState(
         targetValue = when {
-            selected -> activeAccent
-            useSubtleSurface -> semantic.glass.chipSurfaceSubtle
-            else -> semantic.glass.chipSurface
+            selected -> Color.White
+            else -> colors.content
         },
         animationSpec = PosMotion.colorSpec(reducedMotion = reduced),
-        label = "pos_glass_chip_bg",
-    )
-    val fg by animateColorAsState(
-        targetValue = if (selected) Color.White else colors.content,
-        animationSpec = PosMotion.colorSpec(reducedMotion = reduced),
         label = "pos_glass_chip_fg",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (selected) Color.Transparent else semantic.glass.chipBorder,
-        animationSpec = PosMotion.colorSpec(reducedMotion = reduced),
-        label = "pos_glass_chip_border",
     )
 
     Row(
@@ -100,10 +129,10 @@ fun PosGlassChip(
                 this.role = Role.Button
                 this.selected = selected
             }
-            .posPressScale(pressedScale = 0.94f, interactionSource = interaction)
+            .posPressScale(pressedScale = 0.92f, interactionSource = interaction)
             .clip(CircleShape)
-            .background(bg)
-            .border(0.7.dp, borderColor, CircleShape)
+            .background(fillBrush)
+            .border(0.85.dp, borderBrush, CircleShape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -136,7 +165,120 @@ fun PosGlassChip(
 }
 
 /**
- * Unified glass segmented tab strip with a spring-animated sliding frosted thumb.
+ * Compact Liquid Glass sliding capsule toggle (e.g. USD | SYP) with a spring-driven glossy thumb.
+ */
+@Composable
+fun <T> PosLiquidPillToggle(
+    items: List<T>,
+    selectedItem: T,
+    labelProvider: (T) -> String,
+    onSelected: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    itemWidth: Dp = 54.dp,
+    height: Dp = 34.dp,
+) {
+    if (items.isEmpty()) return
+    val colors = GlasmioTheme.colors
+    val semantic = LocalPosSemanticColors.current
+    val reduced = LocalReducedMotion.current
+    val isDark = semantic.isDark
+    val selectedIndex = items.indexOf(selectedItem).coerceAtLeast(0)
+
+    val trackBrush = remember(isDark) {
+        if (isDark) {
+            Brush.verticalGradient(listOf(Color(0x32141B26), Color(0x280C1118)))
+        } else {
+            Brush.verticalGradient(listOf(Color(0x180B1F3A), Color(0x0E0B1F3A)))
+        }
+    }
+    val trackBorder = remember(isDark) {
+        Brush.verticalGradient(
+            if (isDark) listOf(Color(0x36FFFFFF), Color(0x14FFFFFF))
+            else listOf(Color(0xCCFFFFFF), Color(0x1E0B1F3A)),
+        )
+    }
+    val thumbBrush = remember(isDark, semantic.accent) {
+        if (isDark) {
+            Brush.verticalGradient(listOf(semantic.accent.copy(alpha = 0.56f), semantic.accent.copy(alpha = 0.34f)))
+        } else {
+            Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xF0F3F7FC)))
+        }
+    }
+    val thumbBorder = remember(isDark, semantic.accent) {
+        Brush.verticalGradient(
+            if (isDark) listOf(Color(0x70FFFFFF), semantic.accent.copy(alpha = 0.35f))
+            else listOf(Color(0xFFFFFFFF), Color(0x1F0B1F3A)),
+        )
+    }
+    val thumbOffset by animateDpAsState(
+        targetValue = itemWidth * selectedIndex,
+        animationSpec = PosMotion.snappy(reduced),
+        label = "liquid_toggle_offset",
+    )
+
+    Box(
+        modifier = modifier
+            .width(itemWidth * items.size + 6.dp)
+            .height(height)
+            .clip(CircleShape)
+            .background(trackBrush)
+            .border(0.8.dp, trackBorder, CircleShape)
+            .padding(3.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = thumbOffset)
+                .width(itemWidth)
+                .fillMaxHeight()
+                .clip(CircleShape)
+                .background(thumbBrush)
+                .border(0.8.dp, thumbBorder, CircleShape),
+        )
+        Row(modifier = Modifier.fillMaxSize()) {
+            items.forEach { item ->
+                val isSel = item == selectedItem
+                val textColor by animateColorAsState(
+                    targetValue = when {
+                        isSel && isDark -> Color.White
+                        isSel -> semantic.accent
+                        else -> colors.secondaryContent
+                    },
+                    animationSpec = PosMotion.colorSpec(reducedMotion = reduced),
+                    label = "liquid_toggle_fg",
+                )
+                val interaction = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .width(itemWidth)
+                        .fillMaxHeight()
+                        .semantics {
+                            role = Role.Tab
+                            selected = isSel
+                        }
+                        .clip(CircleShape)
+                        .clickable(
+                            interactionSource = interaction,
+                            indication = null,
+                        ) { onSelected(item) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = labelProvider(item),
+                        style = semantic.tabularStyle.copy(
+                            fontSize = 11.5.sp,
+                            fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                            color = textColor,
+                        ),
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Unified Liquid Glass segmented tab strip with a spring-animated glossy sliding thumb.
  * Fully RTL-aware via Compose's directional `offset(x = ...)` and exposes `Role.Tab` semantics.
  */
 @Composable
@@ -147,25 +289,57 @@ fun <T> PosGlassSegmentedTabs(
     onSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
     badgeCountProvider: ((T) -> Int)? = null,
-    height: Dp = 42.dp,
+    height: Dp = 44.dp,
 ) {
     if (items.isEmpty()) return
     val colors = GlasmioTheme.colors
     val semantic = LocalPosSemanticColors.current
     val reduced = LocalReducedMotion.current
+    val isDark = semantic.isDark
     val selectedIndex = items.indexOf(selectedItem).coerceAtLeast(0)
 
-    val trackShape = remember { ContinuousRoundedRectangle(PosRadii.md) }
-    val thumbShape = remember { ContinuousRoundedRectangle(PosRadii.sm - 1.dp) }
+    val trackShape = remember { ContinuousRoundedRectangle(PosRadii.lg) }
+    val thumbShape = remember { ContinuousRoundedRectangle(PosRadii.md - 1.dp) }
+
+    val trackBrush = remember(isDark) {
+        if (isDark) {
+            Brush.verticalGradient(listOf(Color(0x36141B26), Color(0x280B1018)))
+        } else {
+            Brush.verticalGradient(listOf(Color(0x160B1F3A), Color(0x0D0B1F3A)))
+        }
+    }
+    val trackBorder = remember(isDark) {
+        Brush.verticalGradient(
+            if (isDark) listOf(Color(0x30FFFFFF), Color(0x12FFFFFF))
+            else listOf(Color(0xCCFFFFFF), Color(0x1E0B1F3A)),
+        )
+    }
+    val thumbBrush = remember(isDark, semantic.accent) {
+        if (isDark) {
+            Brush.verticalGradient(
+                listOf(semantic.accent.copy(alpha = 0.44f), semantic.accent.copy(alpha = 0.24f)),
+            )
+        } else {
+            Brush.verticalGradient(
+                listOf(Color(0xFFFFFFFF), Color(0xF2F5F8FC)),
+            )
+        }
+    }
+    val thumbBorder = remember(isDark, semantic.accent) {
+        Brush.verticalGradient(
+            if (isDark) listOf(Color(0x66FFFFFF), semantic.accent.copy(alpha = 0.30f))
+            else listOf(Color(0xFFFFFFFF), Color(0x200B1F3A)),
+        )
+    }
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
             .clip(trackShape)
-            .background(semantic.glass.trackSurface)
-            .border(0.7.dp, semantic.glass.trackBorder, trackShape)
-            .padding(3.dp),
+            .background(trackBrush)
+            .border(0.8.dp, trackBorder, trackShape)
+            .padding(3.5.dp),
     ) {
         val segmentWidth = maxWidth / items.size
         val thumbOffset by animateDpAsState(
@@ -180,12 +354,8 @@ fun <T> PosGlassSegmentedTabs(
                 .width(segmentWidth)
                 .fillMaxHeight()
                 .clip(thumbShape)
-                .background(semantic.glass.thumbSurface)
-                .border(
-                    width = 0.65.dp,
-                    color = if (semantic.isDark) semantic.accent.copy(alpha = 0.36f) else semantic.glass.borderSubtle,
-                    shape = thumbShape,
-                ),
+                .background(thumbBrush)
+                .border(0.85.dp, thumbBorder, thumbShape),
         )
 
         Row(modifier = Modifier.fillMaxSize()) {
@@ -193,7 +363,7 @@ fun <T> PosGlassSegmentedTabs(
                 val isSel = item == selectedItem
                 val textColor by animateColorAsState(
                     targetValue = when {
-                        isSel && semantic.isDark -> Color.White
+                        isSel && isDark -> Color.White
                         isSel -> semantic.accent
                         else -> colors.secondaryContent
                     },
@@ -201,6 +371,7 @@ fun <T> PosGlassSegmentedTabs(
                     label = "seg_label_color",
                 )
                 val badgeCount = badgeCountProvider?.invoke(item) ?: 0
+                val interaction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -209,9 +380,10 @@ fun <T> PosGlassSegmentedTabs(
                             role = Role.Tab
                             selected = isSel
                         }
+                        .posPressScale(pressedScale = 0.96f, interactionSource = interaction)
                         .clip(thumbShape)
                         .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
+                            interactionSource = interaction,
                             indication = null,
                         ) {
                             onSelected(item)

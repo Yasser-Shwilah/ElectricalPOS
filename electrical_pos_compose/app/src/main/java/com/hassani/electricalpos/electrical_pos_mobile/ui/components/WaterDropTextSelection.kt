@@ -222,7 +222,7 @@ private fun mapContextItemLabelAndIcon(key: Any, fallbackLabel: String): Pair<St
         keys.CopyKey -> "نسخ" to "doc.on.doc"
         keys.PasteKey -> "لصق" to "doc.on.clipboard"
         keys.SelectAllKey -> "الكل" to "selection.pin.in.out"
-        keys.AutofillKey -> "تلقائي" to "sparkles"
+        keys.AutofillKey -> "تلقائي" to "textformat"
         else -> fallbackLabel.trim().take(10) to "ellipsis"
     }
 }

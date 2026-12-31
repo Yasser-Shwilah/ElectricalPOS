@@ -252,18 +252,22 @@ fun BiDeltaPill(
     }
     val sign = if (isUp) "+" else if (isDown) "-" else ""
 
+    val formattedPct = PosFormatters.ltr(
+        "$sign${PosFormatters.percent(abs(pct)).replace("\u2066", "").replace("\u2069", "")}",
+    )
+
     Row(
         modifier = modifier
             .clip(CircleShape)
             .background(bg)
-            .border(0.6.dp, tint.copy(alpha = 0.25f), CircleShape)
+            .border(0.75.dp, tint.copy(alpha = 0.28f), CircleShape)
             .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         SfIcon(systemName = symbol, contentDescription = null, tint = tint, size = 10.dp)
         Text(
-            text = PosFormatters.ltr("$sign${String.format(java.util.Locale.US, "%.1f", abs(pct))}%"),
+            text = formattedPct,
             style = semantic.tabularStyle.copy(
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,

@@ -396,7 +396,7 @@ fun LoginScreen(state: PosAppState) {
                         emphasis = GlassEmphasis.Regular,
                     ) {
                         SfIcon(
-                            systemName = "sparkles",
+                            systemName = "arrow.left.circle.fill",
                             contentDescription = null,
                             tint = semantic.accent,
                             size = 17.dp,

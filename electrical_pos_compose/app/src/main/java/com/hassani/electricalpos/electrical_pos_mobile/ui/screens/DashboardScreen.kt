@@ -1,7 +1,11 @@
 package com.hassani.electricalpos.electrical_pos_mobile.ui.screens
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,10 +43,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hassani.electricalpos.electrical_pos_mobile.core.AnalyticsInsight
@@ -51,9 +58,12 @@ import com.hassani.electricalpos.electrical_pos_mobile.core.DashboardCurrency
 import com.hassani.electricalpos.electrical_pos_mobile.core.InsightDrillTarget
 import com.hassani.electricalpos.electrical_pos_mobile.core.InsightSeverity
 import com.hassani.electricalpos.electrical_pos_mobile.core.KpiMetricKey
+import com.hassani.electricalpos.electrical_pos_mobile.core.LocalReducedMotion
 import com.hassani.electricalpos.electrical_pos_mobile.core.MetricDelta
 import com.hassani.electricalpos.electrical_pos_mobile.core.MoneyMath
 import com.hassani.electricalpos.electrical_pos_mobile.core.PosFormatters
+import com.hassani.electricalpos.electrical_pos_mobile.core.PosMotion
+import com.hassani.electricalpos.electrical_pos_mobile.core.PosMotionDurations
 import com.hassani.electricalpos.electrical_pos_mobile.core.RankingSort
 import com.hassani.electricalpos.electrical_pos_mobile.core.TrendGranularity
 import com.hassani.electricalpos.electrical_pos_mobile.data.AppTab
@@ -83,6 +93,7 @@ import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosFrostedC
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosGlassChip
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosGlassSearchBar
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosGlassSegmentedTabs
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosLiquidPillToggle
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.PosPinnedGlassListPage
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.rememberDelayedSkeletonVisibility
 import com.kyant.capsule.ContinuousRoundedRectangle
@@ -334,7 +345,7 @@ fun DashboardScreen(
                             state.toggleTheme(menuBtnCenter)
                         },
                         checked = state.effectiveIsDark,
-                        systemName = "moon.stars",
+                        systemName = "moon.fill",
                         backdrop = backdrop,
                     )
                     GlasmioMenuItem(
@@ -415,7 +426,7 @@ fun DashboardScreen(
                 return@PosPinnedGlassListPage
             }
 
-            // 1. Unified Period Filter + Currency + Comparison Control Bar
+            // 1. Unified Liquid Glass Control Bar
             item(key = "bi_controls") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -423,55 +434,33 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        // Currency Switcher (USD / SYP)
-                        Row(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(if (semantic.isDark) Color(0x28FFFFFF) else Color(0x120B1F3A))
-                                .padding(3.dp),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            DashboardCurrency.entries.forEach { cur ->
-                                val isSel = cur == displayCurrency
-                                val bg by animateColorAsState(
-                                    targetValue = if (isSel) semantic.accent else Color.Transparent,
-                                    animationSpec = tween(160),
-                                    label = "cur_chip_bg",
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(bg)
-                                        .clickable {
-                                            if (!isSel) {
-                                                state.haptics.selection()
-                                                displayCurrency = cur
-                                            }
-                                        }
-                                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                                ) {
-                                    Text(
-                                        text = cur.label,
-                                        style = semantic.tabularStyle.copy(
-                                            fontSize = 11.sp,
-                                            fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
-                                            color = if (isSel) Color.White else colors.content,
-                                        ),
-                                    )
+                        PosLiquidPillToggle(
+                            items = DashboardCurrency.entries,
+                            selectedItem = displayCurrency,
+                            labelProvider = { it.label },
+                            onSelected = { cur ->
+                                if (cur != displayCurrency) {
+                                    state.haptics.selection()
+                                    displayCurrency = cur
                                 }
-                            }
-                        }
+                            },
+                            itemWidth = 52.dp,
+                            height = 34.dp,
+                        )
 
-                        // Comparison Toggle + Reset Chip
-                        Row(horizontalArrangement = Arrangement.spacedBy(PosSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(PosSpacing.xs),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             if (selectedPeriod != AnalyticsPeriod.TODAY) {
                                 PosGlassChip(
-                                    label = "إعادة ضبط",
+                                    label = "اليوم",
                                     selected = false,
+                                    leadingSystemName = "arrow.clockwise",
                                     useSubtleSurface = true,
                                     fontSizeSp = 10.5f,
                                     horizontalPadding = 10.dp,
-                                    verticalPadding = 5.dp,
+                                    verticalPadding = 6.dp,
                                     onClick = {
                                         state.haptics.tap()
                                         selectedPeriod = AnalyticsPeriod.TODAY
@@ -483,8 +472,8 @@ fun DashboardScreen(
                                 selected = compareEnabled,
                                 leadingSystemName = "arrow.left.arrow.right",
                                 fontSizeSp = 11f,
-                                horizontalPadding = 10.dp,
-                                verticalPadding = 5.dp,
+                                horizontalPadding = 11.dp,
+                                verticalPadding = 6.dp,
                                 onClick = {
                                     state.haptics.selection()
                                     compareEnabled = !compareEnabled
@@ -493,17 +482,20 @@ fun DashboardScreen(
                         }
                     }
 
-                    // Date Period Chips
+                    // Liquid Glass Period Strip
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         AnalyticsPeriod.entries.forEach { period ->
                             PosGlassChip(
                                 label = period.shortLabel,
                                 selected = period == selectedPeriod,
+                                horizontalPadding = 13.dp,
+                                verticalPadding = 6.5.dp,
                                 onClick = {
                                     state.haptics.selection()
                                     if (period == AnalyticsPeriod.CUSTOM) {
@@ -514,9 +506,10 @@ fun DashboardScreen(
                                 },
                             )
                         }
+                        Spacer(Modifier.width(4.dp))
                     }
 
-                    // Progressive Disclosure Section Tabs (Spring-animated frosted thumb + Role.Tab semantics)
+                    // Liquid Glass Section Switcher with spring sliding thumb
                     PosGlassSegmentedTabs(
                         items = DashboardSection.entries,
                         selectedItem = activeSection,
@@ -536,503 +529,530 @@ fun DashboardScreen(
                 }
             }
 
-            // ─── Section: OVERVIEW ─────────────────────────────────────────────
-            if (activeSection == DashboardSection.OVERVIEW) {
-                item(key = "hero") {
-                    BiStaggeredEntrance(index = 0) {
-                        PosFrostedCard(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    state.haptics.sheetOpen()
-                                    selectedKpiSheet = KpiMetricKey.REVENUE
-                                },
-                            cornerRadius = PosRadii.hero,
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(PosSpacing.heroPadding),
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        modifier = Modifier.weight(1f),
+            // ─── Smooth Spring-Animated Section Body (RTL Slide + Crossfade) ─────
+            item(key = "dashboard_section_body") {
+                val reducedMotion = LocalReducedMotion.current
+                AnimatedContent(
+                    targetState = activeSection,
+                    transitionSpec = {
+                        val forward = targetState.ordinal >= initialState.ordinal
+                        if (reducedMotion) {
+                            fadeIn(PosMotion.fadeSpec(1, true)) togetherWith fadeOut(PosMotion.fadeSpec(1, true))
+                        } else {
+                            (fadeIn(PosMotion.fadeSpec(PosMotionDurations.SMALL, false)) +
+                                slideInHorizontally(PosMotion.standard(false)) { w -> if (forward) -w / 8 else w / 8 })
+                                .togetherWith(
+                                    fadeOut(PosMotion.fadeSpec(PosMotionDurations.MICRO, false)) +
+                                        slideOutHorizontally(PosMotion.snappy(false)) { w -> if (forward) w / 10 else -w / 10 },
+                                )
+                        }
+                    },
+                    label = "dash_section_transition",
+                ) { section ->
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        // ─── Section: OVERVIEW ─────────────────────────────────────────────
+                        if (section == DashboardSection.OVERVIEW) {
+                            androidx.compose.runtime.key("hero") {
+                                BiStaggeredEntrance(index = 0) {
+                                    PosFrostedCard(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                state.haptics.sheetOpen()
+                                                selectedKpiSheet = KpiMetricKey.REVENUE
+                                            },
+                                        cornerRadius = PosRadii.hero,
                                     ) {
-                                        HassaniLogoEmblem(
-                                            size = 44.dp,
-                                            cornerRadius = 13.dp,
-                                            useGlassFrame = false,
-                                            ambientPulse = false,
-                                            onTap = { state.haptics.logoPulse() },
-                                        )
-                                        Column {
-                                            Text(
-                                                text = "مبيعات ${window.label}",
-                                                style = GlasmioTheme.typography.titleSmall.copy(color = colors.secondaryContent, lineHeight = 20.sp),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                            Text(
-                                                text = if (isReportLoading) "جارٍ تحديث المؤشرات..." else (state.currentUser?.fullName ?: "الحاج حساني للتجارة"),
-                                                style = GlasmioTheme.typography.labelSmall.copy(color = colors.tertiaryContent, lineHeight = 16.sp),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
-                                    }
-                                    Spacer(Modifier.width(8.dp))
-                                    Box(modifier = Modifier.clickable { state.haptics.sheetOpen(); onOpenExchangeSheet() }) {
-                                        GlassStatusPill(
-                                            text = PosFormatters.exchangeRateLabel(rate),
-                                            tint = semantic.accent,
-                                            background = semantic.accentSoft,
-                                            systemName = "arrow.left.arrow.right",
-                                        )
-                                    }
-                                }
-
-                                Spacer(Modifier.height(14.dp))
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    AnimatedMoneyText(
-                                        amountUsd = kpiSnapshot.revenueUsd,
-                                        currency = displayCurrency,
-                                        exchangeRate = rate,
-                                        style = semantic.tabularStyle.copy(
-                                            fontSize = if (displayCurrency == DashboardCurrency.SYP) 27.sp else 33.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = colors.content,
-                                            lineHeight = 40.sp,
-                                        ),
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    if (compareEnabled) {
-                                        BiDeltaPill(delta = kpiSnapshot.revenueDelta)
-                                    }
-                                }
-
-                                Spacer(Modifier.height(2.dp))
-                                Text(
-                                    text = DashboardAnalyticsEngine.formatDisplay(kpiSnapshot.revenueUsd, secondaryCurrency, rate),
-                                    style = semantic.tabularStyle.copy(
-                                        fontSize = 13.5.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = colors.secondaryContent,
-                                        lineHeight = 20.sp,
-                                    ),
-                                    maxLines = 1,
-                                )
-
-                                Spacer(Modifier.height(14.dp))
-
-                                Row(
-                                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    GlassStatusPill(
-                                        text = "ربح إجمالي ${DashboardAnalyticsEngine.formatDisplay(kpiSnapshot.grossProfitUsd, displayCurrency, rate, true)}",
-                                        tint = semantic.success,
-                                        background = semantic.successSoft,
-                                        systemName = "arrow.up.right",
-                                    )
-                                    GlassStatusPill(
-                                        text = "${kpiSnapshot.invoicesCount} فاتورة",
-                                        tint = colors.content,
-                                        background = if (semantic.isDark) Color.White.copy(alpha = 0.08f) else Color(0x14747480),
-                                        systemName = "doc.text",
-                                    )
-                                    if (kpiSnapshot.grossMarginPercent > 0.0) {
-                                        GlassStatusPill(
-                                            text = "هامش ${PosFormatters.percent(kpiSnapshot.grossMarginPercent)}",
-                                            tint = semantic.accent,
-                                            background = semantic.accentSoft,
-                                            systemName = "percent",
-                                        )
-                                    }
-                                }
-
-                                kpiSnapshot.partialDataNote?.let { note ->
-                                    Spacer(Modifier.height(8.dp))
-                                    Text(
-                                        text = note,
-                                        style = GlasmioTheme.typography.labelSmall.copy(color = colors.tertiaryContent, fontSize = 10.sp),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Interactive 2×2 KPI Cards
-                item(key = "kpis") {
-                    BiStaggeredEntrance(index = 1) {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                InteractiveKpiCard(
-                                    title = "إجمالي المبيعات",
-                                    amountUsd = kpiSnapshot.revenueUsd,
-                                    countValue = null,
-                                    currency = displayCurrency,
-                                    exchangeRate = rate,
-                                    subtitle = if (compareEnabled && kpiSnapshot.revenueDelta.hasComparison) {
-                                        "مقابل ${window.prevLabel}"
-                                    } else {
-                                        "${kpiSnapshot.invoicesCount} فاتورة • اضغط للتفاصيل"
-                                    },
-                                    delta = if (compareEnabled) kpiSnapshot.revenueDelta else null,
-                                    systemName = "chart.line.uptrend.xyaxis",
-                                    tint = semantic.accent,
-                                    bg = semantic.accentSoft,
-                                    onClick = { state.haptics.sheetOpen(); selectedKpiSheet = KpiMetricKey.REVENUE },
-                                    modifier = Modifier.weight(1f),
-                                )
-                                InteractiveKpiCard(
-                                    title = "الربح الإجمالي",
-                                    amountUsd = kpiSnapshot.grossProfitUsd,
-                                    countValue = null,
-                                    currency = displayCurrency,
-                                    exchangeRate = rate,
-                                    subtitle = "هامش ${PosFormatters.percent(kpiSnapshot.grossMarginPercent)} قبل المصاريف",
-                                    delta = if (compareEnabled) kpiSnapshot.profitDelta else null,
-                                    systemName = "dollarsign.circle.fill",
-                                    tint = semantic.success,
-                                    bg = semantic.successSoft,
-                                    onClick = { state.haptics.sheetOpen(); selectedKpiSheet = KpiMetricKey.GROSS_PROFIT },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                InteractiveKpiCard(
-                                    title = "المصاريف التشغيلية",
-                                    amountUsd = kpiSnapshot.operatingExpensesUsd,
-                                    countValue = null,
-                                    currency = displayCurrency,
-                                    exchangeRate = rate,
-                                    subtitle = "المشتريات: ${DashboardAnalyticsEngine.formatDisplay(kpiSnapshot.purchaseCostsUsd, displayCurrency, rate, true)}",
-                                    delta = if (compareEnabled) kpiSnapshot.expensesDelta else null,
-                                    invertDeltaColors = true,
-                                    systemName = "creditcard.fill",
-                                    tint = semantic.warning,
-                                    bg = semantic.warningSoft,
-                                    onClick = { state.haptics.sheetOpen(); selectedKpiSheet = KpiMetricKey.EXPENSES_AND_PURCHASES },
-                                    modifier = Modifier.weight(1f),
-                                )
-                                InteractiveKpiCard(
-                                    title = "تنبيهات المخزون",
-                                    amountUsd = null,
-                                    countValue = dash.lowStockCount + dash.outOfStockCount,
-                                    currency = displayCurrency,
-                                    exchangeRate = rate,
-                                    subtitle = "${dash.outOfStockCount} نافد • ${dash.lowStockCount} منخفض",
-                                    delta = null,
-                                    systemName = "exclamationmark.triangle.fill",
-                                    tint = if (dash.outOfStockCount > 0) semantic.danger else semantic.warning,
-                                    bg = if (dash.outOfStockCount > 0) semantic.dangerSoft else semantic.warningSoft,
-                                    onClick = { state.haptics.sheetOpen(); selectedKpiSheet = KpiMetricKey.INVENTORY_ALERTS },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Interactive Revenue & Financial Trend Card
-                item(key = "chart_trend") {
-                    BiStaggeredEntrance(index = 2) {
-                        FrostedChartCard(
-                            title = "منحنى المبيعات والأداء المالي",
-                            subtitle = "اسحب أفقياً أو فعّل/عطّل السلاسل للمقارنة",
-                            trailing = {
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    TrendGranularity.entries.forEach { g ->
-                                        val isSel = g == trendGranularity
-                                        Box(
+                                        Column(
                                             modifier = Modifier
-                                                .clip(CircleShape)
-                                                .background(if (isSel) semantic.accent else if (semantic.isDark) Color(0x22FFFFFF) else Color(0x100B1F3A))
-                                                .clickable {
-                                                    if (!isSel) {
-                                                        state.haptics.selection()
-                                                        trendGranularity = g
+                                                .fillMaxWidth()
+                                                .padding(PosSpacing.heroPadding),
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                    modifier = Modifier.weight(1f),
+                                                ) {
+                                                    HassaniLogoEmblem(
+                                                        size = 44.dp,
+                                                        cornerRadius = 13.dp,
+                                                        useGlassFrame = false,
+                                                        ambientPulse = false,
+                                                        onTap = { state.haptics.logoPulse() },
+                                                    )
+                                                    Column {
+                                                        Text(
+                                                            text = "مبيعات ${window.label}",
+                                                            style = GlasmioTheme.typography.titleSmall.copy(color = colors.secondaryContent, lineHeight = 20.sp),
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                        )
+                                                        Text(
+                                                            text = if (isReportLoading) "جارٍ تحديث المؤشرات..." else (state.currentUser?.fullName ?: "الحاج حساني للتجارة"),
+                                                            style = GlasmioTheme.typography.labelSmall.copy(color = colors.tertiaryContent, lineHeight = 16.sp),
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                        )
                                                     }
                                                 }
-                                                .padding(horizontal = 8.dp, vertical = 3.dp),
-                                        ) {
+                                                Spacer(Modifier.width(8.dp))
+                                                Box(modifier = Modifier.clickable { state.haptics.sheetOpen(); onOpenExchangeSheet() }) {
+                                                    GlassStatusPill(
+                                                        text = PosFormatters.exchangeRateLabel(rate),
+                                                        tint = semantic.accent,
+                                                        background = semantic.accentSoft,
+                                                        systemName = "arrow.left.arrow.right",
+                                                    )
+                                                }
+                                            }
+            
+                                            Spacer(Modifier.height(14.dp))
+            
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                AnimatedMoneyText(
+                                                    amountUsd = kpiSnapshot.revenueUsd,
+                                                    currency = displayCurrency,
+                                                    exchangeRate = rate,
+                                                    style = semantic.tabularStyle.copy(
+                                                        fontSize = if (displayCurrency == DashboardCurrency.SYP) 27.sp else 33.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = colors.content,
+                                                        lineHeight = 40.sp,
+                                                    ),
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                                if (compareEnabled) {
+                                                    BiDeltaPill(delta = kpiSnapshot.revenueDelta)
+                                                }
+                                            }
+            
+                                            Spacer(Modifier.height(2.dp))
                                             Text(
-                                                text = g.label,
-                                                style = GlasmioTheme.typography.labelSmall.copy(
-                                                    fontSize = 10.sp,
-                                                    fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
-                                                    color = if (isSel) Color.White else colors.secondaryContent,
+                                                text = DashboardAnalyticsEngine.formatDisplay(kpiSnapshot.revenueUsd, secondaryCurrency, rate),
+                                                style = semantic.tabularStyle.copy(
+                                                    fontSize = 13.5.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color = colors.secondaryContent,
+                                                    lineHeight = 20.sp,
                                                 ),
+                                                maxLines = 1,
+                                            )
+            
+                                            Spacer(Modifier.height(14.dp))
+            
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(0.75.dp)
+                                                    .background(colors.separator.copy(alpha = if (semantic.isDark) 0.45f else 0.35f)),
+                                            )
+            
+                                            Spacer(Modifier.height(12.dp))
+            
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                HeroStatColumn(
+                                                    label = "الربح الإجمالي",
+                                                    value = DashboardAnalyticsEngine.formatDisplay(kpiSnapshot.grossProfitUsd, displayCurrency, rate, true),
+                                                    valueColor = semantic.success,
+                                                    modifier = Modifier.weight(1.2f),
+                                                )
+                                                Box(
+                                                    modifier = Modifier
+                                                        .width(0.75.dp)
+                                                        .height(28.dp)
+                                                        .background(colors.separator.copy(alpha = if (semantic.isDark) 0.45f else 0.35f)),
+                                                )
+                                                HeroStatColumn(
+                                                    label = "الفواتير",
+                                                    value = PosFormatters.intCount(kpiSnapshot.invoicesCount),
+                                                    valueColor = colors.content,
+                                                    modifier = Modifier.weight(0.85f),
+                                                )
+                                                Box(
+                                                    modifier = Modifier
+                                                        .width(0.75.dp)
+                                                        .height(28.dp)
+                                                        .background(colors.separator.copy(alpha = if (semantic.isDark) 0.45f else 0.35f)),
+                                                )
+                                                HeroStatColumn(
+                                                    label = "الهامش",
+                                                    value = PosFormatters.percent(kpiSnapshot.grossMarginPercent),
+                                                    valueColor = semantic.accent,
+                                                    modifier = Modifier.weight(0.95f),
+                                                )
+                                            }
+            
+                                            kpiSnapshot.partialDataNote?.let { note ->
+                                                Spacer(Modifier.height(8.dp))
+                                                Text(
+                                                    text = note,
+                                                    style = GlasmioTheme.typography.labelSmall.copy(color = colors.tertiaryContent, fontSize = 10.sp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+            
+                            // Interactive 2×2 KPI Cards
+                            androidx.compose.runtime.key("kpis") {
+                                BiStaggeredEntrance(index = 1) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        ) {
+                                            InteractiveKpiCard(
+                                                title = "إجمالي المبيعات",
+                                                amountUsd = kpiSnapshot.revenueUsd,
+                                                countValue = null,
+                                                currency = displayCurrency,
+                                                exchangeRate = rate,
+                                                subtitle = if (compareEnabled && kpiSnapshot.revenueDelta.hasComparison) {
+                                                    "مقابل ${window.prevLabel}"
+                                                } else {
+                                                    "${kpiSnapshot.invoicesCount} فاتورة • اضغط للتفاصيل"
+                                                },
+                                                delta = if (compareEnabled) kpiSnapshot.revenueDelta else null,
+                                                systemName = "chart.line.uptrend.xyaxis",
+                                                tint = semantic.accent,
+                                                bg = semantic.accentSoft,
+                                                onClick = { state.haptics.sheetOpen(); selectedKpiSheet = KpiMetricKey.REVENUE },
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            InteractiveKpiCard(
+                                                title = "الربح الإجمالي",
+                                                amountUsd = kpiSnapshot.grossProfitUsd,
+                                                countValue = null,
+                                                currency = displayCurrency,
+                                                exchangeRate = rate,
+                                                subtitle = "هامش ${PosFormatters.percent(kpiSnapshot.grossMarginPercent)} قبل المصاريف",
+                                                delta = if (compareEnabled) kpiSnapshot.profitDelta else null,
+                                                systemName = "dollarsign.circle.fill",
+                                                tint = semantic.success,
+                                                bg = semantic.successSoft,
+                                                onClick = { state.haptics.sheetOpen(); selectedKpiSheet = KpiMetricKey.GROSS_PROFIT },
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        ) {
+                                            InteractiveKpiCard(
+                                                title = "المصاريف التشغيلية",
+                                                amountUsd = kpiSnapshot.operatingExpensesUsd,
+                                                countValue = null,
+                                                currency = displayCurrency,
+                                                exchangeRate = rate,
+                                                subtitle = "المشتريات: ${DashboardAnalyticsEngine.formatDisplay(kpiSnapshot.purchaseCostsUsd, displayCurrency, rate, true)}",
+                                                delta = if (compareEnabled) kpiSnapshot.expensesDelta else null,
+                                                invertDeltaColors = true,
+                                                systemName = "creditcard.fill",
+                                                tint = semantic.warning,
+                                                bg = semantic.warningSoft,
+                                                onClick = { state.haptics.sheetOpen(); selectedKpiSheet = KpiMetricKey.EXPENSES_AND_PURCHASES },
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            InteractiveKpiCard(
+                                                title = "تنبيهات المخزون",
+                                                amountUsd = null,
+                                                countValue = dash.lowStockCount + dash.outOfStockCount,
+                                                currency = displayCurrency,
+                                                exchangeRate = rate,
+                                                subtitle = "${dash.outOfStockCount} نافد • ${dash.lowStockCount} منخفض",
+                                                delta = null,
+                                                systemName = "exclamationmark.triangle.fill",
+                                                tint = if (dash.outOfStockCount > 0) semantic.danger else semantic.warning,
+                                                bg = if (dash.outOfStockCount > 0) semantic.dangerSoft else semantic.warningSoft,
+                                                onClick = { state.haptics.sheetOpen(); selectedKpiSheet = KpiMetricKey.INVENTORY_ALERTS },
+                                                modifier = Modifier.weight(1f),
                                             )
                                         }
                                     }
                                 }
-                            },
-                        ) {
-                            InteractiveTrendChart(
-                                points = trendPoints,
-                                currency = displayCurrency,
-                                exchangeRate = rate,
-                                onPointTick = { state.haptics.selection() },
-                            )
-                        }
-                    }
-                }
-
-                // Interactive Annual Monthly Column Chart
-                item(key = "chart_12m") {
-                    BiStaggeredEntrance(index = 3) {
-                        FrostedChartCard(
-                            title = "الأداء الشهري لعام ${dash.selectedYear}",
-                            subtitle = if (yearLoading) "جارٍ تحميل بيانات السنة..." else "اضغط على أي شهر لمقارنته بالمتوسط وفتح تفاصيله",
-                        ) {
-                            InteractiveMonthlyBarChart(
-                                points = dash.monthlySales,
-                                selectedYear = dash.selectedYear,
-                                availableYears = dash.availableYears.ifEmpty { listOf(dash.selectedYear) },
-                                currency = displayCurrency,
-                                exchangeRate = rate,
-                                onSelectYear = { yr ->
-                                    scope.launch {
-                                        yearLoading = true
-                                        state.fetchDashboardForYear(yr)
-                                        yearLoading = false
-                                    }
-                                },
-                                onOpenMonthDetail = { idx, pt ->
-                                    state.haptics.sheetOpen()
-                                    selectedMonthInfo = idx to pt
-                                },
-                                onPointTick = { state.haptics.selection() },
-                            )
-                        }
-                    }
-                }
-
-                // Insights Preview
-                if (insights.isNotEmpty()) {
-                    item(key = "insights_preview") {
-                        BiStaggeredEntrance(index = 4) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    GlasmioCardTitle("رؤى ذكية مبنية على بياناتك")
-                                    Text(
-                                        text = "عرض الكل (${insights.size})",
-                                        style = GlasmioTheme.typography.labelMedium.copy(
-                                            color = semantic.accent,
-                                            fontWeight = FontWeight.Bold,
-                                        ),
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .clickable {
-                                                state.haptics.tabSwitch()
-                                                activeSection = DashboardSection.INSIGHTS
+                            }
+            
+                            // Interactive Revenue & Financial Trend Card
+                            androidx.compose.runtime.key("chart_trend") {
+                                BiStaggeredEntrance(index = 2) {
+                                    FrostedChartCard(
+                                        title = "منحنى المبيعات والأداء المالي",
+                                        subtitle = "اسحب أفقياً أو فعّل/عطّل السلاسل للمقارنة",
+                                        trailing = {
+                                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                                TrendGranularity.entries.forEach { g ->
+                                                    PosGlassChip(
+                                                        label = g.label,
+                                                        selected = g == trendGranularity,
+                                                        fontSizeSp = 10.5f,
+                                                        horizontalPadding = 10.dp,
+                                                        verticalPadding = 4.5.dp,
+                                                        useSubtleSurface = true,
+                                                        onClick = {
+                                                            if (g != trendGranularity) {
+                                                                state.haptics.selection()
+                                                                trendGranularity = g
+                                                            }
+                                                        },
+                                                    )
+                                                }
                                             }
-                                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                                    )
-                                }
-                                insights.take(2).forEach { insight ->
-                                    InsightCard(insight = insight, onClick = { handleInsightAction(insight) })
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Quick Actions (preserved)
-                item(key = "quick_actions") {
-                    Column {
-                        GlasmioCardTitle("إجراءات سريعة")
-                        GlasmioGroupedList {
-                            GlasmioListRow(
-                                title = "إنشاء فاتورة بيع جديدة",
-                                subtitle = "الدفع بالدولار أو الليرة السورية",
-                                leading = {
-                                    GlassIconBadge("cart.fill.badge.plus", semantic.accent, semantic.accentSoft, sizeDp = 34)
-                                },
-                                showTopSeparator = false,
-                                onClick = { state.haptics.tabSwitch(); state.activeTab = AppTab.Pos },
-                            )
-                            GlasmioListRow(
-                                title = "تعديل سعر الصرف النشط",
-                                detail = PosFormatters.syp(rate),
-                                leading = {
-                                    GlassIconBadge("arrow.left.arrow.right", semantic.success, semantic.successSoft, sizeDp = 34)
-                                },
-                                onClick = { state.haptics.sheetOpen(); onOpenExchangeSheet() },
-                            )
-                            GlasmioListRow(
-                                title = "استعراض سجل الفواتير",
-                                detail = PosFormatters.intCount(state.invoices.size),
-                                leading = {
-                                    GlassIconBadge("doc.text.fill", semantic.warning, semantic.warningSoft, sizeDp = 34)
-                                },
-                                onClick = { state.haptics.sheetOpen(); onOpenInvoicesSheet() },
-                            )
-                        }
-                    }
-                }
-            }
-
-            // ─── Section: ANALYTICS ────────────────────────────────────────────
-            if (activeSection == DashboardSection.ANALYTICS) {
-                item(key = "ana_comparison") {
-                    FrostedChartCard(
-                        title = "مقارنة الإيرادات والأرباح والتكاليف",
-                        subtitle = "المبيعات والربح الإجمالي منفصلة عن المشتريات والمصاريف",
-                    ) {
-                        val compPoints = remember(dash, state.invoices.size, state.purchases.size, state.cashTransactions.size, state.shopExpenses.size) {
-                            DashboardAnalyticsEngine.buildTrendSeries(
-                                granularity = TrendGranularity.MONTHLY,
-                                dashboard = dash,
-                                invoices = state.invoices,
-                                purchases = state.purchases,
-                                cashTransactions = state.cashTransactions,
-                                shopExpenses = state.shopExpenses,
-                            )
-                        }
-                        InteractiveTrendChart(
-                            points = compPoints,
-                            currency = displayCurrency,
-                            exchangeRate = rate,
-                            showPurchasesAndExpenses = true,
-                            onPointTick = { state.haptics.selection() },
-                        )
-                    }
-                }
-
-                item(key = "ana_donut") {
-                    FrostedChartCard(
-                        title = "توزيع التصنيفات التفاعلي",
-                        subtitle = "بدّل بين المبيعات والأرباح والمخزون واضغط لاستكشاف الأصناف",
-                    ) {
-                        InteractiveCategoryDonutChart(
-                            salesItems = dash.categorySales,
-                            profitItems = dash.profitByCategory,
-                            inventoryItems = dash.inventoryByCategory,
-                            currency = displayCurrency,
-                            exchangeRate = rate,
-                            onOpenCategoryDetail = { catName ->
-                                state.haptics.sheetOpen()
-                                selectedCategorySheet = catName
-                            },
-                            onSelectTick = { state.haptics.selection() },
-                        )
-                    }
-                }
-
-                item(key = "ana_top_products") {
-                    FrostedChartCard(
-                        title = "ترتيب أداء الأصناف",
-                        subtitle = "ابحث ورتّب واضغط على أي صنف لعرض تاريخه ومخزونه",
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            PosGlassSearchBar(
-                                query = productQuery,
-                                onQueryChange = { productQuery = it },
-                                placeholder = "ابحث باسم الصنف أو التصنيف...",
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(PosSpacing.xs)) {
-                                RankingSort.entries.forEach { s ->
-                                    PosGlassChip(
-                                        label = s.label,
-                                        selected = productSort == s,
-                                        onClick = { state.haptics.selection(); productSort = s },
-                                        verticalPadding = 5.dp,
-                                    )
-                                }
-                            }
-                            val rows = productRanking.take(10).mapIndexed { idx, p ->
-                                RankingBarRow(
-                                    id = p.productId?.toString() ?: "n_$idx",
-                                    title = p.name,
-                                    subtitle = "${p.categoryName} • المباع: ${p.quantitySold} • المخزون: ${p.stockQty}",
-                                    value = if (p.revenueUsd > 0.0) p.revenueUsd else p.unitProfitUsd,
-                                    formattedValue = if (p.revenueUsd > 0.0) {
-                                        DashboardAnalyticsEngine.formatDisplay(p.revenueUsd, displayCurrency, rate, true)
-                                    } else {
-                                        "هامش ${DashboardAnalyticsEngine.formatDisplay(p.unitProfitUsd, displayCurrency, rate, true)}"
-                                    },
-                                    accent = semantic.chartPalette[idx % semantic.chartPalette.size],
-                                )
-                            }
-                            InteractiveHorizontalRankingChart(
-                                rows = rows,
-                                onRowClick = { row ->
-                                    val product = state.products.firstOrNull { it.id.toString() == row.id || it.name == row.title }
-                                    if (product != null) {
-                                        state.haptics.sheetOpen()
-                                        selectedProductSheet = product
+                                        },
+                                    ) {
+                                        InteractiveTrendChart(
+                                            points = trendPoints,
+                                            currency = displayCurrency,
+                                            exchangeRate = rate,
+                                            onPointTick = { state.haptics.selection() },
+                                        )
                                     }
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-
-            // ─── Section: INSIGHTS & ALERTS ────────────────────────────────────
-            if (activeSection == DashboardSection.INSIGHTS) {
-                item(key = "ins_banner") {
-                    GlassStatusPill(
-                        text = "تحليلات محلية فورية مستخرجة من بياناتك الفعلية فقط — دون أرقام مصطنعة أو اتصال سحابي",
-                        tint = semantic.accent,
-                        background = semantic.accentSoft,
-                        systemName = "sparkles",
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                if (insights.isEmpty()) {
-                    item(key = "ins_empty") {
-                        PosFrostedCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                GlassIconBadge("checkmark.seal.fill", semantic.success, semantic.successSoft, sizeDp = 42)
-                                Text(
-                                    text = "لا توجد تنبيهات أو ملاحظات حرجة حالياً",
-                                    style = GlasmioTheme.typography.titleSmall.copy(color = colors.content, fontWeight = FontWeight.Bold),
-                                )
-                                Text(
-                                    text = "مع تراكم فواتير إضافية ستظهر هنا رؤى مقارنة دقيقة تلقائياً.",
-                                    style = GlasmioTheme.typography.bodySmall.copy(color = colors.secondaryContent),
-                                )
+                                }
+                            }
+            
+                            // Interactive Annual Monthly Column Chart
+                            androidx.compose.runtime.key("chart_12m") {
+                                BiStaggeredEntrance(index = 3) {
+                                    FrostedChartCard(
+                                        title = "الأداء الشهري لعام ${dash.selectedYear}",
+                                        subtitle = if (yearLoading) "جارٍ تحميل بيانات السنة..." else "اضغط على أي شهر لمقارنته بالمتوسط وفتح تفاصيله",
+                                    ) {
+                                        InteractiveMonthlyBarChart(
+                                            points = dash.monthlySales,
+                                            selectedYear = dash.selectedYear,
+                                            availableYears = dash.availableYears.ifEmpty { listOf(dash.selectedYear) },
+                                            currency = displayCurrency,
+                                            exchangeRate = rate,
+                                            onSelectYear = { yr ->
+                                                scope.launch {
+                                                    yearLoading = true
+                                                    state.fetchDashboardForYear(yr)
+                                                    yearLoading = false
+                                                }
+                                            },
+                                            onOpenMonthDetail = { idx, pt ->
+                                                state.haptics.sheetOpen()
+                                                selectedMonthInfo = idx to pt
+                                            },
+                                            onPointTick = { state.haptics.selection() },
+                                        )
+                                    }
+                                }
+                            }
+            
+                            // Insights Preview
+                            if (insights.isNotEmpty()) {
+                                androidx.compose.runtime.key("insights_preview") {
+                                    BiStaggeredEntrance(index = 4) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                GlasmioCardTitle("رؤى ذكية مبنية على بياناتك")
+                                                Text(
+                                                    text = "عرض الكل (${insights.size})",
+                                                    style = GlasmioTheme.typography.labelMedium.copy(
+                                                        color = semantic.accent,
+                                                        fontWeight = FontWeight.Bold,
+                                                    ),
+                                                    modifier = Modifier
+                                                        .clip(CircleShape)
+                                                        .clickable {
+                                                            state.haptics.tabSwitch()
+                                                            activeSection = DashboardSection.INSIGHTS
+                                                        }
+                                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                                )
+                                            }
+                                            insights.take(2).forEach { insight ->
+                                                InsightCard(insight = insight, onClick = { handleInsightAction(insight) })
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+            
+                            // Quick Actions (preserved)
+                            androidx.compose.runtime.key("quick_actions") {
+                                Column {
+                                    GlasmioCardTitle("إجراءات سريعة")
+                                    GlasmioGroupedList {
+                                        GlasmioListRow(
+                                            title = "إنشاء فاتورة بيع جديدة",
+                                            subtitle = "الدفع بالدولار أو الليرة السورية",
+                                            leading = {
+                                                GlassIconBadge("cart.fill.badge.plus", semantic.accent, semantic.accentSoft, sizeDp = 34)
+                                            },
+                                            showTopSeparator = false,
+                                            onClick = { state.haptics.tabSwitch(); state.activeTab = AppTab.Pos },
+                                        )
+                                        GlasmioListRow(
+                                            title = "تعديل سعر الصرف النشط",
+                                            detail = PosFormatters.syp(rate),
+                                            leading = {
+                                                GlassIconBadge("arrow.left.arrow.right", semantic.success, semantic.successSoft, sizeDp = 34)
+                                            },
+                                            onClick = { state.haptics.sheetOpen(); onOpenExchangeSheet() },
+                                        )
+                                        GlasmioListRow(
+                                            title = "استعراض سجل الفواتير",
+                                            detail = PosFormatters.intCount(state.invoices.size),
+                                            leading = {
+                                                GlassIconBadge("doc.text.fill", semantic.warning, semantic.warningSoft, sizeDp = 34)
+                                            },
+                                            onClick = { state.haptics.sheetOpen(); onOpenInvoicesSheet() },
+                                        )
+                                    }
+                                }
                             }
                         }
-                    }
-                } else {
-                    insights.forEachIndexed { idx, insight ->
-                        item(key = "ins_${insight.id}") {
-                            BiStaggeredEntrance(index = idx) {
-                                InsightCard(insight = insight, onClick = { handleInsightAction(insight) })
+            
+                        // ─── Section: ANALYTICS ────────────────────────────────────────────
+                        if (section == DashboardSection.ANALYTICS) {
+                            androidx.compose.runtime.key("ana_comparison") {
+                                FrostedChartCard(
+                                    title = "مقارنة الإيرادات والأرباح والتكاليف",
+                                    subtitle = "المبيعات والربح الإجمالي منفصلة عن المشتريات والمصاريف",
+                                ) {
+                                    val compPoints = remember(dash, state.invoices.size, state.purchases.size, state.cashTransactions.size, state.shopExpenses.size) {
+                                        DashboardAnalyticsEngine.buildTrendSeries(
+                                            granularity = TrendGranularity.MONTHLY,
+                                            dashboard = dash,
+                                            invoices = state.invoices,
+                                            purchases = state.purchases,
+                                            cashTransactions = state.cashTransactions,
+                                            shopExpenses = state.shopExpenses,
+                                        )
+                                    }
+                                    InteractiveTrendChart(
+                                        points = compPoints,
+                                        currency = displayCurrency,
+                                        exchangeRate = rate,
+                                        showPurchasesAndExpenses = true,
+                                        onPointTick = { state.haptics.selection() },
+                                    )
+                                }
+                            }
+            
+                            androidx.compose.runtime.key("ana_donut") {
+                                FrostedChartCard(
+                                    title = "توزيع التصنيفات التفاعلي",
+                                    subtitle = "بدّل بين المبيعات والأرباح والمخزون واضغط لاستكشاف الأصناف",
+                                ) {
+                                    InteractiveCategoryDonutChart(
+                                        salesItems = dash.categorySales,
+                                        profitItems = dash.profitByCategory,
+                                        inventoryItems = dash.inventoryByCategory,
+                                        currency = displayCurrency,
+                                        exchangeRate = rate,
+                                        onOpenCategoryDetail = { catName ->
+                                            state.haptics.sheetOpen()
+                                            selectedCategorySheet = catName
+                                        },
+                                        onSelectTick = { state.haptics.selection() },
+                                    )
+                                }
+                            }
+            
+                            androidx.compose.runtime.key("ana_top_products") {
+                                FrostedChartCard(
+                                    title = "ترتيب أداء الأصناف",
+                                    subtitle = "ابحث ورتّب واضغط على أي صنف لعرض تاريخه ومخزونه",
+                                ) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        PosGlassSearchBar(
+                                            query = productQuery,
+                                            onQueryChange = { productQuery = it },
+                                            placeholder = "ابحث باسم الصنف أو التصنيف...",
+                                        )
+                                        Row(horizontalArrangement = Arrangement.spacedBy(PosSpacing.xs)) {
+                                            RankingSort.entries.forEach { s ->
+                                                PosGlassChip(
+                                                    label = s.label,
+                                                    selected = productSort == s,
+                                                    onClick = { state.haptics.selection(); productSort = s },
+                                                    verticalPadding = 5.dp,
+                                                )
+                                            }
+                                        }
+                                        val rows = productRanking.take(10).mapIndexed { idx, p ->
+                                            RankingBarRow(
+                                                id = p.productId?.toString() ?: "n_$idx",
+                                                title = p.name,
+                                                subtitle = "${p.categoryName} • المباع: ${p.quantitySold} • المخزون: ${p.stockQty}",
+                                                value = if (p.revenueUsd > 0.0) p.revenueUsd else p.unitProfitUsd,
+                                                formattedValue = if (p.revenueUsd > 0.0) {
+                                                    DashboardAnalyticsEngine.formatDisplay(p.revenueUsd, displayCurrency, rate, true)
+                                                } else {
+                                                    "هامش ${DashboardAnalyticsEngine.formatDisplay(p.unitProfitUsd, displayCurrency, rate, true)}"
+                                                },
+                                                accent = semantic.chartPalette[idx % semantic.chartPalette.size],
+                                            )
+                                        }
+                                        InteractiveHorizontalRankingChart(
+                                            rows = rows,
+                                            onRowClick = { row ->
+                                                val product = state.products.firstOrNull { it.id.toString() == row.id || it.name == row.title }
+                                                if (product != null) {
+                                                    state.haptics.sheetOpen()
+                                                    selectedProductSheet = product
+                                                }
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+            
+                        // ─── Section: INSIGHTS & ALERTS ────────────────────────────────────
+                        if (section == DashboardSection.INSIGHTS) {
+                            if (insights.isEmpty()) {
+                                androidx.compose.runtime.key("ins_empty") {
+                                    PosFrostedCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(24.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            GlassIconBadge("checkmark.seal.fill", semantic.success, semantic.successSoft, sizeDp = 42)
+                                            Text(
+                                                text = "لا توجد تنبيهات أو ملاحظات حرجة حالياً",
+                                                style = GlasmioTheme.typography.titleSmall.copy(color = colors.content, fontWeight = FontWeight.Bold),
+                                            )
+                                            Text(
+                                                text = "مع تراكم فواتير إضافية ستظهر هنا رؤى مقارنة دقيقة تلقائياً.",
+                                                style = GlasmioTheme.typography.bodySmall.copy(color = colors.secondaryContent),
+                                            )
+                                        }
+                                    }
+                                }
+                            } else {
+                                insights.forEachIndexed { idx, insight ->
+                                    androidx.compose.runtime.key("ins_${insight.id}") {
+                                        BiStaggeredEntrance(index = idx) {
+                                            InsightCard(insight = insight, onClick = { handleInsightAction(insight) })
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -1191,24 +1211,90 @@ private fun InteractiveKpiCard(
 }
 
 @Composable
+private fun HeroStatColumn(
+    label: String,
+    value: String,
+    valueColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    val colors = GlasmioTheme.colors
+    val semantic = LocalPosSemanticColors.current
+    Column(
+        modifier = modifier.padding(horizontal = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = label,
+            style = GlasmioTheme.typography.labelSmall.copy(
+                fontSize = 10.sp,
+                color = colors.tertiaryContent,
+                lineHeight = 14.sp,
+            ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Text(
+                text = value,
+                style = semantic.tabularStyle.copy(
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = valueColor,
+                    lineHeight = 18.sp,
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
 private fun InsightCard(
     insight: AnalyticsInsight,
     onClick: () -> Unit,
 ) {
     val colors = GlasmioTheme.colors
     val semantic = LocalPosSemanticColors.current
-    val (tint, soft, icon) = when (insight.severity) {
-        InsightSeverity.POSITIVE -> Triple(semantic.success, semantic.successSoft, "arrow.up.right.circle.fill")
-        InsightSeverity.INFO -> Triple(semantic.accent, semantic.accentSoft, "sparkles")
-        InsightSeverity.WARNING -> Triple(semantic.warning, semantic.warningSoft, "exclamationmark.triangle.fill")
-        InsightSeverity.CRITICAL -> Triple(semantic.danger, semantic.dangerSoft, "exclamationmark.octagon.fill")
+    val (tint, soft) = when (insight.severity) {
+        InsightSeverity.POSITIVE -> semantic.success to semantic.successSoft
+        InsightSeverity.INFO -> semantic.accent to semantic.accentSoft
+        InsightSeverity.WARNING -> semantic.warning to semantic.warningSoft
+        InsightSeverity.CRITICAL -> semantic.danger to semantic.dangerSoft
     }
-    BiPressCard(onClick = onClick, modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
+    val icon = when {
+        insight.severity == InsightSeverity.WARNING || insight.severity == InsightSeverity.CRITICAL -> "exclamationmark.triangle.fill"
+        insight.target == InsightDrillTarget.PROFIT -> "dollarsign.circle.fill"
+        insight.target == InsightDrillTarget.EXPENSES || insight.target == InsightDrillTarget.PURCHASES -> "creditcard.fill"
+        insight.target == InsightDrillTarget.INVENTORY_ALERTS -> "exclamationmark.triangle.fill"
+        insight.target == InsightDrillTarget.CATEGORY -> "square.grid.2x2"
+        insight.target == InsightDrillTarget.PRODUCT -> "tag.fill"
+        insight.severity == InsightSeverity.POSITIVE -> "arrow.up.right"
+        insight.id == "peak_day" -> "clock.arrow.circlepath"
+        else -> "chart.line.uptrend.xyaxis"
+    }
+
+    // Parse "Label: Value • Label: Value" evidence into clean BiDi-safe chips so "$" never flips in RTL.
+    val evidenceSegments = remember(insight.evidence) {
+        insight.evidence.split("•").mapNotNull { part ->
+            val trimmed = part.trim()
+            if (trimmed.isEmpty()) return@mapNotNull null
+            val idx = trimmed.indexOf(':')
+            if (idx in 1 until trimmed.lastIndex) {
+                trimmed.substring(0, idx).trim() to trimmed.substring(idx + 1).trim()
+            } else {
+                "" to trimmed
+            }
+        }
+    }
+
+    BiPressCard(onClick = onClick, modifier = Modifier.fillMaxWidth(), cornerRadius = PosRadii.cardCompact) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp),
+                .padding(horizontal = 15.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1217,44 +1303,81 @@ private fun InsightCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f),
                 ) {
-                    GlassIconBadge(systemName = icon, tint = tint, background = soft, sizeDp = 30)
-                    Column(modifier = Modifier.weight(1f)) {
+                    GlassIconBadge(systemName = icon, tint = tint, background = soft, sizeDp = 34)
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(
-                            text = "${insight.category} • ${insight.comparisonPeriod}",
-                            style = GlasmioTheme.typography.labelSmall.copy(color = tint, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp),
+                            text = "${insight.category} · ${insight.comparisonPeriod}",
+                            style = GlasmioTheme.typography.labelSmall.copy(
+                                color = colors.tertiaryContent,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 10.5.sp,
+                                lineHeight = 14.sp,
+                            ),
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = insight.title,
-                            style = GlasmioTheme.typography.titleSmall.copy(color = colors.content, fontWeight = FontWeight.Bold, lineHeight = 20.sp),
+                            style = GlasmioTheme.typography.titleSmall.copy(
+                                color = colors.content,
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 20.sp,
+                            ),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
+                Spacer(Modifier.width(6.dp))
                 SfIcon("chevron.left", null, tint = colors.tertiaryContent, size = 12.dp)
             }
-            Text(
-                text = insight.explanation,
-                style = GlasmioTheme.typography.bodySmall.copy(color = colors.secondaryContent, lineHeight = 19.sp),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(ContinuousRoundedRectangle(10.dp))
-                    .background(if (semantic.isDark) Color.White.copy(alpha = 0.05f) else Color(0x0A0B1F3A))
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-            ) {
-                Text(
-                    text = "الدليل: ${insight.evidence}",
-                    style = semantic.tabularStyle.copy(fontSize = 11.sp, color = colors.content, lineHeight = 16.sp),
-                )
+
+            if (evidenceSegments.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    evidenceSegments.forEach { (label, value) ->
+                        Row(
+                            modifier = Modifier
+                                .clip(ContinuousRoundedRectangle(PosRadii.xs))
+                                .background(semantic.glass.subtleOverlay)
+                                .border(0.6.dp, semantic.glass.borderSubtle, ContinuousRoundedRectangle(PosRadii.xs))
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (label.isNotEmpty()) {
+                                Text(
+                                    text = label,
+                                    style = GlasmioTheme.typography.labelSmall.copy(
+                                        fontSize = 10.sp,
+                                        color = colors.secondaryContent,
+                                    ),
+                                    maxLines = 1,
+                                )
+                            }
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                Text(
+                                    text = value.replace("\u2066", "").replace("\u2069", ""),
+                                    style = semantic.tabularStyle.copy(
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.content,
+                                    ),
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
             }
-            Text(
-                text = "التوصية: ${insight.suggestedAction}",
-                style = GlasmioTheme.typography.labelSmall.copy(color = semantic.accent, fontWeight = FontWeight.SemiBold),
-            )
         }
     }
 }

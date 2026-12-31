@@ -205,7 +205,7 @@ fun MoreScreen(
                                 else -> semantic.successSoft
                             },
                             systemName = when {
-                                state.isDemoMode -> "sparkles"
+                                state.isDemoMode -> "info.circle.fill"
                                 state.settings.connectionMode == com.hassani.electricalpos.electrical_pos_mobile.data.ConnectionMode.TAILSCALE -> "lock.shield.fill"
                                 else -> "checkmark.seal.fill"
                             },
@@ -387,7 +387,7 @@ fun MoreScreen(
                     GlasmioSwitchPreference(
                         title = { Text("تفعيل الانكسار الزجاجي السائل") },
                         description = "AGSL Optical Refraction على Android 13+",
-                        icon = { GlassIconBadge("sparkles", semantic.accent, semantic.accentSoft, sizeDp = 32) },
+                        icon = { GlassIconBadge("square.grid.2x2", semantic.accent, semantic.accentSoft, sizeDp = 32) },
                         checked = state.settings.liquidGlassEnabled,
                         onCheckedChange = { enabled ->
                             state.haptics.toggle(enabled)
