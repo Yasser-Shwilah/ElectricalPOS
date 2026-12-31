@@ -8,15 +8,18 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import com.hassani.electricalpos.electrical_pos_mobile.core.MoneyMath
 import com.hassani.electricalpos.electrical_pos_mobile.core.PosHaptics
 import com.hassani.electricalpos.electrical_pos_mobile.core.PosLogger
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -100,6 +103,16 @@ class PosAppState(
 
     // Monotonic counter preventing older overlapping refreshes from overwriting newer state.
     private val syncGeneration = AtomicLong(0L)
+
+    // Lightweight in-memory caches invalidated on refreshAll() / logout() / mutations (never stale across syncs).
+    private val reportCache = ConcurrentHashMap<String, Pair<Long, ReportSummaryModel>>()
+    private val inFlightReports = ConcurrentHashMap<String, CompletableDeferred<ReportSummaryModel>>()
+    private val yearDashboardCache = ConcurrentHashMap<Int, DashboardData>()
+
+    private fun clearAnalyticsCaches() {
+        reportCache.clear()
+        yearDashboardCache.clear()
+    }
 
     init {
         connectivityObserver.start()
@@ -319,6 +332,7 @@ class PosAppState(
         errorMessage = null
         partialSyncWarning = null
         lastSyncedAt = null
+        clearAnalyticsCaches()
         syncGeneration.incrementAndGet()
         activeTab = AppTab.Dashboard
     }
@@ -386,36 +400,53 @@ class PosAppState(
                 // Discard results if a newer refresh or logout superseded this generation.
                 if (syncGeneration.get() != gen || !isAuthenticated || isDemoMode) return@coroutineScope
 
-                dashboard = dash
-                categories.clear(); categories.addAll(cats)
-                products.clear(); products.addAll(prods)
-                productsRevision++
-                if (MoneyMath.isPositiveFinite(rate)) exchangeRate = rate
-                invoices.clear(); invoices.addAll(sales)
+                val movRes = movDef.await()
+                val custRes = adminCust?.await()
+                val supRes = adminSup?.await()
+                val cashRes = adminCash?.await()
+                val expRes = adminExp?.await()
+                val expSumRes = adminExpSum?.await()
+                val purRes = adminPur?.await()
+                val usersRes = adminUsers?.await()
+                val backupsRes = adminBackups?.await()
 
-                movDef.await().onSuccess { stockMovements.clear(); stockMovements.addAll(it) }
-                    .onFailure { failedSlices.add("حركة المخزون") }
+                // Batch all observable list/state replacements into one atomic snapshot frame (zero cascading recompositions).
+                Snapshot.withMutableSnapshot {
+                    clearAnalyticsCaches()
+                    dashboard = dash
+                    yearDashboardCache[dash.selectedYear] = dash
+                    categories.clear(); categories.addAll(cats)
+                    products.clear(); products.addAll(prods)
+                    productsRevision++
+                    if (MoneyMath.isPositiveFinite(rate)) exchangeRate = rate
+                    invoices.clear(); invoices.addAll(sales)
 
-                adminCust?.await()?.onSuccess { customers.clear(); customers.addAll(it) }
-                    ?.onFailure { failedSlices.add("العملاء") }
-                adminSup?.await()?.onSuccess { suppliers.clear(); suppliers.addAll(it) }
-                    ?.onFailure { failedSlices.add("الموردين") }
-                adminCash?.await()?.onSuccess { cashTransactions.clear(); cashTransactions.addAll(it) }
-                    ?.onFailure { failedSlices.add("الصندوق") }
-                adminExp?.await()?.onSuccess { shopExpenses.clear(); shopExpenses.addAll(it) }
-                    ?.onFailure { failedSlices.add("مصاريف المحل") }
-                adminExpSum?.await()?.onSuccess { shopExpensesSummary = it }
-                    ?.onFailure { failedSlices.add("ملخص المصاريف") }
-                adminPur?.await()?.onSuccess { purchases.clear(); purchases.addAll(it) }
-                    ?.onFailure { failedSlices.add("المشتريات") }
-                adminUsers?.await()?.onSuccess { users.clear(); users.addAll(it) }
-                    ?.onFailure { failedSlices.add("المستخدمين") }
-                adminBackups?.await()?.onSuccess { backups.clear(); backups.addAll(it) }
-                    ?.onFailure { failedSlices.add("النسخ الاحتياطية") }
+                    movRes.onSuccess { stockMovements.clear(); stockMovements.addAll(it) }
+                        .onFailure { failedSlices.add("حركة المخزون") }
 
-                lastSyncedAt = Date()
+                    custRes?.onSuccess { customers.clear(); customers.addAll(it) }
+                        ?.onFailure { failedSlices.add("العملاء") }
+                    supRes?.onSuccess { suppliers.clear(); suppliers.addAll(it) }
+                        ?.onFailure { failedSlices.add("الموردين") }
+                    cashRes?.onSuccess { cashTransactions.clear(); cashTransactions.addAll(it) }
+                        ?.onFailure { failedSlices.add("الصندوق") }
+                    expRes?.onSuccess { shopExpenses.clear(); shopExpenses.addAll(it) }
+                        ?.onFailure { failedSlices.add("مصاريف المحل") }
+                    expSumRes?.onSuccess { shopExpensesSummary = it }
+                        ?.onFailure { failedSlices.add("ملخص المصاريف") }
+                    purRes?.onSuccess { purchases.clear(); purchases.addAll(it) }
+                        ?.onFailure { failedSlices.add("المشتريات") }
+                    usersRes?.onSuccess { users.clear(); users.addAll(it) }
+                        ?.onFailure { failedSlices.add("المستخدمين") }
+                    backupsRes?.onSuccess { backups.clear(); backups.addAll(it) }
+                        ?.onFailure { failedSlices.add("النسخ الاحتياطية") }
+
+                    lastSyncedAt = Date()
+                    if (failedSlices.isNotEmpty()) {
+                        partialSyncWarning = "تعذر تحديث: ${failedSlices.joinToString("، ")}"
+                    }
+                }
                 if (failedSlices.isNotEmpty()) {
-                    partialSyncWarning = "تعذر تحديث: ${failedSlices.joinToString("، ")}"
                     PosLogger.warn("Sync", "Partial refresh failure (gen=$gen): $failedSlices")
                 }
             }
@@ -1673,65 +1704,113 @@ class PosAppState(
 
     suspend fun buildReportSummary(fromDate: Date, toDate: Date): ReportSummaryModel {
         val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val fromStr = fmt.format(fromDate)
+        val toStr = fmt.format(toDate)
+        val cacheKey = "${if (isDemoMode) "demo" else "srv"}:$fromStr:$toStr"
+        val nowMs = System.currentTimeMillis()
+        reportCache[cacheKey]?.let { (ts, cached) ->
+            if (nowMs - ts <= 60_000L) return cached
+        }
+
         if (!isDemoMode) {
             if (!isAdmin) {
                 throw PosApiException("التقارير المالية متاحة لمدير النظام فقط.", statusCode = 403)
             }
-            // Authoritative financial reports must NEVER silently fall back to partial 60-invoice memory slices.
-            return api.fetchReportSummary(fmt.format(fromDate), fmt.format(toDate))
+            // Deduplicate identical concurrent HTTP report requests (e.g. rapid filter switching).
+            val existing = inFlightReports[cacheKey]
+            if (existing != null) return existing.await()
+
+            val deferred = CompletableDeferred<ReportSummaryModel>()
+            val raced = inFlightReports.putIfAbsent(cacheKey, deferred)
+            if (raced != null) return raced.await()
+
+            return try {
+                // Authoritative financial reports must NEVER silently fall back to partial 60-invoice memory slices.
+                val fresh = api.fetchReportSummary(fromStr, toStr)
+                reportCache[cacheKey] = System.currentTimeMillis() to fresh
+                deferred.complete(fresh)
+                fresh
+            } catch (e: Exception) {
+                deferred.completeExceptionally(e)
+                throw e
+            } finally {
+                inFlightReports.remove(cacheKey, deferred)
+            }
         }
-        val filteredSales = invoices.filter { it.date in fromDate..toDate }
-        val filteredPurchases = purchases.filter { it.date in fromDate..toDate }
-        val filteredCash = cashTransactions.filter { it.date in fromDate..toDate }
-        val totalSales = MoneyMath.sumUsd(filteredSales.map { it.totalAmount })
-        val totalProfit = MoneyMath.sumUsd(filteredSales.map { it.profit })
-        val totalExpenses = MoneyMath.sumUsd(filteredCash.filter { it.isExpense }.map { it.amountUsd })
-        val totalIncome = MoneyMath.sumUsd(filteredCash.filter { it.isIncome }.map { it.amountUsd })
-        val prodMap = mutableMapOf<String, Double>()
-        val catMap = mutableMapOf<String, Double>()
-        filteredSales.flatMap { it.items }.forEach { item ->
-            prodMap[item.productName] = (prodMap[item.productName] ?: 0.0) + item.quantity
-            val catName = products.firstOrNull { it.id == item.productId }?.categoryName ?: "أخرى"
-            catMap[catName] = MoneyMath.addUsd(catMap[catName] ?: 0.0, item.netTotalUsd)
+
+        val salesSnap = invoices.toList()
+        val purchasesSnap = purchases.toList()
+        val cashSnap = cashTransactions.toList()
+        val productsById = products.associateBy { it.id }
+        val custDebt = totalCustomerDebtUsd
+        val suppDebt = totalSupplierDebtUsd
+
+        val summary = withContext(Dispatchers.Default) {
+            val filteredSales = salesSnap.filter { it.date in fromDate..toDate }
+            val filteredPurchases = purchasesSnap.filter { it.date in fromDate..toDate }
+            val filteredCash = cashSnap.filter { it.date in fromDate..toDate }
+            val totalSales = MoneyMath.sumUsd(filteredSales.map { it.totalAmount })
+            val totalProfit = MoneyMath.sumUsd(filteredSales.map { it.profit })
+            val totalExpenses = MoneyMath.sumUsd(filteredCash.filter { it.isExpense }.map { it.amountUsd })
+            val totalIncome = MoneyMath.sumUsd(filteredCash.filter { it.isIncome }.map { it.amountUsd })
+            val prodMap = HashMap<String, Double>()
+            val catMap = HashMap<String, Double>()
+            filteredSales.forEach { sale ->
+                sale.items.forEach { item ->
+                    prodMap[item.productName] = (prodMap[item.productName] ?: 0.0) + item.quantity
+                    val catName = productsById[item.productId]?.categoryName ?: "أخرى"
+                    catMap[catName] = MoneyMath.addUsd(catMap[catName] ?: 0.0, item.netTotalUsd)
+                }
+            }
+            ReportSummaryModel(
+                fromDate = fromDate,
+                toDate = toDate,
+                invoicesCount = filteredSales.size,
+                purchasesCount = filteredPurchases.size,
+                totalSales = totalSales,
+                totalDiscount = MoneyMath.sumUsd(filteredSales.map { it.discount }),
+                totalProfit = totalProfit,
+                totalPurchases = MoneyMath.sumUsd(filteredPurchases.map { it.totalAmount }),
+                totalExpenses = totalExpenses,
+                totalIncome = totalIncome,
+                netCashFlow = MoneyMath.subtractUsd(totalIncome, totalExpenses),
+                marginPercent = MoneyMath.marginPercent(totalProfit, totalSales),
+                totalCustomerDebt = custDebt,
+                totalSupplierDebt = suppDebt,
+                topProducts = prodMap.entries.sortedByDescending { it.value }.take(8).map { NameValuePoint(it.key, it.value) },
+                categorySales = catMap.entries.sortedByDescending { it.value }.map { NameValuePoint(it.key, it.value) },
+            )
         }
-        return ReportSummaryModel(
-            fromDate = fromDate,
-            toDate = toDate,
-            invoicesCount = filteredSales.size,
-            purchasesCount = filteredPurchases.size,
-            totalSales = totalSales,
-            totalDiscount = MoneyMath.sumUsd(filteredSales.map { it.discount }),
-            totalProfit = totalProfit,
-            totalPurchases = MoneyMath.sumUsd(filteredPurchases.map { it.totalAmount }),
-            totalExpenses = totalExpenses,
-            totalIncome = totalIncome,
-            netCashFlow = MoneyMath.subtractUsd(totalIncome, totalExpenses),
-            marginPercent = MoneyMath.marginPercent(totalProfit, totalSales),
-            totalCustomerDebt = totalCustomerDebtUsd,
-            totalSupplierDebt = totalSupplierDebtUsd,
-            topProducts = prodMap.entries.sortedByDescending { it.value }.take(8).map { NameValuePoint(it.key, it.value) },
-            categorySales = catMap.entries.sortedByDescending { it.value }.map { NameValuePoint(it.key, it.value) },
-        )
+        reportCache[cacheKey] = System.currentTimeMillis() to summary
+        return summary
     }
 
     suspend fun fetchDashboardForYear(year: Int): Boolean {
+        yearDashboardCache[year]?.let { cached ->
+            dashboard = cached
+            return true
+        }
         if (isDemoMode) {
-            val base = dashboard ?: DemoData.createDashboard(exchangeRate)
+            val demo = DemoData.createDashboard(exchangeRate)
+            val base = dashboard ?: demo
             val nowYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
             val ratio = if (year == nowYear) 1.0 else 0.84
-            dashboard = base.copy(
+            val updated = base.copy(
                 selectedYear = year,
-                monthlySales = DemoData.createDashboard(exchangeRate).monthlySales.map { p ->
+                monthlySales = demo.monthlySales.map { p ->
                     p.copy(
                         sales = MoneyMath.roundUsd(p.sales * ratio),
                         profit = MoneyMath.roundUsd(p.profit * ratio),
                     )
                 },
             )
+            yearDashboardCache[year] = updated
+            dashboard = updated
             return true
         }
         return try {
             val fetched = api.fetchDashboard(year)
+            yearDashboardCache[year] = fetched
             dashboard = fetched
             true
         } catch (e: Exception) {

@@ -351,10 +351,9 @@ fun ThemeModeSelectorRow(
             onSelected = { mode ->
                 onSelectMode(mode, centers[mode])
             },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(46.dp),
+            modifier = Modifier.fillMaxWidth(),
             backdrop = backdrop,
+            height = 42.dp,
         ) { mode, isSelected ->
             val contentColor = if (isSelected) semantic.accent else colors.secondaryContent
             Row(

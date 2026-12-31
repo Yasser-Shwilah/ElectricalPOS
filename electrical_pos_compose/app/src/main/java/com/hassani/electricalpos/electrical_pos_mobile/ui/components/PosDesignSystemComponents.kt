@@ -164,10 +164,9 @@ fun <T> PosLiquidPillToggle(
         items = pairs,
         selected = selectedItem,
         onSelected = onSelected,
-        modifier = modifier
-            .width(itemWidth * items.size + 8.dp)
-            .height(height),
+        modifier = modifier.width(itemWidth * items.size + 8.dp),
         backdrop = backdrop,
+        height = height,
     ) { item, isSel ->
         Text(
             text = labelProvider(item),
@@ -193,7 +192,7 @@ fun <T> PosGlassSegmentedTabs(
     onSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
     badgeCountProvider: ((T) -> Int)? = null,
-    height: Dp = 44.dp,
+    height: Dp = 42.dp,
 ) {
     if (items.isEmpty()) return
     val colors = GlasmioTheme.colors
@@ -205,10 +204,9 @@ fun <T> PosGlassSegmentedTabs(
         items = pairs,
         selected = selectedItem,
         onSelected = onSelected,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height),
+        modifier = modifier.fillMaxWidth(),
         backdrop = backdrop,
+        height = height,
     ) { item, isSel ->
         val badgeCount = badgeCountProvider?.invoke(item) ?: 0
         Row(

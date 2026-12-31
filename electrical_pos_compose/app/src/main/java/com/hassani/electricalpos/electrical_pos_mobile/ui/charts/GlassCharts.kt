@@ -122,14 +122,18 @@ fun InteractiveTrendChart(
         return
     }
 
-    val activeMaxRaw = points.maxOf { p ->
-        max(
-            max(if (showSales) p.salesUsd else 0.0, if (showProfit) p.profitUsd else 0.0),
+    val hasPurchases = remember(points) { points.any { it.purchasesUsd > 0.0 } }
+    val hasExpenses = remember(points) { points.any { it.expensesUsd > 0.0 } }
+    val activeMaxRaw = remember(points, showSales, showProfit, showPurchases, showExpenses, showPurchasesAndExpenses) {
+        points.maxOf { p ->
             max(
-                if (showPurchasesAndExpenses && showPurchases) p.purchasesUsd else 0.0,
-                if (showPurchasesAndExpenses && showExpenses) p.expensesUsd else 0.0,
-            ),
-        )
+                max(if (showSales) p.salesUsd else 0.0, if (showProfit) p.profitUsd else 0.0),
+                max(
+                    if (showPurchasesAndExpenses && showPurchases) p.purchasesUsd else 0.0,
+                    if (showPurchasesAndExpenses && showExpenses) p.expensesUsd else 0.0,
+                ),
+            )
+        }
     }
     val targetMax = max(50.0, activeMaxRaw * 1.18)
     val animatedMax by animateFloatAsState(
@@ -171,7 +175,7 @@ fun InteractiveTrendChart(
                     }
                 },
             )
-            if (showPurchasesAndExpenses && points.any { it.purchasesUsd > 0.0 }) {
+            if (showPurchasesAndExpenses && hasPurchases) {
                 ToggleLegendChip(
                     color = purchaseColor,
                     label = "المشتريات",
@@ -183,7 +187,7 @@ fun InteractiveTrendChart(
                     },
                 )
             }
-            if (showPurchasesAndExpenses && points.any { it.expensesUsd > 0.0 }) {
+            if (showPurchasesAndExpenses && hasExpenses) {
                 ToggleLegendChip(
                     color = expenseColor,
                     label = "المصاريف",
@@ -304,6 +308,7 @@ fun InteractiveTrendChart(
                     val dashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f) }
                     val reusableLinePath = remember { Path() }
                     val reusableAreaPath = remember { Path() }
+                    val reusableOffsets = remember { ArrayList<Offset>(32) }
                     Canvas(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -356,16 +361,20 @@ fun InteractiveTrendChart(
                             drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f, pathEffect = if (i == 2) null else dashEffect)
                         }
 
-                        fun coords(selector: (FinancialSeriesPoint) -> Double): List<Offset> {
+                        fun fillCoords(selector: (FinancialSeriesPoint) -> Double) {
+                            reusableOffsets.clear()
                             val count = points.size
                             if (count == 1) {
                                 val v = (selector(points[0]) / safeMax).coerceIn(0.0, 1.0).toFloat() * progress.value
-                                return listOf(Offset(size.width / 2f, padTop + usableH * (1f - v)))
+                                reusableOffsets.add(Offset(size.width / 2f, padTop + usableH * (1f - v)))
+                                return
                             }
-                            return points.mapIndexed { idx, p ->
-                                val x = size.width * (idx.toFloat() / (count - 1))
-                                val v = (selector(p) / safeMax).coerceIn(0.0, 1.0).toFloat() * progress.value
-                                Offset(x, padTop + usableH * (1f - v))
+                            val denom = (count - 1).toFloat()
+                            val prog = progress.value
+                            for (idx in 0 until count) {
+                                val x = size.width * (idx / denom)
+                                val v = (selector(points[idx]) / safeMax).coerceIn(0.0, 1.0).toFloat() * prog
+                                reusableOffsets.add(Offset(x, padTop + usableH * (1f - v)))
                             }
                         }
 
@@ -433,16 +442,20 @@ fun InteractiveTrendChart(
                         }
 
                         if (showPurchasesAndExpenses && showPurchases) {
-                            drawSeries(coords { it.purchasesUsd }, purchaseColor, strokeDp = 2.0f)
+                            fillCoords { it.purchasesUsd }
+                            drawSeries(reusableOffsets, purchaseColor, strokeDp = 2.0f)
                         }
                         if (showPurchasesAndExpenses && showExpenses) {
-                            drawSeries(coords { it.expensesUsd }, expenseColor, strokeDp = 2.0f)
+                            fillCoords { it.expensesUsd }
+                            drawSeries(reusableOffsets, expenseColor, strokeDp = 2.0f)
                         }
                         if (showProfit) {
-                            drawSeries(coords { it.profitUsd }, semantic.success, strokeDp = 2.3f)
+                            fillCoords { it.profitUsd }
+                            drawSeries(reusableOffsets, semantic.success, strokeDp = 2.3f)
                         }
                         if (showSales) {
-                            drawSeries(coords { it.salesUsd }, semantic.accent, strokeDp = 2.7f, withArea = true)
+                            fillCoords { it.salesUsd }
+                            drawSeries(reusableOffsets, semantic.accent, strokeDp = 2.7f, withArea = true)
                         }
                     }
 
@@ -515,7 +528,8 @@ fun InteractiveMonthlyBarChart(
     var selectedIdx by remember(selectedYear, points.size) { mutableIntStateOf(-1) }
     val progress = remember { Animatable(if (reducedMotion) 1f else 0f) }
 
-    LaunchedEffect(selectedYear, points.sumOf { it.sales }, reducedMotion) {
+    val salesSum = remember(points) { points.sumOf { it.sales } }
+    LaunchedEffect(selectedYear, salesSum, reducedMotion) {
         if (reducedMotion) {
             progress.snapTo(1f)
         } else {
@@ -529,9 +543,12 @@ fun InteractiveMonthlyBarChart(
         return
     }
 
-    val maxVal = max(100.0, points.maxOf { max(it.sales, it.profit) } * 1.14)
-    val nonZeroMonths = points.filter { it.sales > 0.0 }
-    val monthlyAvg = if (nonZeroMonths.isNotEmpty()) nonZeroMonths.sumOf { it.sales } / nonZeroMonths.size else 0.0
+    val (maxVal, monthlyAvg) = remember(points) {
+        val m = max(100.0, points.maxOf { max(it.sales, it.profit) } * 1.14)
+        val nonZero = points.filter { it.sales > 0.0 }
+        val avg = if (nonZero.isNotEmpty()) nonZero.sumOf { it.sales } / nonZero.size else 0.0
+        m to avg
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (availableYears.size > 1) {
@@ -790,11 +807,14 @@ fun InteractiveCategoryDonutChart(
     }
     if (activeMetric !in availableMetrics) activeMetric = availableMetrics.first()
 
-    val items = when (activeMetric) {
-        CategoryMetric.SALES -> salesItems
-        CategoryMetric.PROFIT -> profitItems
-        CategoryMetric.INVENTORY -> inventoryItems
-    }.filter { it.value > 0.0 }
+    val (items, total) = remember(activeMetric, salesItems, profitItems, inventoryItems) {
+        val list = when (activeMetric) {
+            CategoryMetric.SALES -> salesItems
+            CategoryMetric.PROFIT -> profitItems
+            CategoryMetric.INVENTORY -> inventoryItems
+        }.filter { it.value > 0.0 }
+        list to list.sumOf { it.value }
+    }
 
     val progress = remember { Animatable(if (reducedMotion) 1f else 0f) }
     LaunchedEffect(activeMetric, items.size, reducedMotion) {
@@ -806,7 +826,6 @@ fun InteractiveCategoryDonutChart(
         }
     }
 
-    val total = items.sumOf { it.value }
     if (items.isEmpty() || total <= 0.0) {
         EmptyChartNotice("لا توجد بيانات تصنيفات متاحة حالياً.")
         return
@@ -893,6 +912,8 @@ fun InteractiveCategoryDonutChart(
                 ) {
                     val baseStroke = 17.dp.toPx()
                     val selectedStroke = 23.dp.toPx()
+                    val baseStrokeStyle = Stroke(width = baseStroke, cap = StrokeCap.Butt)
+                    val selectedStrokeStyle = Stroke(width = selectedStroke, cap = StrokeCap.Butt)
                     val inset = selectedStroke / 2f + 3.dp.toPx()
                     val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
                     val topLeft = Offset(inset, inset)
@@ -904,7 +925,6 @@ fun InteractiveCategoryDonutChart(
                         val dim = if (selectedIdx >= 0 && !isSel) 0.35f else 1f
                         val sweep = ((item.value / total) * 360.0 * progress.value).toFloat()
                         val drawSweep = (sweep - gap).coerceAtLeast(0.6f)
-                        val strokeW = if (isSel) selectedStroke else baseStroke
                         drawArc(
                             color = semantic.chartPalette[i % semantic.chartPalette.size].copy(alpha = dim),
                             startAngle = startAngle,
@@ -912,7 +932,7 @@ fun InteractiveCategoryDonutChart(
                             useCenter = false,
                             topLeft = topLeft,
                             size = arcSize,
-                            style = Stroke(width = strokeW, cap = StrokeCap.Butt),
+                            style = if (isSel) selectedStrokeStyle else baseStrokeStyle,
                         )
                         startAngle += sweep
                     }
@@ -1086,7 +1106,7 @@ fun InteractiveHorizontalRankingChart(
         EmptyChartNotice("لا توجد أصناف مطابقة للعرض حالياً.")
         return
     }
-    val maxValue = max(1.0, rows.maxOf { it.value })
+    val maxValue = remember(rows) { max(1.0, rows.maxOf { it.value }) }
 
     Column(
         modifier = modifier.fillMaxWidth(),

@@ -196,6 +196,7 @@ fun DashboardScreen(
 
     val kpiSnapshot = remember(
         selectedPeriod,
+        compareEnabled,
         window,
         dash,
         curServerReport,
@@ -237,6 +238,7 @@ fun DashboardScreen(
     }
 
     val productRanking = remember(
+        activeSection == DashboardSection.ANALYTICS,
         state.productsRevision,
         state.products.size,
         state.invoices.size,
@@ -244,7 +246,8 @@ fun DashboardScreen(
         productSort,
         productQuery.text,
     ) {
-        DashboardAnalyticsEngine.buildProductPerformance(
+        if (activeSection != DashboardSection.ANALYTICS) emptyList()
+        else DashboardAnalyticsEngine.buildProductPerformance(
             products = state.products,
             invoices = state.invoices,
             dashboard = dash,
@@ -271,6 +274,9 @@ fun DashboardScreen(
             currency = displayCurrency,
             exchangeRate = rate,
         )
+    }
+    val insightAlertCount = remember(insights) {
+        insights.count { it.severity == InsightSeverity.CRITICAL || it.severity == InsightSeverity.WARNING }
     }
 
     val handleInsightAction: (AnalyticsInsight) -> Unit = { insight ->
@@ -515,9 +521,7 @@ fun DashboardScreen(
                         selectedItem = activeSection,
                         labelProvider = { it.label },
                         badgeCountProvider = { sec ->
-                            if (sec == DashboardSection.INSIGHTS) {
-                                insights.count { it.severity == InsightSeverity.CRITICAL || it.severity == InsightSeverity.WARNING }
-                            } else 0
+                            if (sec == DashboardSection.INSIGHTS) insightAlertCount else 0
                         },
                         onSelected = { sec ->
                             if (sec != activeSection) {
@@ -931,15 +935,19 @@ fun DashboardScreen(
                                     title = "مقارنة الإيرادات والأرباح والتكاليف",
                                     subtitle = "المبيعات والربح الإجمالي منفصلة عن المشتريات والمصاريف",
                                 ) {
-                                    val compPoints = remember(dash, state.invoices.size, state.purchases.size, state.cashTransactions.size, state.shopExpenses.size) {
-                                        DashboardAnalyticsEngine.buildTrendSeries(
-                                            granularity = TrendGranularity.MONTHLY,
-                                            dashboard = dash,
-                                            invoices = state.invoices,
-                                            purchases = state.purchases,
-                                            cashTransactions = state.cashTransactions,
-                                            shopExpenses = state.shopExpenses,
-                                        )
+                                    val compPoints = remember(trendGranularity, trendPoints, dash, state.invoices.size, state.purchases.size, state.cashTransactions.size, state.shopExpenses.size) {
+                                        if (trendGranularity == TrendGranularity.MONTHLY) {
+                                            trendPoints
+                                        } else {
+                                            DashboardAnalyticsEngine.buildTrendSeries(
+                                                granularity = TrendGranularity.MONTHLY,
+                                                dashboard = dash,
+                                                invoices = state.invoices,
+                                                purchases = state.purchases,
+                                                cashTransactions = state.cashTransactions,
+                                                shopExpenses = state.shopExpenses,
+                                            )
+                                        }
                                     }
                                     InteractiveTrendChart(
                                         points = compPoints,
