@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
@@ -44,6 +45,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hassani.electricalpos.electrical_pos_mobile.core.AdvisorDrillAction
+import com.hassani.electricalpos.electrical_pos_mobile.core.AdvisorSeverity
 import com.hassani.electricalpos.electrical_pos_mobile.core.AnalyticsInsight
 import com.hassani.electricalpos.electrical_pos_mobile.core.AnalyticsPeriod
 import com.hassani.electricalpos.electrical_pos_mobile.core.DashboardAnalyticsEngine
@@ -55,6 +58,7 @@ import com.hassani.electricalpos.electrical_pos_mobile.core.MetricDelta
 import com.hassani.electricalpos.electrical_pos_mobile.core.MoneyMath
 import com.hassani.electricalpos.electrical_pos_mobile.core.PosFormatters
 import com.hassani.electricalpos.electrical_pos_mobile.core.RankingSort
+import com.hassani.electricalpos.electrical_pos_mobile.core.SmartAdvisorEngine
 import com.hassani.electricalpos.electrical_pos_mobile.core.TrendGranularity
 import com.hassani.electricalpos.electrical_pos_mobile.data.AppTab
 import com.hassani.electricalpos.electrical_pos_mobile.data.ChartPoint
@@ -70,6 +74,7 @@ import com.hassani.electricalpos.electrical_pos_mobile.ui.charts.InteractiveHori
 import com.hassani.electricalpos.electrical_pos_mobile.ui.charts.InteractiveMonthlyBarChart
 import com.hassani.electricalpos.electrical_pos_mobile.ui.charts.InteractiveTrendChart
 import com.hassani.electricalpos.electrical_pos_mobile.ui.charts.RankingBarRow
+import com.hassani.electricalpos.electrical_pos_mobile.ui.components.AdvisorPrismAvatar
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.AnimatedCountText
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.AnimatedMoneyText
 import com.hassani.electricalpos.electrical_pos_mobile.ui.components.BiDeltaPill
@@ -139,6 +144,11 @@ fun DashboardScreen(
     var selectedCategorySheet by remember { mutableStateOf<String?>(null) }
     var selectedProductSheet by remember { mutableStateOf<ProductModel?>(null) }
     var showCustomDateSheet by remember { mutableStateOf(false) }
+    var showAdvisorSheet by remember { mutableStateOf(false) }
+    var showAdvisorExpenses by remember { mutableStateOf(false) }
+    var showAdvisorCustomers by remember { mutableStateOf(false) }
+    var showAdvisorSuppliers by remember { mutableStateOf(false) }
+    var showAdvisorBackups by remember { mutableStateOf(false) }
 
     // Authoritative server reports (non-demo Admin) cached per (period, customRange, compare)
     var curServerReport by remember { mutableStateOf<ReportSummaryModel?>(null) }
@@ -182,6 +192,35 @@ fun DashboardScreen(
     }
 
     val rate = if (MoneyMath.isPositiveFinite(state.exchangeRate)) state.exchangeRate else 11_500.0
+
+    val advisorBrief = remember(
+        dash,
+        state.lastSyncedAt,
+        state.products.size,
+        state.invoices.size,
+        state.purchases.size,
+        state.customers.size,
+        state.suppliers.size,
+        state.cashTransactions.size,
+        state.shopExpenses.size,
+        state.backups.size,
+        displayCurrency,
+        rate,
+    ) {
+        SmartAdvisorEngine.buildBrief(
+            dashboard = dash,
+            products = state.products,
+            invoices = state.invoices,
+            purchases = state.purchases,
+            customers = state.customers,
+            suppliers = state.suppliers,
+            cashTransactions = state.cashTransactions,
+            shopExpenses = state.shopExpenses,
+            backups = state.backups,
+            currency = displayCurrency,
+            exchangeRate = rate,
+        )
+    }
 
     val kpiSnapshot = remember(
         selectedPeriod,
@@ -753,6 +792,104 @@ fun DashboardScreen(
                     }
                 }
 
+                // Signature Smart Advisor Card (static avatar -> zero idle GPU cost on 120Hz tabs)
+                item(key = "smart_advisor_banner") {
+                    val topDecision = advisorBrief.decisions.firstOrNull()
+                    val urgentCount = advisorBrief.decisions.count {
+                        it.severity == AdvisorSeverity.CRITICAL || it.severity == AdvisorSeverity.WARNING
+                    }
+                    val bannerBrush = remember(semantic.isDark) {
+                        Brush.linearGradient(
+                            if (semantic.isDark) {
+                                listOf(Color(0xFF0A1B36), Color(0xFF102A4F), Color(0xFF0A182D))
+                            } else {
+                                listOf(Color(0xFF0B1F3A), Color(0xFF154B9E), Color(0xFF0E2A52))
+                            },
+                        )
+                    }
+                    BiStaggeredEntrance(index = 2) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .graphicsLayer {}
+                                .clip(ContinuousRoundedRectangle(PosRadii.card))
+                                .background(bannerBrush)
+                                .border(0.9.dp, Color(0x4893C5FD), ContinuousRoundedRectangle(PosRadii.card))
+                                .clickable {
+                                    state.haptics.sheetOpen()
+                                    showAdvisorSheet = true
+                                }
+                                .padding(16.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                AdvisorPrismAvatar(size = 48.dp, animate = false)
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Text(
+                                            text = "مستشار حساني الذكي",
+                                            style = GlasmioTheme.typography.titleSmall.copy(
+                                                color = Color.White,
+                                                fontWeight = FontWeight.Bold,
+                                                lineHeight = 20.sp,
+                                            ),
+                                            maxLines = 1,
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(CircleShape)
+                                                .background(Color(0x3360A5FA))
+                                                .padding(horizontal = 7.dp, vertical = 2.dp),
+                                        ) {
+                                            Text(
+                                                text = "${advisorBrief.healthScore}/100",
+                                                style = semantic.tabularStyle.copy(
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color(0xFFDBEAFE),
+                                                ),
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = topDecision?.title ?: "جميع مؤشرات المحل مستقرة اليوم — اضغط للأسئلة والتوقعات",
+                                        style = GlasmioTheme.typography.bodySmall.copy(
+                                            color = Color(0xE0DBEAFE),
+                                            lineHeight = 17.sp,
+                                            fontSize = 11.5.sp,
+                                        ),
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = if (urgentCount > 0) "$urgentCount تنبيه يحتاج قرارك • فتح المستشار" else "قرارات وتوقعات موثّقة • فتح المستشار",
+                                            style = GlasmioTheme.typography.labelSmall.copy(
+                                                color = Color(0xFF93C5FD),
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 10.5.sp,
+                                            ),
+                                        )
+                                        SfIcon("chevron.left", null, tint = Color(0xFF93C5FD), size = 10.dp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Interactive Revenue & Financial Trend Card
                 item(key = "chart_trend") {
                     BiStaggeredEntrance(index = 2) {
@@ -1098,6 +1235,59 @@ fun DashboardScreen(
             selectedPeriod = AnalyticsPeriod.CUSTOM
         },
         onDismiss = { showCustomDateSheet = false },
+    )
+
+    SmartAdvisorSheet(
+        visible = showAdvisorSheet,
+        state = state,
+        brief = advisorBrief,
+        initialCurrency = displayCurrency,
+        onDrillAction = { action, productId ->
+            showAdvisorSheet = false
+            when (action) {
+                AdvisorDrillAction.OPEN_INVENTORY_ALERTS -> selectedKpiSheet = KpiMetricKey.INVENTORY_ALERTS
+                AdvisorDrillAction.OPEN_INVOICES -> onOpenInvoicesSheet()
+                AdvisorDrillAction.OPEN_EXCHANGE_RATE -> onOpenExchangeSheet()
+                AdvisorDrillAction.OPEN_EXPENSES -> showAdvisorExpenses = true
+                AdvisorDrillAction.OPEN_CUSTOMERS -> showAdvisorCustomers = true
+                AdvisorDrillAction.OPEN_SUPPLIERS -> showAdvisorSuppliers = true
+                AdvisorDrillAction.OPEN_BACKUPS -> showAdvisorBackups = true
+                AdvisorDrillAction.OPEN_CATALOG -> state.activeTab = AppTab.Catalog
+                AdvisorDrillAction.OPEN_PRODUCT -> {
+                    val target = state.products.firstOrNull { it.id == productId }
+                    if (target != null) {
+                        selectedProductSheet = target
+                    } else {
+                        state.activeTab = AppTab.Catalog
+                    }
+                }
+                AdvisorDrillAction.NONE -> Unit
+            }
+        },
+        onDismiss = { state.haptics.sheetDismiss(); showAdvisorSheet = false },
+    )
+
+    ShopExpensesSheet(
+        visible = showAdvisorExpenses,
+        state = state,
+        onDismiss = { state.haptics.sheetDismiss(); showAdvisorExpenses = false },
+    )
+    PartnersManagementSheet(
+        visible = showAdvisorCustomers,
+        isCustomer = true,
+        state = state,
+        onDismiss = { state.haptics.sheetDismiss(); showAdvisorCustomers = false },
+    )
+    PartnersManagementSheet(
+        visible = showAdvisorSuppliers,
+        isCustomer = false,
+        state = state,
+        onDismiss = { state.haptics.sheetDismiss(); showAdvisorSuppliers = false },
+    )
+    BackupsSheet(
+        visible = showAdvisorBackups,
+        state = state,
+        onDismiss = { state.haptics.sheetDismiss(); showAdvisorBackups = false },
     )
 }
 

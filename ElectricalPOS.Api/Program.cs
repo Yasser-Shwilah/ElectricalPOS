@@ -1,5 +1,6 @@
 using ElectricalPOS.Api.Data;
 using ElectricalPOS.Api.Security;
+using ElectricalPOS.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -14,8 +15,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<PosDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient("AdvisorLlm");
 builder.Services.AddSingleton<TokenRevocationService>();
 builder.Services.AddSingleton<JwtTokenService>();
+builder.Services.AddScoped<SmartAdvisorService>();
 
 var resolvedJwtKey = JwtTokenService.ResolveSigningKey(builder.Configuration, builder.Environment);
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "ElectricalPOS.Api";
@@ -88,6 +92,16 @@ builder.Services.AddRateLimiter(options =>
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+    options.AddPolicy("advisor", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0,
                 AutoReplenishment = true

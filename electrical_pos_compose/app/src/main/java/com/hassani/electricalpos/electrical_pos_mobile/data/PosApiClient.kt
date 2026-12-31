@@ -874,4 +874,67 @@ class PosApiClient(initialBaseUrl: String) {
             NameValuePoint(o.optString("name"), o.optFiniteDouble("quantity"))
         }
     }
+
+    // ─── Smart Advisor (Strictly Read-Only Bridge) ───────────────────────────
+
+    suspend fun fetchAdvisorStatus(): com.hassani.electricalpos.electrical_pos_mobile.core.AdvisorServerStatus =
+        withContext(Dispatchers.IO) {
+            val req = requestBuilder("/api/advisor/status").get().build()
+            val obj = JSONObject(executeJson(req))
+            com.hassani.electricalpos.electrical_pos_mobile.core.AdvisorServerStatus(
+                provider = obj.optString("provider", "Local"),
+                llmConfigured = obj.optBoolean("llmConfigured", false),
+                model = obj.optString("model", "deterministic-sql-engine"),
+                privacyMode = obj.optString("privacyMode", "local-only"),
+                dailyRequestsUsed = obj.optInt("dailyRequestsUsed", 0),
+                dailyLimit = obj.optInt("dailyLimit", 0),
+                cacheMinutes = obj.optInt("cacheMinutes", 5),
+                readOnly = obj.optBoolean("readOnly", true),
+                message = obj.optString("message"),
+                reachable = true,
+            )
+        }
+
+    suspend fun askAdvisor(
+        question: String,
+        currency: String,
+    ): com.hassani.electricalpos.electrical_pos_mobile.core.AdvisorAnswer =
+        withContext(Dispatchers.IO) {
+            val bodyJson = JSONObject()
+                .put("question", question.take(500))
+                .put("currency", currency)
+                .toString()
+            val req = requestBuilder("/api/advisor/ask")
+                .post(bodyJson.toRequestBody(jsonMedia))
+                .build()
+            val obj = JSONObject(executeJson(req))
+            val metricsArr = obj.optJSONArray("metrics")
+            val metrics = if (metricsArr != null) {
+                List(metricsArr.length()) { i ->
+                    val m = metricsArr.getJSONObject(i)
+                    com.hassani.electricalpos.electrical_pos_mobile.core.AdvisorMetricPill(
+                        label = m.optString("label"),
+                        value = m.optString("value"),
+                        tone = m.optString("tone", "neutral"),
+                    )
+                }
+            } else emptyList()
+
+            val followArr = obj.optJSONArray("suggestedFollowUps")
+            val followUps = if (followArr != null) {
+                List(followArr.length()) { i -> followArr.optString(i) }.filter { it.isNotBlank() }
+            } else emptyList()
+
+            com.hassani.electricalpos.electrical_pos_mobile.core.AdvisorAnswer(
+                question = obj.optString("question", question),
+                source = obj.optString("source", "local_verified"),
+                provider = obj.optString("provider", "محرك SQL Server الحتمي"),
+                headline = obj.optString("headline"),
+                answer = obj.optString("answer"),
+                disclaimer = obj.optString("disclaimer"),
+                metrics = metrics,
+                suggestedFollowUps = followUps,
+                fallbackNote = if (obj.isNull("fallbackNote")) null else obj.optString("fallbackNote").takeIf { it.isNotBlank() },
+            )
+        }
 }
