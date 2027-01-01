@@ -45,7 +45,7 @@
                     <materialDesign:PackIcon Kind="CurrencyUsd" Width="32" Height="32"
                                              HorizontalAlignment="Center"
                                              Foreground="{DynamicResource PrimaryHueMidBrush}"/>
-                    <TextBlock Text="{Binding TotalStockValue, StringFormat=N2}"
+                    <TextBlock Text="{Binding DisplayTotalStockValue}"
                                Style="{StaticResource SummaryValueStyle}"
                                FlowDirection="LeftToRight"/>
                     <TextBlock Text="إجمالي قيمة المخزون"
@@ -136,7 +136,7 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="سعر الشراء" Binding="{Binding PurchasePrice, StringFormat=N2}" Width="90">
+                                <DataGridTextColumn Header="سعر الشراء" Binding="{Binding DisplayPurchasePrice}" Width="90">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="FlowDirection" Value="LeftToRight"/>
@@ -158,6 +158,12 @@
                                        Style="{StaticResource ArabicSubHeaderStyle}"
                                        Margin="0"/>
 
+                            <ComboBox Width="150"
+                                      materialDesign:HintAssist.Hint="عرض العملة"
+                                      Style="{StaticResource ArabicComboBoxStyle}"
+                                      ItemsSource="{Binding Currencies}"
+                                      SelectedItem="{Binding SelectedDisplayCurrency, Mode=TwoWay}"
+                                      Margin="0,0,8,0"/>
                             <ComboBox materialDesign:HintAssist.Hint="تصفية حسب النوع"
                                       Style="{StaticResource ArabicComboBoxStyle}"
                                       ItemsSource="{Binding MovementTypes}"

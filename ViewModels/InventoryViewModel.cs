@@ -43,6 +43,9 @@ namespace ElectricalPOS.ViewModels
         private decimal totalStockValue;
 
         [ObservableProperty]
+        private string displayTotalStockValue = string.Empty;
+
+        [ObservableProperty]
         private int totalProductsQuantity;
 
         [ObservableProperty]
@@ -51,11 +54,42 @@ namespace ElectricalPOS.ViewModels
         [ObservableProperty]
         private bool isAdjustmentMode;
 
+        [ObservableProperty]
+        private string selectedDisplayCurrency;
+
+        public List<string> Currencies { get; } = new() { "USD", "SYP" };
         public List<string> MovementTypes { get; } = new() { "شراء", "بيع", "تسوية" };
+        private decimal? _displayRate;
 
         public InventoryViewModel()
         {
+            var prefs = UserPreferencesService.Load();
+            selectedDisplayCurrency = prefs.DisplayCurrency;
+            _ = InitializeDisplayCurrencyAsync();
             LoadDataAsync();
+        }
+
+        private async Task InitializeDisplayCurrencyAsync()
+        {
+            _displayRate = await new DisplayCurrencyService().GetActiveRateAsync();
+            UpdateDisplayedPrices();
+        }
+
+        partial void OnSelectedDisplayCurrencyChanged(string value)
+        {
+            UserPreferencesService.Save(displayCurrency: value);
+            UpdateDisplayedPrices();
+        }
+
+        private void UpdateDisplayedPrices()
+        {
+            var service = new DisplayCurrencyService();
+            foreach (var product in Products)
+            {
+                product.DisplayPurchasePrice = service.FormatUsd(product.PurchasePrice, SelectedDisplayCurrency, _displayRate);
+                product.DisplaySalePrice = service.FormatUsd(product.SalePrice, SelectedDisplayCurrency, _displayRate);
+            }
+            DisplayTotalStockValue = service.FormatUsd(TotalStockValue, SelectedDisplayCurrency, _displayRate);
         }
 
         private async void LoadDataAsync()
@@ -74,6 +108,7 @@ namespace ElectricalPOS.ViewModels
         private void RefreshInventorySummary()
         {
             TotalStockValue = Products.Sum(p => p.Quantity * p.PurchasePrice);
+            UpdateDisplayedPrices();
             LowStockProducts.Clear();
             foreach (var product in Products.Where(p => p.Quantity <= LowStockThreshold))
             {
@@ -91,13 +126,14 @@ namespace ElectricalPOS.ViewModels
             {
                 Products.Add(product);
             }
+            UpdateDisplayedPrices();
             TotalProductsQuantity = Products.Sum(p => p.Quantity);
         }
 
         [RelayCommand]
         private async Task LoadStockMovementsAsync()
         {
-            var movements = await _stockMovementService.GetAllStockMovementsAsync();
+            var movements = await _stockMovementService.GetAllStockMovementsAsync(DateTime.Today.Year);
             StockMovements.Clear();
             foreach (var movement in movements)
             {
@@ -114,7 +150,9 @@ namespace ElectricalPOS.ViewModels
             }
             else
             {
-                var movements = await _stockMovementService.GetMovementsByTypeAsync(SelectedMovementType);
+                var movements = (await _stockMovementService.GetMovementsByTypeAsync(SelectedMovementType))
+                    .Where(m => m.Date.Year == DateTime.Today.Year)
+                    .ToList();
                 StockMovements.Clear();
                 foreach (var movement in movements)
                 {
@@ -143,6 +181,7 @@ namespace ElectricalPOS.ViewModels
         private async Task CalculateStockValueAsync()
         {
             TotalStockValue = await _stockMovementService.GetTotalStockValueAsync();
+            UpdateDisplayedPrices();
         }
 
         [RelayCommand]

@@ -624,6 +624,10 @@
             </div>
 
             <div class="year-navigation">
+                <select id="currencySelect" aria-label="اختر عملة العرض" title="عرض الأرقام بالدولار أو الليرة السورية">
+                    <option value="USD">دولار USD</option>
+                    <option value="SYP">ليرة سورية SYP</option>
+                </select>
                 <button id="previousYearBtn" type="button" title="السنة السابقة">‹</button>
                 <select id="yearSelect" aria-label="اختر سنة الإحصائيات"></select>
                 <button id="nextYearBtn" type="button" title="السنة التالية">›</button>
@@ -965,16 +969,26 @@
             };
         }
 
+        let dashboardDisplayCurrency = 'SYP';
+        let dashboardUsdToSypRate = 0;
+
         function formatMoney(v, decimals = 2) {
             const n = Number(v) || 0;
+            if (dashboardDisplayCurrency === 'SYP' && dashboardUsdToSypRate > 0)
+                return (n * dashboardUsdToSypRate).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + ' ل.س';
             return '$' + n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
         }
 
         function formatCompact(v) {
             const n = Number(v) || 0;
-            if (Math.abs(n) >= 1_000_000) return '$' + (n / 1_000_000).toFixed(1) + 'M';
-            if (Math.abs(n) >= 1_000) return '$' + (n / 1_000).toFixed(1) + 'K';
-            return '$' + n.toFixed(0);
+            const converted = dashboardDisplayCurrency === 'SYP' && dashboardUsdToSypRate > 0
+                ? n * dashboardUsdToSypRate
+                : n;
+            const prefix = dashboardDisplayCurrency === 'SYP' ? '' : '$';
+            const suffix = dashboardDisplayCurrency === 'SYP' ? ' ل.س' : '';
+            if (Math.abs(converted) >= 1_000_000) return prefix + (converted / 1_000_000).toFixed(1) + 'M' + suffix;
+            if (Math.abs(converted) >= 1_000) return prefix + (converted / 1_000).toFixed(1) + 'K' + suffix;
+            return prefix + converted.toFixed(0) + suffix;
         }
 
         function formatInt(v) {
@@ -1573,17 +1587,32 @@
             }
         }
 
+        function changeStatisticsCurrency(currency) {
+            if (window.chrome && window.chrome.webview) {
+                window.chrome.webview.postMessage('ChangeCurrency:' + currency);
+            }
+        }
+
         window.setDashboardData = function(data) {
             if (!data) return;
             lastData = data;
+            dashboardDisplayCurrency = data.displayCurrency || 'SYP';
+            dashboardUsdToSypRate = Number(data.usdToSypRate) || 0;
             initializeCharts();
 
             const titleEl = document.getElementById('monthlySalesTitle');
             if (titleEl && data.monthlyTitle) titleEl.textContent = data.monthlyTitle;
 
             const yearSelect = document.getElementById('yearSelect');
+            const currencySelect = document.getElementById('currencySelect');
             const prevBtn = document.getElementById('previousYearBtn');
             const nextBtn = document.getElementById('nextYearBtn');
+
+            if (currencySelect) {
+                const selectedCurrency = data.displayCurrency || 'SYP';
+                currencySelect.value = selectedCurrency;
+                currencySelect.onchange = () => changeStatisticsCurrency(currencySelect.value);
+            }
 
             if (yearSelect && data.availableYears) {
                 const years = [...new Set(data.availableYears)].sort((a, b) => b - a);

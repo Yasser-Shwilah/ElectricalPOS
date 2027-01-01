@@ -5,14 +5,17 @@ namespace ElectricalPOS.Services
 {
     public class StockMovementService
     {
-        public async Task<List<StockMovement>> GetAllStockMovementsAsync()
+        public async Task<List<StockMovement>> GetAllStockMovementsAsync(int? year = null)
         {
             using var context = new ElectricalPOSContext();
-            return await context.StockMovements
-                .AsNoTracking()
-                .Include(sm => sm.Product)
-                .OrderByDescending(sm => sm.Date)
-                .ToListAsync();
+            var query = context.StockMovements.AsNoTracking().Include(sm => sm.Product).AsQueryable();
+            if (year.HasValue)
+            {
+                var start = new DateTime(year.Value, 1, 1);
+                var end = start.AddYears(1);
+                query = query.Where(sm => sm.Date >= start && sm.Date < end);
+            }
+            return await query.OrderByDescending(sm => sm.Date).ToListAsync();
         }
 
         public async Task<List<StockMovement>> GetProductStockMovementsAsync(int productId)

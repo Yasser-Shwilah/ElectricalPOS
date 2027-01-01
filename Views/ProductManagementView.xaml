@@ -182,6 +182,11 @@
 
                     <Button Content="مسح" Margin="8,0,0,0" Command="{Binding ClearSearchCommand}"
                             Style="{StaticResource ArabicOutlinedButtonStyle}"/>
+                    <ComboBox Width="150" Margin="8,0,0,0"
+                              materialDesign:HintAssist.Hint="عرض العملة"
+                              Style="{StaticResource ArabicComboBoxStyle}"
+                              ItemsSource="{Binding Currencies}"
+                              SelectedItem="{Binding SelectedDisplayCurrency, Mode=TwoWay}"/>
                 </StackPanel>
 
                 <DataGrid DockPanel.Dock="Bottom"
@@ -202,7 +207,7 @@
                         <DataGridTextColumn Header="اسم المنتج" Binding="{Binding Name}" Width="2*"/>
                         <DataGridTextColumn Header="الموديل" Binding="{Binding ModelNumber}" Width="*"/>
                         <DataGridTextColumn Header="التصنيف" Binding="{Binding Category.Name}" Width="*"/>
-                        <DataGridTextColumn Header="سعر الشراء" Binding="{Binding PurchasePrice, StringFormat=N2}" Width="*">
+                        <DataGridTextColumn Header="سعر الشراء" Binding="{Binding DisplayPurchasePrice}" Width="*">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="HorizontalAlignment" Value="Left"/>
@@ -210,7 +215,7 @@
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Header="سعر البيع" Binding="{Binding SalePrice, StringFormat=N2}" Width="110">
+                        <DataGridTextColumn Header="سعر البيع" Binding="{Binding DisplaySalePrice}" Width="110">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="HorizontalAlignment" Value="Left"/>

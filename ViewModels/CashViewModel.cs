@@ -52,6 +52,21 @@ namespace ElectricalPOS.ViewModels
         private decimal yearlyProfit;
 
         [ObservableProperty]
+        private string displayTotalIncome = string.Empty;
+        [ObservableProperty]
+        private string displayTotalExpense = string.Empty;
+        [ObservableProperty]
+        private string displayCurrentBalance = string.Empty;
+        [ObservableProperty]
+        private string displayTodayIncome = string.Empty;
+        [ObservableProperty]
+        private string displayTodayExpense = string.Empty;
+        [ObservableProperty]
+        private string displayMonthExpense = string.Empty;
+        [ObservableProperty]
+        private string displayYearlyProfit = string.Empty;
+
+        [ObservableProperty]
         private DateTime filterStartDate = DateTime.Today;
 
         [ObservableProperty]
@@ -60,11 +75,47 @@ namespace ElectricalPOS.ViewModels
         [ObservableProperty]
         private bool isEditMode;
 
+        [ObservableProperty]
+        private string selectedDisplayCurrency;
+
+        private decimal? _displayRate;
+
+        public List<string> Currencies { get; } = new() { "USD", "SYP" };
         public List<string> TransactionTypes { get; } = new() { "إيراد", "مصروف" };
 
         public CashViewModel()
         {
+            var prefs = UserPreferencesService.Load();
+            selectedDisplayCurrency = prefs.DisplayCurrency;
+            _ = InitializeDisplayCurrencyAsync();
             LoadDataAsync();
+        }
+
+        private async Task InitializeDisplayCurrencyAsync()
+        {
+            _displayRate = await new DisplayCurrencyService().GetActiveRateAsync();
+            UpdateDisplayedAmounts();
+        }
+
+        partial void OnSelectedDisplayCurrencyChanged(string value)
+        {
+            UserPreferencesService.Save(displayCurrency: value);
+            UpdateDisplayedAmounts();
+        }
+
+        private void UpdateDisplayedAmounts()
+        {
+            var service = new DisplayCurrencyService();
+            foreach (var transaction in CashTransactions)
+                transaction.DisplayAmountText = service.FormatUsd(transaction.Amount, SelectedDisplayCurrency, _displayRate);
+
+            DisplayTotalIncome = service.FormatUsd(TotalIncome, SelectedDisplayCurrency, _displayRate);
+            DisplayTotalExpense = service.FormatUsd(TotalExpense, SelectedDisplayCurrency, _displayRate);
+            DisplayCurrentBalance = service.FormatUsd(CurrentBalance, SelectedDisplayCurrency, _displayRate);
+            DisplayTodayIncome = service.FormatUsd(TodayIncome, SelectedDisplayCurrency, _displayRate);
+            DisplayTodayExpense = service.FormatUsd(TodayExpense, SelectedDisplayCurrency, _displayRate);
+            DisplayMonthExpense = service.FormatUsd(MonthExpense, SelectedDisplayCurrency, _displayRate);
+            DisplayYearlyProfit = service.FormatUsd(YearlyProfit, SelectedDisplayCurrency, _displayRate);
         }
 
         private async void LoadDataAsync()
@@ -82,6 +133,20 @@ namespace ElectricalPOS.ViewModels
             {
                 CashTransactions.Add(transaction);
             }
+
+            var byYear = CashTransactions
+                .OrderBy(t => t.Date)
+                .ThenBy(t => t.Id)
+                .GroupBy(t => t.Date.Year);
+            foreach (var yearGroup in byYear)
+            {
+                var sequence = 1;
+                foreach (var transaction in yearGroup)
+                {
+                    transaction.DisplayNumber = $"{yearGroup.Key}-{sequence++.ToString("D4")}";
+                }
+            }
+            UpdateDisplayedAmounts();
         }
 
         [RelayCommand]
@@ -95,6 +160,7 @@ namespace ElectricalPOS.ViewModels
             TodayExpense = summary["TodayExpense"];
             MonthExpense = summary["MonthExpense"];
             YearlyProfit = summary["YearlyProfit"];
+            UpdateDisplayedAmounts();
         }
 
         [RelayCommand]

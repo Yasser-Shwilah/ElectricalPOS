@@ -743,8 +743,7 @@ namespace ElectricalPOS.Services
 
     <div class=""invoice-container"">
         <div class=""header"">
-            <div class=""store-name-main"">الحاج حساني</div>
-            <div class=""store-name-sub"">لتجارة الأدوات المنزلية الكهربائية</div>
+           <div class=""store-name-main"">الحاج حساني للتجارة</div>
             <div class=""store-address"">الشدادي - الشارع العام مقابل البلدية</div>
             <div class=""store-phone"">خدمة الزبائن: 0996120955</div>
         </div>

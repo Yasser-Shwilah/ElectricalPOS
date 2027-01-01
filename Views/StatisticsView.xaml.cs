@@ -212,6 +212,17 @@ namespace ElectricalPOS.Views
                 {
                     if (int.TryParse(message.Substring("ChangeYear:".Length), out var year))
                         _viewModel.ChangeYear(year);
+                    return;
+                }
+
+                if (message.StartsWith("ChangeCurrency:", StringComparison.Ordinal) && _viewModel != null)
+                {
+                    var currency = message.Substring("ChangeCurrency:".Length).Trim().ToUpperInvariant();
+                    if (currency is "USD" or "SYP")
+                    {
+                        _viewModel.SelectedDisplayCurrency = currency;
+                        SendDataToDashboard();
+                    }
                 }
             }
             catch (Exception ex)
@@ -224,7 +235,9 @@ namespace ElectricalPOS.Views
         {
             if (!_isWebViewInitialized || _viewModel?.IsLoading != false) return;
 
-            if (e.PropertyName == nameof(StatisticsViewModel.IsLoading) || e.PropertyName?.EndsWith("Json") == true)
+            if (e.PropertyName == nameof(StatisticsViewModel.IsLoading)
+                || e.PropertyName == nameof(StatisticsViewModel.SelectedDisplayCurrency)
+                || e.PropertyName?.EndsWith("Json") == true)
             {
                 SendDataToDashboard();
             }
@@ -241,6 +254,8 @@ namespace ElectricalPOS.Views
                 var dashboardData = new
                 {
                     selectedYear = _viewModel.SelectedYear,
+                    displayCurrency = _viewModel.SelectedDisplayCurrency,
+                    usdToSypRate = _viewModel.DisplayRate,
                     monthlyTitle = $"المبيعات الشهرية (سنة {_viewModel.SelectedYear})",
                     availableYears = string.IsNullOrEmpty(_viewModel.AvailableYearsJson)
                         ? Array.Empty<object>()

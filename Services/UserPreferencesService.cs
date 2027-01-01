@@ -8,6 +8,8 @@ namespace ElectricalPOS.Services
     {
         public bool IsDarkMode { get; set; }
         public bool IsSidebarCollapsed { get; set; }
+        public string DisplayCurrency { get; set; } = "SYP";
+        public int LastProcessedYear { get; set; }
     }
 
     /// <summary>
@@ -43,12 +45,14 @@ namespace ElectricalPOS.Services
             return Current;
         }
 
-        public static void Save(bool? isDarkMode = null, bool? isSidebarCollapsed = null)
+        public static void Save(bool? isDarkMode = null, bool? isSidebarCollapsed = null, string? displayCurrency = null)
         {
             try
             {
                 if (isDarkMode.HasValue) Current.IsDarkMode = isDarkMode.Value;
                 if (isSidebarCollapsed.HasValue) Current.IsSidebarCollapsed = isSidebarCollapsed.Value;
+                if (!string.IsNullOrWhiteSpace(displayCurrency))
+                    Current.DisplayCurrency = displayCurrency == "USD" ? "USD" : "SYP";
 
                 var directory = Path.GetDirectoryName(PreferencesPath);
                 if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))

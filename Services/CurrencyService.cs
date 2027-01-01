@@ -51,7 +51,7 @@ namespace ElectricalPOS.Services
             var rounded = Round(amount, currency);
             return currency == CurrencyCode.USD
                 ? string.Format(CultureInfo.GetCultureInfo("en-US"), "{0:C2}", rounded)
-                : string.Format(CultureInfo.GetCultureInfo("ar-SY"), "{0:N2} ل.س", rounded);
+                : string.Format(CultureInfo.GetCultureInfo("en-US"), "{0:N2} ل.س", rounded);
         }
 
         private static decimal Round(decimal amount, CurrencyCode currency)

@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
-        Title="مركز الحاج حساني - نظام نقاط البيع الكهربائية"
+        Title="الحاج حساني للتجارة - نظام نقاط البيع"
         Height="820" Width="1420"
         MinHeight="640" MinWidth="980"
         WindowStartupLocation="CenterScreen"

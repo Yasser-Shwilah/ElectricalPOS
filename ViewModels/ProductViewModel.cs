@@ -57,8 +57,18 @@ namespace ElectricalPOS.ViewModels
         [ObservableProperty]
         private bool isEditMode;
 
+        [ObservableProperty]
+        private string selectedDisplayCurrency;
+
+        public List<string> Currencies { get; } = new() { "USD", "SYP" };
+        private decimal? _displayRate;
+
         public ProductViewModel()
         {
+            var prefs = UserPreferencesService.Load();
+            selectedDisplayCurrency = prefs.DisplayCurrency;
+            _ = InitializeDisplayCurrencyAsync();
+
             // Initialize filtered view for Products
             FilteredProducts = CollectionViewSource.GetDefaultView(Products);
             FilteredProducts.Filter = obj =>
@@ -69,6 +79,28 @@ namespace ElectricalPOS.ViewModels
             };
 
             LoadDataAsync();
+        }
+
+        private async Task InitializeDisplayCurrencyAsync()
+        {
+            _displayRate = await new DisplayCurrencyService().GetActiveRateAsync();
+            UpdateDisplayedPrices();
+        }
+
+        partial void OnSelectedDisplayCurrencyChanged(string value)
+        {
+            UserPreferencesService.Save(displayCurrency: value);
+            UpdateDisplayedPrices();
+        }
+
+        private void UpdateDisplayedPrices()
+        {
+            var service = new DisplayCurrencyService();
+            foreach (var product in Products)
+            {
+                product.DisplayPurchasePrice = service.FormatUsd(product.PurchasePrice, SelectedDisplayCurrency, _displayRate);
+                product.DisplaySalePrice = service.FormatUsd(product.SalePrice, SelectedDisplayCurrency, _displayRate);
+            }
         }
 
         private async void LoadDataAsync()
@@ -93,6 +125,7 @@ namespace ElectricalPOS.ViewModels
                 Products.Add(product);
             }
             ProductsCount = productList.Count;
+            UpdateDisplayedPrices();
             // Refresh filtered view after loading
             FilteredProducts?.Refresh();
         }

@@ -6,13 +6,17 @@ namespace ElectricalPOS.Services
 {
     public class CashTransactionService
     {
-        public async Task<List<CashTransaction>> GetAllCashTransactionsAsync()
+        public async Task<List<CashTransaction>> GetAllCashTransactionsAsync(int? year = null)
         {
             using var context = new ElectricalPOSContext();
-            return await context.CashTransactions
-                .AsNoTracking()
-                .OrderByDescending(ct => ct.Date)
-                .ToListAsync();
+            var query = context.CashTransactions.AsNoTracking().AsQueryable();
+            if (year.HasValue)
+            {
+                var start = new DateTime(year.Value, 1, 1);
+                var end = start.AddYears(1);
+                query = query.Where(ct => ct.Date >= start && ct.Date < end);
+            }
+            return await query.OrderByDescending(ct => ct.Date).ToListAsync();
         }
 
         public async Task<List<CashTransaction>> GetCashTransactionsByDateRangeAsync(DateTime startDate, DateTime endDate)

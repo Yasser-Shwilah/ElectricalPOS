@@ -1,9 +1,11 @@
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Runtime.CompilerServices;
 
 namespace ElectricalPOS.Models
 {
-    public class Sale
+    public class Sale : INotifyPropertyChanged
     {
         [Key]
         public int Id { get; set; }
@@ -73,6 +75,22 @@ namespace ElectricalPOS.Models
 
         [Column(TypeName = "decimal(18,2)")]
         public decimal? OriginalSYPTotal { get; set; }
+
+        private string _displayAmount = string.Empty;
+
+        [NotMapped]
+        public string DisplayAmount
+        {
+            get => _displayAmount;
+            set
+            {
+                if (_displayAmount == value) return;
+                _displayAmount = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DisplayAmount)));
+            }
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
 
         // Navigation properties
         [ForeignKey("AccountantId")]

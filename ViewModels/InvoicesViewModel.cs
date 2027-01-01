@@ -33,6 +33,42 @@ namespace ElectricalPOS.ViewModels
         private string searchInvoiceNumber = string.Empty;
 
         [ObservableProperty]
+        private string invoiceSearchPrefix = $"INV-{DateTime.Now.Year}-";
+
+        [ObservableProperty]
+        private string searchButtonText = $"بحث INV-{DateTime.Now.Year}-";
+
+        partial void OnSearchInvoiceNumberChanged(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+                return;
+
+            var digits = new string(value.Where(char.IsDigit).ToArray());
+            if (!string.Equals(value, digits, StringComparison.Ordinal))
+                SearchInvoiceNumber = digits;
+
+            UpdateSearchButtonText();
+        }
+
+        partial void OnInvoiceSearchPrefixChanged(string value)
+        {
+            UpdateSearchButtonText();
+        }
+
+        private void UpdateSearchButtonText()
+        {
+            SearchButtonText = $"بحث {NormalizeSearchPrefix()}{SearchInvoiceNumber}";
+        }
+
+        private string NormalizeSearchPrefix()
+        {
+            var prefix = InvoiceSearchPrefix?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(prefix))
+                return string.Empty;
+            return prefix.EndsWith("-") ? prefix : prefix + "-";
+        }
+
+        [ObservableProperty]
         private Sale? selectedInvoice;
 
         partial void OnSelectedInvoiceChanged(Sale? value)
@@ -52,6 +88,12 @@ namespace ElectricalPOS.ViewModels
         [ObservableProperty]
         private string paymentMethod = "نقدي";
 
+        [ObservableProperty]
+        private string selectedDisplayCurrency;
+
+        private decimal? _displayRate;
+
+        public List<string> Currencies { get; } = new() { "USD", "SYP" };
         public List<string> PaymentCurrencies { get; } = new() { "USD", "SYP" };
 
         [ObservableProperty]
@@ -63,7 +105,29 @@ namespace ElectricalPOS.ViewModels
         public InvoicesViewModel(User? currentUser = null)
         {
             _currentUser = currentUser;
+            var prefs = UserPreferencesService.Load();
+            selectedDisplayCurrency = prefs.DisplayCurrency;
+            _ = InitializeDisplayCurrencyAsync();
             _ = LoadDataAsync();
+        }
+
+        private async Task InitializeDisplayCurrencyAsync()
+        {
+            _displayRate = await new DisplayCurrencyService().GetActiveRateAsync();
+            UpdateDisplayedAmounts();
+        }
+
+        partial void OnSelectedDisplayCurrencyChanged(string value)
+        {
+            UserPreferencesService.Save(displayCurrency: value);
+            UpdateDisplayedAmounts();
+        }
+
+        private void UpdateDisplayedAmounts()
+        {
+            var service = new DisplayCurrencyService();
+            foreach (var sale in PaginatedSales)
+                sale.DisplayAmount = service.FormatUsd(sale.TotalAmount, SelectedDisplayCurrency, _displayRate);
         }
 
         private async Task LoadDataAsync()
@@ -94,6 +158,7 @@ namespace ElectricalPOS.ViewModels
             {
                 PaginatedSales.Add(sale);
             }
+            UpdateDisplayedAmounts();
             CurrentPage = page;
         }
 
@@ -126,7 +191,10 @@ namespace ElectricalPOS.ViewModels
             IsLoading = true;
             try
             {
-                var sale = await _invoiceService.GetSaleByInvoiceNumberAsync(SearchInvoiceNumber.Trim());
+                var searchText = string.IsNullOrWhiteSpace(SearchInvoiceNumber)
+                    ? string.Empty
+                    : NormalizeSearchPrefix() + SearchInvoiceNumber.Trim();
+                var sale = await _invoiceService.GetSaleByInvoiceNumberAsync(searchText);
                 if (sale != null)
                 {
                     TotalInvoices = 1;
@@ -134,6 +202,7 @@ namespace ElectricalPOS.ViewModels
                     CurrentPage = 1;
                     PaginatedSales.Clear();
                     PaginatedSales.Add(sale);
+                    UpdateDisplayedAmounts();
                 }
                 else
                 {
@@ -153,6 +222,8 @@ namespace ElectricalPOS.ViewModels
         private async Task ClearSearchAsync()
         {
             SearchInvoiceNumber = string.Empty;
+            InvoiceSearchPrefix = $"INV-{DateTime.Now.Year}-";
+            UpdateSearchButtonText();
             await LoadDataAsync();
         }
 

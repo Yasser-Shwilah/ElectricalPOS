@@ -56,6 +56,23 @@ namespace ElectricalPOS.ViewModels
         private bool hasPerformedAudit;
 
         [ObservableProperty]
+        private string selectedDisplayCurrency;
+
+        [ObservableProperty]
+        private string displayInventoryCost = string.Empty;
+        [ObservableProperty]
+        private string displayInventorySelling = string.Empty;
+        [ObservableProperty]
+        private string displayExpectedProfit = string.Empty;
+        [ObservableProperty]
+        private string displayCashBalance = string.Empty;
+        [ObservableProperty]
+        private string displayTotalAssets = string.Empty;
+
+        public List<string> Currencies { get; } = new() { "USD", "SYP" };
+        private decimal? _displayRate;
+
+        [ObservableProperty]
         private DateTime? performedAuditDate;
 
         private decimal _totalAssets;
@@ -67,7 +84,38 @@ namespace ElectricalPOS.ViewModels
 
         public StockAuditViewModel()
         {
+            var prefs = UserPreferencesService.Load();
+            selectedDisplayCurrency = prefs.DisplayCurrency;
+            _ = InitializeDisplayCurrencyAsync();
             LoadAuditDataAsync();
+        }
+
+        private async Task InitializeDisplayCurrencyAsync()
+        {
+            _displayRate = await new DisplayCurrencyService().GetActiveRateAsync();
+            UpdateDisplayTotals();
+        }
+
+        partial void OnSelectedDisplayCurrencyChanged(string value)
+        {
+            UserPreferencesService.Save(displayCurrency: value);
+            UpdateDisplayTotals();
+        }
+
+        private void UpdateDisplayTotals()
+        {
+            var service = new DisplayCurrencyService();
+            DisplayInventoryCost = service.FormatUsd(TotalInventoryValueAtCost, SelectedDisplayCurrency, _displayRate);
+            DisplayInventorySelling = service.FormatUsd(TotalInventoryValueAtSelling, SelectedDisplayCurrency, _displayRate);
+            DisplayExpectedProfit = service.FormatUsd(TotalExpectedProfit, SelectedDisplayCurrency, _displayRate);
+            DisplayCashBalance = service.FormatUsd(CurrentCashBalance, SelectedDisplayCurrency, _displayRate);
+            DisplayTotalAssets = service.FormatUsd(TotalAssets, SelectedDisplayCurrency, _displayRate);
+
+            foreach (var product in Products)
+            {
+                product.DisplayPurchasePrice = service.FormatUsd(product.PurchasePrice, SelectedDisplayCurrency, _displayRate);
+                product.DisplaySalePrice = service.FormatUsd(product.SalePrice, SelectedDisplayCurrency, _displayRate);
+            }
         }
 
         [RelayCommand]
@@ -83,6 +131,12 @@ namespace ElectricalPOS.ViewModels
                 {
                     Products.Add(product);
                 }
+                var displayService = new DisplayCurrencyService();
+                foreach (var product in Products)
+                {
+                    product.DisplayPurchasePrice = displayService.FormatUsd(product.PurchasePrice, SelectedDisplayCurrency, _displayRate);
+                    product.DisplaySalePrice = displayService.FormatUsd(product.SalePrice, SelectedDisplayCurrency, _displayRate);
+                }
 
                 // Calculate totals
                 TotalProductsCount = Products.Count;
@@ -96,6 +150,7 @@ namespace ElectricalPOS.ViewModels
 
                 // Calculate total assets
                 TotalAssets = TotalInventoryValueAtSelling + CurrentCashBalance;
+                UpdateDisplayTotals();
 
                 // Calculate category summaries
                 await CalculateCategorySummariesAsync();

@@ -1,9 +1,10 @@
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace ElectricalPOS.Models
 {
-    public class CashTransaction
+    public class CashTransaction : INotifyPropertyChanged
     {
         [Key]
         public int Id { get; set; }
@@ -34,6 +35,34 @@ namespace ElectricalPOS.Models
 
         [NotMapped]
         public decimal DisplayAmount { get; set; }
+
+        private string _displayAmountText = string.Empty;
+        private string _displayNumber = string.Empty;
+
+        [NotMapped]
+        public string DisplayAmountText
+        {
+            get => _displayAmountText;
+            set => SetProperty(ref _displayAmountText, value);
+        }
+
+        [NotMapped]
+        public string DisplayNumber
+        {
+            get => _displayNumber;
+            set => SetProperty(ref _displayNumber, value);
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        private void SetProperty<T>(ref T field, T value, [System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
+        {
+            if (!EqualityComparer<T>.Default.Equals(field, value))
+            {
+                field = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+            }
+        }
 
         [MaxLength(100)]
         public string? ExpenseCategory { get; set;}

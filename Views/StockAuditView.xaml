@@ -39,8 +39,14 @@
                            Foreground="{DynamicResource TextSecondaryBrush}"/>
             </StackPanel>
             
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+            <ComboBox Width="150" Margin="0,0,8,0"
+                      materialDesign:HintAssist.Hint="عرض العملة"
+                      Style="{StaticResource ArabicComboBoxStyle}"
+                      ItemsSource="{Binding Currencies}"
+                      SelectedItem="{Binding SelectedDisplayCurrency, Mode=TwoWay}"/>
             <!-- Perform Audit Button -->
-            <Button Grid.Column="1"
+            <Button
                     Style="{StaticResource ArabicSuccessButtonStyle}"
                     Command="{Binding PerformAuditCommand}"
                     Height="45" Padding="20,0">
@@ -49,6 +55,7 @@
                     <TextBlock Text="تنفيذ الجرد" VerticalAlignment="Center" FontSize="14"/>
                 </StackPanel>
             </Button>
+            </StackPanel>
         </Grid>
 
         <!-- Summary Cards - Main Metrics -->
@@ -99,7 +106,7 @@
                         <materialDesign:PackIcon Kind="CurrencyUsd" Width="36" Height="36"
                                                  HorizontalAlignment="Center"
                                                  Foreground="#F59E0B"/>
-                        <TextBlock Text="{Binding TotalInventoryValueAtSelling, StringFormat=N2}"
+                        <TextBlock Text="{Binding DisplayInventorySelling}"
                                    FontSize="22" FontWeight="Bold" HorizontalAlignment="Center"
                                    Foreground="#F59E0B" Margin="0,5,0,0"
                                    FlowDirection="LeftToRight"/>
@@ -116,7 +123,7 @@
                         <materialDesign:PackIcon Kind="Cash" Width="36" Height="36"
                                                  HorizontalAlignment="Center"
                                                  Foreground="#EC4899"/>
-                        <TextBlock Text="{Binding CurrentCashBalance, StringFormat=N2}"
+                        <TextBlock Text="{Binding DisplayCashBalance}"
                                    FontSize="22" FontWeight="Bold" HorizontalAlignment="Center"
                                    Foreground="#EC4899" Margin="0,5,0,0"
                                    FlowDirection="LeftToRight"/>
@@ -144,7 +151,7 @@
                     <StackPanel>
                         <TextBlock Text="قيمة المخزون (سعر التكلفة)"
                                    Style="{StaticResource SummaryLabelStyle}" FontSize="12"/>
-                        <TextBlock Text="{Binding TotalInventoryValueAtCost, StringFormat=N2}"
+                        <TextBlock Text="{Binding DisplayInventoryCost}"
                                    FontSize="18" FontWeight="Bold"
                                    Foreground="{DynamicResource TextSecondaryBrush}" FlowDirection="LeftToRight"/>
                     </StackPanel>
@@ -160,7 +167,7 @@
                     <StackPanel>
                         <TextBlock Text="الربح المتوقع"
                                    Style="{StaticResource SummaryLabelStyle}" FontSize="12"/>
-                        <TextBlock Text="{Binding TotalExpectedProfit, StringFormat=N2}"
+                        <TextBlock Text="{Binding DisplayExpectedProfit}"
                                    FontSize="18" FontWeight="Bold"
                                    Foreground="#10B981" FlowDirection="LeftToRight"/>
                     </StackPanel>
@@ -177,7 +184,7 @@
                         <StackPanel>
                             <TextBlock Text="إجمالي أصول المتجر"
                                        Foreground="White" FontSize="12"/>
-                            <TextBlock Text="{Binding TotalAssets, StringFormat=N2}"
+                            <TextBlock Text="{Binding DisplayTotalAssets}"
                                        FontSize="20" FontWeight="Bold"
                                        Foreground="White" FlowDirection="LeftToRight"/>
                         </StackPanel>
@@ -228,7 +235,7 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="سعر البيع" Binding="{Binding SalePrice, StringFormat=N2}" Width="90">
+                            <DataGridTextColumn Header="سعر البيع" Binding="{Binding DisplaySalePrice}" Width="90">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="FlowDirection" Value="LeftToRight"/>
@@ -236,7 +243,7 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="القيمة $" Width="100">
+                            <DataGridTextColumn Header="القيمة" Width="100">
                                 <DataGridTextColumn.Binding>
                                     <MultiBinding StringFormat="{}{0:N2}">
                                         <Binding Path="Quantity"/>

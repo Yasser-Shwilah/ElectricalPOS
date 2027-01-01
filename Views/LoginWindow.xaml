@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
-        Title="تسجيل الدخول - مركز الحاج حساني"
+        Title="تسجيل الدخول - الحاج حساني للتجارة"
         Height="610" Width="960"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"

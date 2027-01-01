@@ -18,7 +18,7 @@
             <FontFamily x:Key="ArabicFont">pack://application:,,,/Fonts/#Cairo, Segoe UI, Tahoma, Arial</FontFamily>
 
             <!-- ==================== Company Branding ==================== -->
-            <system:String x:Key="CompanyName">مركز الحاج حساني لتجارة الأدوات المنزلية الكهربائية</system:String>
+            <system:String x:Key="CompanyName">الحاج حساني للتجارة</system:String>
             <system:String x:Key="CompanySubtitle">إدارة نبيل الحساني</system:String>
 
             <!-- ==================== Executive FinTech Color Palette ==================== -->

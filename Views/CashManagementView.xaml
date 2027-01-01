@@ -23,14 +23,28 @@
         </Grid.RowDefinitions>
 
         <!-- Page Header -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,15">
-            <TextBlock Text="إدارة الصندوق"
-                       Style="{StaticResource ArabicHeaderStyle}"
-                       FontSize="24"/>
-            <TextBlock Text="إدارة الإيرادات والمصروفات ومتابعة الرصيد"
-                       Style="{StaticResource ArabicTextStyle}"
-                       Foreground="{DynamicResource TextSecondaryBrush}"/>
-        </StackPanel>
+        <Grid Grid.Row="0" Margin="0,0,0,15">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="إدارة الصندوق"
+                           Style="{StaticResource ArabicHeaderStyle}"
+                           FontSize="24"/>
+                <TextBlock Text="إدارة الإيرادات والمصروفات ومتابعة الرصيد"
+                           Style="{StaticResource ArabicTextStyle}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+            </StackPanel>
+            <ComboBox Grid.Column="1"
+                      Width="170"
+                      VerticalAlignment="Center"
+                      materialDesign:HintAssist.Hint="عرض العملة"
+                      materialDesign:HintAssist.IsFloating="True"
+                      Style="{StaticResource ArabicComboBoxStyle}"
+                      ItemsSource="{Binding Currencies}"
+                      SelectedItem="{Binding SelectedDisplayCurrency, Mode=TwoWay}"/>
+        </Grid>
 
         <!-- Summary Cards -->
         <Grid Grid.Row="1" Margin="0,0,0,15">
@@ -50,7 +64,7 @@
                     <materialDesign:PackIcon Kind="Wallet" Width="28" Height="28"
                                              HorizontalAlignment="Center"
                                              Foreground="{DynamicResource PrimaryHueMidBrush}"/>
-                    <TextBlock Text="{Binding CurrentBalance, StringFormat=N2}"
+                    <TextBlock Text="{Binding DisplayCurrentBalance}"
                                Style="{StaticResource SummaryValueStyle}"
                                FlowDirection="LeftToRight"
                                FontSize="20"/>
@@ -65,7 +79,7 @@
                     <materialDesign:PackIcon Kind="CalendarToday" Width="28" Height="28"
                                              HorizontalAlignment="Center"
                                              Foreground="#0EA5E9"/>
-                    <TextBlock Text="{Binding TodayExpense, StringFormat=N2}"
+                    <TextBlock Text="{Binding DisplayTodayExpense}"
                                Style="{StaticResource SummaryValueStyle}"
                                Foreground="#0EA5E9"
                                FlowDirection="LeftToRight"
@@ -81,7 +95,7 @@
                     <materialDesign:PackIcon Kind="DateRange" Width="28" Height="28"
                                              HorizontalAlignment="Center"
                                              Foreground="#10B981"/>
-                    <TextBlock Text="{Binding TotalIncome, StringFormat=N2}"
+                    <TextBlock Text="{Binding DisplayTotalIncome}"
                                Style="{StaticResource SummaryValueStyle}"
                                Foreground="#10B981"
                                FlowDirection="LeftToRight"
@@ -97,7 +111,7 @@
                     <materialDesign:PackIcon Kind="DateRange" Width="28" Height="28"
                                              HorizontalAlignment="Center"
                                              Foreground="#EF4444"/>
-                    <TextBlock Text="{Binding TotalExpense, StringFormat=N2}"
+                    <TextBlock Text="{Binding DisplayTotalExpense}"
                                Style="{StaticResource SummaryValueStyle}"
                                Foreground="#EF4444"
                                FlowDirection="LeftToRight"
@@ -113,7 +127,7 @@
                     <materialDesign:PackIcon Kind="CalendarToday" Width="28" Height="28"
                                              HorizontalAlignment="Center"
                                              Foreground="#0EA5E9"/>
-                    <TextBlock Text="{Binding TodayIncome, StringFormat=N2}"
+                    <TextBlock Text="{Binding DisplayTodayIncome}"
                                Style="{StaticResource SummaryValueStyle}"
                                Foreground="#0EA5E9"
                                FlowDirection="LeftToRight"
@@ -129,7 +143,7 @@
                     <materialDesign:PackIcon Kind="CalendarMonth" Width="28" Height="28"
                                               HorizontalAlignment="Center"
                                               Foreground="#8B5CF6"/>
-                    <TextBlock Text="{Binding MonthExpense, StringFormat=N2}"
+                    <TextBlock Text="{Binding DisplayMonthExpense}"
                                Style="{StaticResource SummaryValueStyle}"
                                Foreground="#8B5CF6"
                                FlowDirection="LeftToRight"
@@ -145,7 +159,7 @@
                     <materialDesign:PackIcon Kind="ChartLine" Width="28" Height="28"
                                               HorizontalAlignment="Center"
                                               Foreground="#10B981"/>
-                    <TextBlock Text="{Binding YearlyProfit, StringFormat=N2}"
+                    <TextBlock Text="{Binding DisplayYearlyProfit}"
                                Style="{StaticResource SummaryValueStyle}"
                                Foreground="#10B981"
                                FlowDirection="LeftToRight"
@@ -273,7 +287,7 @@
                           SelectedItem="{Binding SelectedTransaction}"
                           ColumnHeaderStyle="{StaticResource ArabicDataGridHeaderStyle}">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الرقم" Binding="{Binding Id}" Width="60">
+                        <DataGridTextColumn Header="الرقم السنوي" Binding="{Binding DisplayNumber}" Width="100">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="HorizontalAlignment" Value="Center"/>
@@ -282,7 +296,7 @@
                         </DataGridTextColumn>
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding Date, StringFormat=g}" Width="150"/>
                         <DataGridTextColumn Header="النوع" Binding="{Binding Type}" Width="90"/>
-                        <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount, StringFormat=N2}" Width="120">
+                        <DataGridTextColumn Header="المبلغ" Binding="{Binding DisplayAmountText}" Width="140">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="FlowDirection" Value="LeftToRight"/>

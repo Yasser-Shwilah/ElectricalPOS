@@ -35,6 +35,15 @@ namespace ElectricalPOS
             // Set default culture for currency formatting
             System.Globalization.CultureInfo.DefaultThreadCurrentCulture = new System.Globalization.CultureInfo("ar-SY");
             System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = new System.Globalization.CultureInfo("ar-SY");
+
+            _ = ProcessAnnualRolloverAsync();
+        }
+
+        private async Task ProcessAnnualRolloverAsync()
+        {
+            var result = await new Services.AnnualRolloverService().ProcessAtStartupAsync();
+            if (!result.Success)
+                LogException("AnnualRollover", new InvalidOperationException(result.Message));
         }
 
         private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
@@ -43,7 +52,7 @@ namespace ElectricalPOS
             e.Handled = true;
             MessageBox.Show(
                 "حدث خطأ غير متوقع أثناء تنفيذ العملية.\nتم حفظ تفاصيل الخطأ في سجل التشخيص ولم يتم إغلاق البرنامج.\n\n" + e.Exception.Message,
-                "تنبيه — مركز الحاج حساني",
+                "تنبيه — الحاج حساني للتجارة",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
         }

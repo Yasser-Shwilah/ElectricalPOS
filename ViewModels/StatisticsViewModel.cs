@@ -27,6 +27,14 @@ namespace ElectricalPOS.ViewModels
         [ObservableProperty]
         private string availableYearsJson = "[]";
 
+        [ObservableProperty]
+        private string selectedDisplayCurrency;
+
+        public List<string> Currencies { get; } = new() { "USD", "SYP" };
+
+        private decimal? _displayRate;
+        public decimal? DisplayRate => _displayRate;
+
         // Chart data as JSON strings for WebView2
         [ObservableProperty]
         private string last7DaysSalesJson = "[]";
@@ -54,6 +62,9 @@ namespace ElectricalPOS.ViewModels
 
         public StatisticsViewModel()
         {
+            var prefs = UserPreferencesService.Load();
+            selectedDisplayCurrency = prefs.DisplayCurrency;
+            _ = InitializeDisplayCurrencyAsync();
             _ = LoadDataAsync();
             // Register for reload messages
             WeakReferenceMessenger.Default.Register<ReloadStatisticsMessage>(this, (r, m) =>
@@ -61,6 +72,16 @@ namespace ElectricalPOS.ViewModels
                 // Reload asynchronously
                 _ = LoadDataAsync();
             });
+        }
+
+        private async Task InitializeDisplayCurrencyAsync()
+        {
+            _displayRate = await new DisplayCurrencyService().GetActiveRateAsync();
+        }
+
+        partial void OnSelectedDisplayCurrencyChanged(string value)
+        {
+            UserPreferencesService.Save(displayCurrency: value);
         }
 
         [RelayCommand]

@@ -23,33 +23,45 @@ namespace ElectricalPOS.Services
         public async Task<string> GenerateInvoiceNumberAsync()
         {
             using var context = new ElectricalPOSContext();
-            
-            // Get the last invoice number from Invoices table
-            var lastInvoiceNum = 0;
-            var lastInvoice = await context.Invoices
-                .OrderByDescending(i => i.Id)
-                .FirstOrDefaultAsync();
+            var year = DateTime.Now.Year;
+            var start = new DateTime(year, 1, 1);
+            var end = start.AddYears(1);
 
-            if (lastInvoice != null && int.TryParse(lastInvoice.InvoiceNumber, out int invNum))
+            var prefixes = new[] { $"INV-{year}-", $"{year}-" };
+            var sequence = 0;
+
+            var invoiceNumbers = await context.Invoices
+                .AsNoTracking()
+                .Where(i => i.InvoiceDate >= start && i.InvoiceDate < end)
+                .Select(i => i.InvoiceNumber)
+                .ToListAsync();
+
+            var saleNumbers = await context.Sales
+                .AsNoTracking()
+                .Where(s => s.Date >= start && s.Date < end)
+                .Select(s => s.InvoiceNumber)
+                .ToListAsync();
+
+            foreach (var number in invoiceNumbers.Concat(saleNumbers))
             {
-                lastInvoiceNum = invNum;
+                var suffix = number;
+                foreach (var prefix in prefixes)
+                    if (suffix.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                        suffix = suffix[prefix.Length..];
+
+                if (int.TryParse(suffix, out var parsed) && parsed > sequence)
+                    sequence = parsed;
             }
 
-            // Also check Sales table for the last invoice number
-            var lastSaleNum = 0;
-            var lastSale = await context.Sales
-                .OrderByDescending(s => s.Id)
-                .FirstOrDefaultAsync();
-            
-            if (lastSale != null && int.TryParse(lastSale.InvoiceNumber, out int saleNum))
+            var candidate = $"INV-{year}-{(sequence + 1).ToString("D4")}";
+            while (await context.Invoices.AnyAsync(i => i.InvoiceNumber == candidate)
+                   || await context.Sales.AnyAsync(s => s.InvoiceNumber == candidate))
             {
-                lastSaleNum = saleNum;
+                sequence++;
+                candidate = $"INV-{year}-{sequence.ToString("D4")}";
             }
 
-            // Use the maximum sequence from both tables
-            int sequence = Math.Max(lastInvoiceNum, lastSaleNum) + 1;
-
-            return sequence.ToString("D4");
+            return candidate;
         }
 
         /// <summary>
@@ -447,19 +459,26 @@ namespace ElectricalPOS.Services
                 .ToListAsync();
         }
 
-        public async Task<int> GetSalesCountAsync()
+        public async Task<int> GetSalesCountAsync(int? year = null)
         {
             using var context = new ElectricalPOSContext();
-            return await context.Sales.CountAsync();
+            var targetYear = year ?? DateTime.Today.Year;
+            var start = new DateTime(targetYear, 1, 1);
+            var end = start.AddYears(1);
+            return await context.Sales.CountAsync(s => s.Date >= start && s.Date < end);
         }
 
-        public async Task<List<Sale>> GetSalesPageAsync(int page, int pageSize)
+        public async Task<List<Sale>> GetSalesPageAsync(int page, int pageSize, int? year = null)
         {
             if (page < 1) throw new ArgumentOutOfRangeException(nameof(page));
             if (pageSize < 1) throw new ArgumentOutOfRangeException(nameof(pageSize));
 
             using var context = new ElectricalPOSContext();
+            var targetYear = year ?? DateTime.Today.Year;
+            var start = new DateTime(targetYear, 1, 1);
+            var end = start.AddYears(1);
             return await context.Sales
+                .Where(s => s.Date >= start && s.Date < end)
                 .AsNoTracking()
                 .OrderByDescending(s => s.Date)
                 .ThenByDescending(s => s.Id)
@@ -487,11 +506,61 @@ namespace ElectricalPOS.Services
         public async Task<Sale?> GetSaleByInvoiceNumberAsync(string invoiceNumber)
         {
             using var context = new ElectricalPOSContext();
-            return await context.Sales
+            var input = invoiceNumber.Trim();
+            if (string.IsNullOrWhiteSpace(input))
+                return null;
+
+            var candidates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            candidates.Add(input);
+
+            if (input.All(char.IsDigit))
+            {
+                var year = DateTime.Now.Year;
+                var padded = input.PadLeft(4, '0');
+                candidates.Add($"INV-{year}-{padded}");
+                candidates.Add($"INV-{year}-{input}");
+                candidates.Add($"{year}-{padded}");
+                candidates.Add(padded);
+                candidates.Add(input);
+            }
+            else
+            {
+                candidates.Add(input.ToUpperInvariant());
+
+                var prefixSeparator = input.LastIndexOf('-');
+                if (prefixSeparator >= 0 && int.TryParse(input[(prefixSeparator + 1)..], out var prefixSequence))
+                {
+                    candidates.Add(input[..(prefixSeparator + 1)] + prefixSequence.ToString("D4"));
+                }
+            }
+
+            var sale = await context.Sales
                 .Include(s => s.Accountant)
                 .Include(s => s.SaleItems)
                     .ThenInclude(si => si.Product)
-                .FirstOrDefaultAsync(s => s.InvoiceNumber == invoiceNumber);
+                .AsNoTracking()
+                .ToListAsync();
+
+            var exactMatch = sale.FirstOrDefault(s => candidates.Contains(s.InvoiceNumber));
+            if (exactMatch != null)
+                return exactMatch;
+
+            var sequenceText = input;
+            var lastSeparator = sequenceText.LastIndexOf('-');
+            if (lastSeparator >= 0)
+                sequenceText = sequenceText[(lastSeparator + 1)..];
+
+            if (int.TryParse(sequenceText, out var sequence))
+            {
+                var sequenceSuffix = sequence.ToString("D4");
+                return sale.FirstOrDefault(s =>
+                    s.InvoiceNumber == sequenceText
+                    || s.InvoiceNumber == sequenceSuffix
+                    || s.InvoiceNumber.EndsWith("-" + sequenceText, StringComparison.OrdinalIgnoreCase)
+                    || s.InvoiceNumber.EndsWith("-" + sequenceSuffix, StringComparison.OrdinalIgnoreCase));
+            }
+
+            return null;
         }
 
         /// <summary>

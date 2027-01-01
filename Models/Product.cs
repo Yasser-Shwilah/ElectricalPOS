@@ -1,9 +1,11 @@
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Runtime.CompilerServices;
 
 namespace ElectricalPOS.Models
 {
-    public class Product
+    public class Product : INotifyPropertyChanged
     {
         [Key]
         public int Id { get; set; }
@@ -23,6 +25,34 @@ namespace ElectricalPOS.Models
         [Required]
         [Column(TypeName = "decimal(18,2)")]
         public decimal SalePrice { get; set; }
+
+        private string _displayPurchasePrice = string.Empty;
+        private string _displaySalePrice = string.Empty;
+
+        [NotMapped]
+        public string DisplayPurchasePrice
+        {
+            get => _displayPurchasePrice;
+            set => SetProperty(ref _displayPurchasePrice, value);
+        }
+
+        [NotMapped]
+        public string DisplaySalePrice
+        {
+            get => _displaySalePrice;
+            set => SetProperty(ref _displaySalePrice, value);
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        private void SetProperty<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
+        {
+            if (!EqualityComparer<T>.Default.Equals(field, value))
+            {
+                field = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+            }
+        }
 
         // Optional Model Number
         [MaxLength(100)]
